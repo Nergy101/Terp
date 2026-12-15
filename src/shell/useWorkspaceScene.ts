@@ -10,8 +10,12 @@ export function useWorkspaceScene(): SceneId {
   const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: 3000 });
   const projects = useTerp((s) => s.projects);
   const needsInput = useTerp((s) => Object.keys(s.attentionSessionIds).length);
+  const sceneOverride = useTerp((s) => s.sceneOverride);
   const fetching = useIsFetching({ predicate: (q) => isBusyQueryKey(q.queryKey) });
   const commandBusy = useCommandsBusy();
+
+  // A scene pinned in Settings wins over the live workspace status.
+  if (sceneOverride) return sceneOverride;
 
   return sceneFor({
     needsInput,

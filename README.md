@@ -100,7 +100,11 @@ Ticket trackers use existing CLIs where possible: **GitHub** via `gh`, **Azure D
 - **Worktrees** — create/list/remove, and dangling ones are found across all projects.
 - **Command palette** (`⌘K`) — fuzzy search over actions, projects, sessions, worktrees, board
   cards and project actions; **`?`** shows the keyboard cheatsheet.
-- **Themes** — dark *Graphite* (default) and light *Paper*, applied to the UI and terminals.
+- **Themes** — nine themes applied to the UI and terminals: dark *Graphite* (default), light
+  *Paper*, *Delft*, *Handheld*, *1-bit light/dark*, *Sunset*, *Winter* and *Night* — with
+  seasonal decorations (snow in Winter, fireflies at Night, reduced-motion aware). Settings
+  previews each theme with its colors, and the header mark / window icon can follow the live
+  workspace scene (calm, agent running, needs input, …) or a pinned one.
 - **In-app updates** — Settings → Updates shows the current version, checks the GitHub release
   feed automatically when opened (*Check for updates*), reports *Up to date* or *New version
   available* with release notes, and downloads + installs the signed update in place with a

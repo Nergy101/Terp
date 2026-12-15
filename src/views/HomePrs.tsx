@@ -19,6 +19,7 @@ import {
 import { api, type PrInfo, type ProjectInfo } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
+import { EmptyState } from "@/shell/EmptyState";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { agentForRoot } from "@/lib/agents";
 
@@ -283,9 +284,9 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
           ))}
         </ul>
       ) : list.length === 0 ? (
-        <p className="text-dim text-[14px] py-1">
+        <EmptyState className="py-1">
           No open pull requests across your projects. PRs are fetched with the GitHub CLI (<span className="mono">gh pr list</span>).
-        </p>
+        </EmptyState>
       ) : (
         <div className="space-y-2">
           {groups.map((g) => (

@@ -14,6 +14,16 @@ export interface WorkspaceState {
 /** Threshold for "high tide": tune to taste. */
 export const HIGH_TIDE_AT = 5;
 
+/** Scenes the user can pin in Settings (null / "auto" = follow workspace status). */
+export const SCENE_CHOICES: { id: SceneId; name: string; note: string }[] = [
+  { id: "calm", name: "Calm", note: "Idle — nothing needs you" },
+  { id: "night", name: "Night", note: "An agent is waiting for input" },
+  { id: "boat", name: "Boat", note: "An agent is running" },
+  { id: "windmill", name: "Windmill", note: "Working — scanning, fetching, …" },
+  { id: "hightide", name: "High tide", note: "Many repos need attention" },
+  { id: "village", name: "Village", note: "The Home header scene" },
+];
+
 /**
  * One scene at a time, most urgent first:
  * night (needs you) > high tide (repos piling up) > boat (agent running) > windmill (working) > calm.
