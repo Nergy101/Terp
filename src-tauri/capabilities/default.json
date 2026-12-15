@@ -10,6 +10,7 @@
     "core:event:default",
     "core:window:default",
     "core:window:allow-set-focus",
+    "core:window:allow-set-icon",
     "shell:allow-open",
     "dialog:default",
     "dialog:allow-open",

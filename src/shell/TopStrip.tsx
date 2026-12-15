@@ -3,6 +3,7 @@ import { shortcutLabel } from "@/lib/shortcut";
 import { Settings } from "@/shell/icons";
 import { TerpMark, Wordmark, THEME_ICON } from "@/brand";
 import { useWorkspaceScene } from "@/shell/useWorkspaceScene";
+import { useWindowIcon } from "@/shell/useWindowIcon";
 import { useHarbor } from "@/store";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/tauri";
@@ -12,6 +13,7 @@ import { NotificationBell } from "@/shell/Notifications";
 export function TopStrip() {
   const { setMode, setPaletteOpen, setSettingsOpen, theme } = useHarbor();
   const scene = useWorkspaceScene();
+  useWindowIcon(scene);
   const icon = THEME_ICON[theme];
   const { data: sessions } = useQuery({
     queryKey: ["sessions"],

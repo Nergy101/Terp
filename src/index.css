@@ -77,8 +77,7 @@
   box-shadow: var(--delft-rim);
 }
 
-/* 1-bit: dithered scrollbars and hard shadows. ok/warn/danger share one colour here,
-   so status dots also differ by shape: ok = circle, warn = square, danger = diamond. */
+/* 1-bit: dithered scrollbars and hard shadows */
 :root[data-theme="onebit-light"] ::-webkit-scrollbar-thumb,
 :root[data-theme="onebit-dark"] ::-webkit-scrollbar-thumb {
   background: var(--dither-25);
@@ -87,13 +86,4 @@
 :root[data-theme="onebit-light"] .shadow-overlay,
 :root[data-theme="onebit-dark"] .shadow-overlay {
   box-shadow: 4px 4px 0 var(--text);
-}
-:root[data-theme="onebit-light"] .bg-warn.rounded-full,
-:root[data-theme="onebit-dark"] .bg-warn.rounded-full {
-  border-radius: 0;
-}
-:root[data-theme="onebit-light"] .bg-danger.rounded-full,
-:root[data-theme="onebit-dark"] .bg-danger.rounded-full {
-  border-radius: 0;
-  transform: rotate(45deg);
 }
