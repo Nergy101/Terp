@@ -55,35 +55,69 @@
 
 /* ---- Terp theme decorations (subtle; colours/patterns come from themes.css) ------------------- */
 
-/* Handheld: dot-matrix LCD over the whole window, stepped pixel frame on dialogs */
-:root[data-theme="handheld"] #root::after {
+/* Dialogs share .shadow-overlay; the notification panel opts in with .dialog-surface. */
+
+/* Handheld: dot-matrix LCD on terminals and panels, stepped pixel frame on dialogs */
+:root[data-theme="handheld"] .xterm,
+:root[data-theme="handheld"] .card,
+:root[data-theme="handheld"] .shadow-overlay {
+  position: relative;
+}
+:root[data-theme="handheld"] .xterm::after,
+:root[data-theme="handheld"] .card::after,
+:root[data-theme="handheld"] .shadow-overlay::after,
+:root[data-theme="handheld"] .dialog-surface::after {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: var(--lcd-grid);
   opacity: 0.35;
   pointer-events: none;
-  z-index: 60;
+  border-radius: inherit;
 }
-:root[data-theme="handheld"] .shadow-overlay {
+:root[data-theme="handheld"] .shadow-overlay,
+:root[data-theme="handheld"] .dialog-surface {
   box-shadow: var(--pixel-frame);
 }
 
-/* Delft: tiled porcelain background, double plate rim on cards */
+/* Delft: tiled porcelain background, double plate rim on cards and dialogs */
 :root[data-theme="delft"] #root {
   background: var(--delft-tile), var(--bg);
 }
-:root[data-theme="delft"] .card {
+:root[data-theme="delft"] .card,
+:root[data-theme="delft"] .shadow-overlay,
+:root[data-theme="delft"] .dialog-surface {
   box-shadow: var(--delft-rim);
 }
 
-/* 1-bit: dithered scrollbars and hard shadows */
+/* 1-bit: dither for hover/selection, dithered scrollbars and shadows */
 :root[data-theme="onebit-light"] ::-webkit-scrollbar-thumb,
 :root[data-theme="onebit-dark"] ::-webkit-scrollbar-thumb {
   background: var(--dither-25);
   border-radius: 0;
 }
 :root[data-theme="onebit-light"] .shadow-overlay,
-:root[data-theme="onebit-dark"] .shadow-overlay {
-  box-shadow: 4px 4px 0 var(--text);
+:root[data-theme="onebit-dark"] .shadow-overlay,
+:root[data-theme="onebit-light"] .dialog-surface,
+:root[data-theme="onebit-dark"] .dialog-surface {
+  box-shadow: 6px 6px 0 -1px var(--text);
+}
+:root[data-theme="onebit-light"] [class*="hover:bg-panel"]:hover,
+:root[data-theme="onebit-dark"] [class*="hover:bg-panel"]:hover,
+:root[data-theme="onebit-light"] [aria-selected="true"],
+:root[data-theme="onebit-dark"] [aria-selected="true"] {
+  background: var(--dither-50);
+  color: var(--text);
+}
+
+/* 1-bit: ok / warn / danger share one colour, so status dots also differ by shape:
+   ok = circle, warn = square, danger = diamond. Dots carry a title or sit beside a text label. */
+:root[data-theme="onebit-light"] .bg-warn.rounded-full:not([class*="min-w"]),
+:root[data-theme="onebit-dark"] .bg-warn.rounded-full:not([class*="min-w"]) {
+  border-radius: 0;
+}
+:root[data-theme="onebit-light"] .bg-danger.rounded-full,
+:root[data-theme="onebit-dark"] .bg-danger.rounded-full {
+  border-radius: 0;
+  transform: rotate(45deg) scale(0.85);
 }

@@ -1,4 +1,5 @@
 //! Typed wrappers around Tauri commands.
+import { trackBusy } from "@/lib/busy";
 import { invoke } from "@tauri-apps/api/core";
 
 export interface ProjectInfo {
@@ -256,8 +257,8 @@ export interface BeginWorkResult {
 }
 
 export const api = {
-  scanProjects: () => invoke<ScanResult>("scan_projects"),
-  rescan: () => invoke<ScanResult>("rescan"),
+  scanProjects: () => trackBusy(invoke<ScanResult>("scan_projects")),
+  rescan: () => trackBusy(invoke<ScanResult>("rescan")),
   listCachedProjects: () => invoke<ProjectInfo[]>("list_cached_projects"),
   refreshProject: (path: string) => invoke<ProjectInfo | null>("refresh_project", { path }),
   projectLog: (path: string, n: number) => invoke<CommitInfo[]>("project_log", { path, n }),
@@ -267,9 +268,9 @@ export const api = {
     invoke<FileDiff>("file_diff", { path, file, rev: rev ?? null }),
   listWorktrees: (path: string) => invoke<WorktreeInfo[]>("list_worktrees", { path }),
   createWorktree: (path: string, branch: string) =>
-    invoke<string>("create_worktree", { path, branch }),
+    trackBusy(invoke<string>("create_worktree", { path, branch })),
   removeWorktree: (path: string, branch: string) =>
-    invoke<void>("remove_worktree", { path, branch }),
+    trackBusy(invoke<void>("remove_worktree", { path, branch })),
   listSessions: () => invoke<AgentSession[]>("list_sessions"),
   spawnAgent: (cli: string, cwd: string, args: string[], goal?: string) =>
     invoke<number>("spawn_agent", { cli, cwd, args, goal: goal ?? null }),
@@ -302,12 +303,12 @@ export const api = {
   fetchTicket: (repoPath: string, number: string, rootKey?: string) =>
     invoke<TicketResult>("fetch_ticket", { repoPath, number, rootKey: rootKey ?? null }),
   gitOp: (path: string, op: "fetch" | "pull" | "push" | "pull_rebase") =>
-    invoke<string>("git_op", { path, op }),
+    trackBusy(invoke<string>("git_op", { path, op })),
   gitCommitAll: (path: string, message: string) =>
-    invoke<string>("git_commit_all", { path, message }),
+    trackBusy(invoke<string>("git_commit_all", { path, message })),
   gitBranches: (path: string) => invoke<BranchInfo[]>("git_branches", { path }),
   gitCheckout: (path: string, branch: string, create: boolean) =>
-    invoke<string>("git_checkout", { path, branch, create }),
+    trackBusy(invoke<string>("git_checkout", { path, branch, create })),
   gitCreatePr: (path: string) => invoke<string>("git_create_pr", { path }),
   sessionHistory: (cwd: string) => invoke<HistoryEntry[]>("session_history", { cwd }),
   allWorktrees: () => invoke<WorktreeOverview[]>("all_worktrees"),

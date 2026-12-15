@@ -165,7 +165,7 @@ export function NotificationPanel() {
   if (!open) return null;
   return (
     <aside
-      className="fixed top-12 right-0 bottom-0 w-[380px] max-w-full z-[65] flex flex-col border-l border-border-strong bg-panel shadow-lg shadow-black/40"
+      className="fixed top-12 right-0 bottom-0 w-[380px] max-w-full z-[65] dialog-surface flex flex-col border-l border-border-strong bg-panel shadow-lg shadow-black/40"
       aria-label="Notifications"
     >
       <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-border-strong">

@@ -240,7 +240,7 @@ export function Navigator() {
                   >
                     <AgentLogo agent={cfg ? agentForProject(cfg, p) : null} size={15} className="shrink-0" />
                     <span className="truncate text-[14px]">{p.name}</span>
-                    {p.dirty && <span className="w-2 h-2 rounded-full bg-warn shrink-0" />}
+                    {p.dirty && <span className="w-2 h-2 rounded-full bg-warn shrink-0" title="Uncommitted changes" />}
                   </button>
                 </div>
               );

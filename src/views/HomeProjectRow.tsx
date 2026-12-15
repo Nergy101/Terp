@@ -44,7 +44,7 @@ function HostLogo({ remoteUrl, branch }: { remoteUrl: string | null; branch: str
 function SyncBadges({ p }: { p: ProjectInfo }) {
   return (
     <>
-      {p.dirty && <span className="w-2 h-2 rounded-full bg-warn shrink-0" />}
+      {p.dirty && <span className="w-2 h-2 rounded-full bg-warn shrink-0" title="Uncommitted changes" />}
       {p.ahead > 0 && <span className="mono text-[12px] text-ok shrink-0">↑{p.ahead}</span>}
       {p.behind > 0 && <span className="mono text-[12px] text-warn shrink-0">↓{p.behind}</span>}
     </>

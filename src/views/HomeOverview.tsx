@@ -420,6 +420,7 @@ export function HomeOverview({
                           className={`w-2 h-2 rounded-full shrink-0 ${
                             p.dirty ? "bg-warn" : p.behind > 0 ? "bg-danger" : "bg-ok"
                           }`}
+                          title={p.dirty ? "Uncommitted changes" : p.behind > 0 ? "Behind upstream" : "Clean"}
                         />
                         <button
                           className="text-[14.5px] text-text2 truncate hover:text-accent text-left"
