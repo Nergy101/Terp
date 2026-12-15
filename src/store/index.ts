@@ -125,7 +125,21 @@ export interface PlanSession {
   startedAt: number;
 }
 
+/** Window/taskbar icon on Windows and Linux: follow the workspace scene, or always show the Delft icon. */
+export type WindowIconStyle = "scene" | "delft";
+const WINDOW_ICON_KEY = "terp.windowIcon";
+
+function initialWindowIcon(): WindowIconStyle {
+  try {
+    return localStorage.getItem(WINDOW_ICON_KEY) === "delft" ? "delft" : "scene";
+  } catch {
+    return "scene";
+  }
+}
+
 interface TerpState {
+  windowIcon: WindowIconStyle;
+  setWindowIcon: (s: WindowIconStyle) => void;
   theme: Theme;
   setTheme: (t: Theme) => void;
 
@@ -235,6 +249,15 @@ interface TerpState {
 const persistedUi = loadPersistedUi();
 
 export const useTerp = create<TerpState>((set, get) => ({
+  windowIcon: initialWindowIcon(),
+  setWindowIcon: (windowIcon) => {
+    try {
+      localStorage.setItem(WINDOW_ICON_KEY, windowIcon);
+    } catch {
+      /* ignore */
+    }
+    set({ windowIcon });
+  },
   theme: initialTheme(),
   setTheme: (theme) => {
     applyTheme(theme);

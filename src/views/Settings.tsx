@@ -14,7 +14,7 @@ import { useTerp } from "@/store";
 const TRACKERS = ["linear", "azure-devops", "github"];
 
 export function Settings() {
-  const { settingsOpen, setSettingsOpen, theme, setTheme } = useTerp();
+  const { settingsOpen, setSettingsOpen, theme, setTheme, windowIcon, setWindowIcon } = useTerp();
   const qc = useQueryClient();
   const { data: text } = useQuery({
     queryKey: ["configText"],
@@ -113,6 +113,22 @@ export function Settings() {
             })}
           </div>
           <div className="text-[14px] text-dim mt-2">Theme is saved for the next launch.</div>
+          <div className="flex items-center gap-2 mt-3 text-[14px] text-muted">
+            <span>Window icon</span>
+            {(["scene", "delft"] as const).map((style) => (
+              <button
+                key={style}
+                aria-pressed={windowIcon === style}
+                className={`px-2.5 py-1 rounded-sm border text-[14px] transition-colors ${
+                  windowIcon === style ? "border-accent/50 bg-accent-soft text-accent" : "border-border hover:border-border-strong"
+                }`}
+                onClick={() => setWindowIcon(style)}
+              >
+                {style === "scene" ? "Follows status" : "Delft"}
+              </button>
+            ))}
+            <span className="text-dim">Windows and Linux taskbar; the macOS Dock keeps the app icon.</span>
+          </div>
         </div>
 
         {/* Roots — GUI */}

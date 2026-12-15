@@ -1,4 +1,5 @@
 //! Compact list of every running session for the Focus sidebar, grouped by what needs you first.
+import { EmptyState } from "@/shell/EmptyState";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/tauri";
 import { rankRunningSessions, type RankedSession } from "@/lib/agents";
@@ -73,7 +74,7 @@ export function SessionsSidebar() {
         Sessions <span className="normal-case tracking-normal font-normal text-dim">({ranked.length})</span>
       </div>
       {ranked.length === 0 ? (
-        <p className="px-3 py-3 text-[13.5px] text-dim">No sessions running.</p>
+        <EmptyState className="px-3 py-3">No sessions running.</EmptyState>
       ) : (
         <ul className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5">
           {ranked.map((r) => (

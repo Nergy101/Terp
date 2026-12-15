@@ -1,7 +1,7 @@
 //! Top strip + swarm strip — always visible, 36–40px.
 import { shortcutLabel } from "@/lib/shortcut";
 import { Settings } from "@/shell/icons";
-import { TerpMark, Wordmark, THEME_ICON } from "@/brand";
+import { Lockup, THEME_ICON } from "@/brand";
 import { useWorkspaceScene } from "@/shell/useWorkspaceScene";
 import { useWindowIcon } from "@/shell/useWindowIcon";
 import { useTerp } from "@/store";
@@ -36,12 +36,11 @@ export function TopStrip() {
   return (
     <div className="h-12 flex items-center gap-2 px-3.5 border-b border-border bg-bg/95 backdrop-blur sticky top-0 z-20 min-w-0 overflow-x-clip">
       <button
-        className="flex items-center gap-2.5 shrink-0 hover:opacity-80 transition-opacity"
+        className="flex items-center shrink-0 hover:opacity-80 transition-opacity"
         onClick={() => setMode("home")}
         title={`Terp — Home (Esc) · ${scene}`}
       >
-        <TerpMark scene={scene} palette={icon.palette} padding={icon.padding} size={32} title={`Terp · ${scene}`} />
-        <Wordmark size={17} />
+        <Lockup size={22} scene={scene} palette={icon.palette} padding={icon.padding} />
       </button>
 
       <button

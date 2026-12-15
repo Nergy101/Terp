@@ -18,6 +18,11 @@ function colorFor(pal: IconPalette, ch: string, x: number, y: number): string | 
   return pal.colors[ch] ?? null;
 }
 
+/** Pixel art only stays crisp at whole-number scales of the 16 px grid: 16, 32, 48, 64 … (never below 16). */
+export function snapSize(size: number): number {
+  return Math.max(16, Math.round(size / 16) * 16);
+}
+
 export interface TerpMarkProps {
   /** Which scene/grid to draw. Default "calm". */
   scene?: GridId;
@@ -34,6 +39,7 @@ export interface TerpMarkProps {
 
 /** The Terp pixel mark. Pure SVG, crisp at any integer scale. */
 export function TerpMark({ scene = "calm", palette = "default", size = 32, shape = "squircle", padding = 0, title = "Terp", className }: TerpMarkProps) {
+  size = snapSize(size);
   const grid = GRIDS[scene];
   const pal = ICON_PALETTES[palette];
   const n = grid.length;

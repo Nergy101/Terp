@@ -1,4 +1,5 @@
 //! In-app notification centre: top-right popups for new notifications and a bell with the history.
+import { EmptyState } from "@/shell/EmptyState";
 import { useEffect } from "react";
 import { AlarmClock, Bell, Sparkles, BellOff, BellRing, Volume2, VolumeX, X } from "@/shell/icons";
 import { QuestionSummary, QuickReply } from "@/shell/QuickReply";
@@ -188,7 +189,7 @@ export function NotificationPanel() {
         </div>
       </div>
       {notifications.length === 0 ? (
-        <p className="px-4 py-6 text-[13.5px] text-dim">Nothing here. Agents that need you show up in this list.</p>
+        <EmptyState className="px-4 py-4">Nothing here. Agents that need you show up in this list.</EmptyState>
       ) : (
         <ul className="flex-1 overflow-y-auto">
           {notifications.map((n) => (

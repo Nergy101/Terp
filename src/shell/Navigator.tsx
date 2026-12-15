@@ -3,6 +3,7 @@
 //! Auto-collapses to a compact "Current" card whenever you open a project,
 //! root or session (so the content gets the room). Expanding shows the full
 //! tree to pick something else.
+import { EmptyState } from "@/shell/EmptyState";
 import { describeCounts } from "@/lib/projectCounts";
 import { useMemo, useState } from "react";
 import {
@@ -255,7 +256,7 @@ export function Navigator() {
           </div>
           {projects.length === 0 && (
             <div className="px-2 py-4 flex flex-col items-start gap-2">
-              <p className="text-dim text-[13px]">No projects found.</p>
+              <EmptyState>No projects found.</EmptyState>
               <AddRootButton />
             </div>
           )}

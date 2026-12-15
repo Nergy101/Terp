@@ -5,6 +5,7 @@ import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { open } from "@tauri-apps/plugin-shell";
 import { CheckCircle2, Download, ExternalLink, RefreshCw, RotateCw, AlertTriangle } from "@/shell/icons";
+import { ThemedMark } from "@/shell/ThemedMark";
 import pkg from "../../package.json";
 
 const APP_VERSION: string = (pkg as { version?: string }).version ?? "0.0.0";
@@ -109,7 +110,8 @@ export function UpdatesPanel({ active }: { active: boolean }) {
   return (
     <div className="px-4 py-3 border-b border-border shrink-0">
       <div className="flex items-center justify-between mb-2">
-        <div className="text-[12.5px] uppercase tracking-[0.07em] text-faint font-semibold">
+        <div className="flex items-center gap-1 text-[12.5px] uppercase tracking-[0.07em] text-faint font-semibold">
+          <ThemedMark scene="calm" size={32} title="Terp" />
           Updates
         </div>
         <span className="mono text-[12.5px] text-dim">v{APP_VERSION}</span>

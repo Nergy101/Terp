@@ -14,10 +14,10 @@ export function Wordmark({ size = 24, color = "rgb(var(--text-rgb))", cursor = "
 /** Icon + wordmark lockup: icon is 1.4 x the wordmark size. */
 import { TerpMark } from "./TerpMark";
 import type { IconPaletteId, SceneId } from "./terpData";
-export function Lockup({ size = 24, palette = "default", scene = "calm" }: { size?: number; palette?: IconPaletteId; scene?: SceneId }) {
+export function Lockup({ size = 24, palette = "default", scene = "calm", padding = 0 }: { size?: number; palette?: IconPaletteId; scene?: SceneId; padding?: number }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: Math.round(size * 0.35) }}>
-      <TerpMark size={Math.round(size * 1.4 / 16) * 16 || 16} palette={palette} scene={scene} />
+      <TerpMark size={Math.round(size * 1.4 / 16) * 16 || 16} palette={palette} scene={scene} padding={padding} />
       <Wordmark size={size} />
     </span>
   );

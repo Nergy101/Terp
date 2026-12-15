@@ -1,8 +1,10 @@
 //! Home — bento overview (default mode).
 //! Sections: Bookmarked → Folders (per-root tracker/agent config) → Agents → Board → Stats.
+import { EmptyState } from "@/shell/EmptyState";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { TerpMark, Wordmark, THEME_ICON } from "@/brand";
+import { Wordmark } from "@/brand";
+import { ThemedMark } from "@/shell/ThemedMark";
 import { Bookmark, ChevronDown, ChevronRight, Zap } from "@/shell/icons";
 import { api, type AgentSession, type ProjectInfo, type RootConfig } from "@/lib/tauri";
 import { useTerp } from "@/store";
@@ -95,7 +97,7 @@ function ArgsInput({
 }
 
 export function Home() {
-  const { setProjects, selectProject, selectRoot, bookmarks, setBookmarks, setFocusTab, setFocusSessionId, setMode, attentionSessionIds, theme } =
+  const { setProjects, selectProject, selectRoot, bookmarks, setBookmarks, setFocusTab, setFocusSessionId, setMode, attentionSessionIds } =
     useTerp();
   const qc = useQueryClient();
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
@@ -257,7 +259,7 @@ export function Home() {
     <div className="h-full overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-[1600px] mx-auto">
         <div className="md:col-span-2 flex items-center gap-3">
-          <TerpMark scene="village" palette={THEME_ICON[theme].palette} padding={THEME_ICON[theme].padding} size={48} title="Terp" />
+          <ThemedMark scene="village" size={48} title="Terp" />
           <div className="min-w-0">
             <Wordmark size={20} />
             <div className="text-[13.5px] text-faint">Your calm spot above the swarm.</div>
@@ -580,7 +582,7 @@ export function Home() {
                     {open && (
                       <div className="px-2 pb-2 pt-0.5">
                         {list.length === 0 ? (
-                          <p className="text-dim text-[13px] px-1">No git projects in this folder.</p>
+                          <EmptyState className="px-1">No git projects in this folder.</EmptyState>
                         ) : (
                           <div className="grid grid-cols-1 min-[560px]:grid-cols-2 min-[1050px]:grid-cols-3 min-[1500px]:grid-cols-4 gap-x-3 gap-y-2">
                             {shown.map((p) => (

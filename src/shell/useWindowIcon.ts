@@ -3,16 +3,18 @@ import { useEffect } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { SceneId } from "@/brand";
 import { isMacPlatform } from "@/lib/platform";
+import { useTerp, type WindowIconStyle } from "@/store";
 
 const SCENE_ICONS = import.meta.glob("../assets/terp/terp-*-128.png", { query: "?url", import: "default", eager: true }) as Record<string, string>;
 
-function sceneIconUrl(scene: SceneId): string | undefined {
-  return SCENE_ICONS[`../assets/terp/terp-${scene}-128.png`];
+function iconUrl(scene: SceneId, style: WindowIconStyle): string | undefined {
+  return SCENE_ICONS[`../assets/terp/terp-${style === "delft" ? "delft" : scene}-128.png`];
 }
 
 export function useWindowIcon(scene: SceneId) {
+  const style = useTerp((s) => s.windowIcon);
   useEffect(() => {
-    const url = sceneIconUrl(scene);
+    const url = iconUrl(scene, style);
     if (!url || isMacPlatform() || !("__TAURI_INTERNALS__" in window)) return;
     fetch(url)
       .then((r) => r.arrayBuffer())
@@ -20,5 +22,5 @@ export function useWindowIcon(scene: SceneId) {
       .catch(() => {
         /* the icon is decoration; keep the bundled one */
       });
-  }, [scene]);
+  }, [scene, style]);
 }
