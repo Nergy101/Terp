@@ -5075,7 +5075,7 @@ dependencies = [
 
 [[package]]
 name = "terp"
-version = "0.2.2"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "async-trait",

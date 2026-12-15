@@ -1,6 +1,6 @@
 [package]
 name = "terp"
-version = "0.2.2"
+version = "0.1.0"
 description = "Terp (formerly Harbor) — local-first desktop app unifying your coding swarm"
 edition = "2021"
 
