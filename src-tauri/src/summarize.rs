@@ -48,8 +48,16 @@ impl Kind {
 pub fn headless_args(cli: &str, prompt: &str) -> Option<Vec<String>> {
     let args: Vec<&str> = match cli {
         "claude" => vec![
-            "-p", prompt, "--model", CLAUDE_MODEL, "--no-session-persistence", "--tools", "",
-            "--disable-slash-commands", "--setting-sources", "",
+            "-p",
+            prompt,
+            "--model",
+            CLAUDE_MODEL,
+            "--no-session-persistence",
+            "--tools",
+            "",
+            "--disable-slash-commands",
+            "--setting-sources",
+            "",
         ],
         "vibe" => vec!["-p", prompt, "--max-turns", "1", "--enabled-tools", "none"],
         "opencode" => vec!["run", prompt],
@@ -91,7 +99,10 @@ pub fn clean_output(kind: Kind, raw: &str) -> String {
     let tail = lines.len().saturating_sub(keep);
     let joined = lines[tail..].join("\n");
     if kind == Kind::Title {
-        joined.trim_matches(|c| c == '"' || c == '\'' || c == '.' || c == '*' || c == '#').trim().to_string()
+        joined
+            .trim_matches(|c| c == '"' || c == '\'' || c == '.' || c == '*' || c == '#')
+            .trim()
+            .to_string()
     } else {
         joined
     }
@@ -108,7 +119,11 @@ fn tail_chars(text: &str, max: usize) -> &str {
 
 /// Run `cli` headlessly on a neutral folder (so no project session list is touched) and return its cleaned answer.
 pub fn summarize(cli: &str, kind: Kind, screen: &str) -> Result<String, String> {
-    let prompt = format!("{}\n\n--- terminal screen ---\n{}", kind.instruction(), tail_chars(screen, MAX_INPUT_CHARS));
+    let prompt = format!(
+        "{}\n\n--- terminal screen ---\n{}",
+        kind.instruction(),
+        tail_chars(screen, MAX_INPUT_CHARS)
+    );
     let args = headless_args(cli, &prompt).ok_or_else(|| format!("{cli} has no headless mode"))?;
     let mut child = Command::new(crate::procs::resolve_command(cli))
         .args(&args)
@@ -167,13 +182,23 @@ mod tests {
 
     #[test]
     fn titles_keep_one_clean_line() {
-        assert_eq!(clean_output(Kind::Title, "\u{1b}[0m> build · model\n\"Fix Login Redirect.\"\n"), "Fix Login Redirect");
+        assert_eq!(
+            clean_output(
+                Kind::Title,
+                "\u{1b}[0m> build · model\n\"Fix Login Redirect.\"\n"
+            ),
+            "Fix Login Redirect"
+        );
     }
 
     #[test]
     fn questions_keep_at_most_two_lines_without_banners() {
-        let raw = "Reading API keys from the macOS Keychain\nNoise line.\nEdit app.ts?\nOr skip it?\n";
-        assert_eq!(clean_output(Kind::Question, raw), "Edit app.ts?\nOr skip it?");
+        let raw =
+            "Reading API keys from the macOS Keychain\nNoise line.\nEdit app.ts?\nOr skip it?\n";
+        assert_eq!(
+            clean_output(Kind::Question, raw),
+            "Edit app.ts?\nOr skip it?"
+        );
     }
 
     #[test]

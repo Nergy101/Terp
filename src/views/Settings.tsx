@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
-import { FolderPlus, Moon, Sun, X } from "@/shell/icons";
+import { FolderPlus, X } from "@/shell/icons";
+import { TerpMark, THEMES, THEME_ICON } from "@/brand";
 import { api } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { UpdatesPanel } from "@/views/UpdatesPanel";
@@ -82,33 +83,36 @@ export function Settings() {
         {/* Updates — check for a newer Harbor release and install it in place */}
         <UpdatesPanel active={settingsOpen} />
 
-        {/* Appearance — dark (default) / light */}
+        {/* Appearance — every Terp theme, each with its paired icon */}
         <div className="px-4 py-3 border-b border-border shrink-0">
           <div className="text-[14px] uppercase tracking-[0.07em] text-faint font-semibold mb-2">
             Appearance
           </div>
-          <div className="flex items-center gap-2">
-            {(
-              [
-                ["dark", "Dark", Moon],
-                ["light", "Light", Sun],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-sm border text-[15.5px] transition-colors ${
-                  theme === id
-                    ? "border-accent/50 bg-accent-soft text-accent"
-                    : "border-border text-muted hover:text-text hover:border-border-strong"
-                }`}
-                onClick={() => setTheme(id)}
-              >
-                <Icon size={14} />
-                {label}
-              </button>
-            ))}
-            <span className="text-[14px] text-dim ml-1">Theme is saved for the next launch.</span>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+            {THEMES.map((t) => {
+              const icon = THEME_ICON[t.id];
+              return (
+                <button
+                  key={t.id}
+                  title={t.note}
+                  aria-pressed={theme === t.id}
+                  className={`flex items-center gap-3 p-2 rounded-sm border text-left transition-colors ${
+                    theme === t.id
+                      ? "border-accent/50 bg-accent-soft text-accent"
+                      : "border-border text-muted hover:text-text hover:border-border-strong"
+                  }`}
+                  onClick={() => setTheme(t.id)}
+                >
+                  <TerpMark palette={icon.palette} scene={icon.scene} padding={icon.padding} size={48} title={t.name} />
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-medium truncate">{t.name}</span>
+                    <span className="block text-[12.5px] text-dim">{t.mode}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
+          <div className="text-[14px] text-dim mt-2">Theme is saved for the next launch.</div>
         </div>
 
         {/* Roots — GUI */}

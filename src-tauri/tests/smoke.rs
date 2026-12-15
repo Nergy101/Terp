@@ -160,7 +160,9 @@ async fn shell_running_an_agent_becomes_that_agent() {
     let cli_of = |procs: &Procs| procs.list().into_iter().find(|s| s.id == id).map(|s| s.cli);
 
     assert_eq!(cli_of(&procs).as_deref(), Some("sh"));
-    procs.write(id, &format!("{}\n", fake_agent.display())).unwrap();
+    procs
+        .write(id, &format!("{}\n", fake_agent.display()))
+        .unwrap();
 
     let mut became_agent = false;
     for _ in 0..40 {
@@ -170,7 +172,10 @@ async fn shell_running_an_agent_becomes_that_agent() {
             break;
         }
     }
-    assert!(became_agent, "shell running claude should be listed as claude");
+    assert!(
+        became_agent,
+        "shell running claude should be listed as claude"
+    );
 
     // Once the agent exits the shell is just a shell again.
     let mut back_to_shell = false;
@@ -181,7 +186,10 @@ async fn shell_running_an_agent_becomes_that_agent() {
             break;
         }
     }
-    assert!(back_to_shell, "after the agent exits the session is a shell again");
+    assert!(
+        back_to_shell,
+        "after the agent exits the session is a shell again"
+    );
     procs.kill(id).ok();
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -16,7 +16,9 @@ pub async fn scan_projects(state: State<'_, AppState>) -> Result<indexer::ScanRe
 }
 
 #[tauri::command]
-pub async fn list_cached_projects(state: State<'_, AppState>) -> Result<Vec<git::ProjectInfo>, String> {
+pub async fn list_cached_projects(
+    state: State<'_, AppState>,
+) -> Result<Vec<git::ProjectInfo>, String> {
     state.db.all_projects().map_err(|e| e.to_string())
 }
 

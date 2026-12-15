@@ -427,7 +427,12 @@ fn newest_uncommitted_change(path: &Path) -> Option<i64> {
         .split('\0')
         .filter(|entry| entry.len() > 3)
         .take(MAX_CHANGED_FILES_STATED)
-        .filter_map(|entry| std::fs::metadata(path.join(&entry[3..])).ok()?.modified().ok())
+        .filter_map(|entry| {
+            std::fs::metadata(path.join(&entry[3..]))
+                .ok()?
+                .modified()
+                .ok()
+        })
         .filter_map(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|since_epoch| since_epoch.as_secs() as i64)
         .max()
@@ -1006,7 +1011,10 @@ mod parse_tests {
         let r = parse_numstat(out);
         assert_eq!(r.len(), 2);
         assert_eq!(r[0], (None, "img.png".to_string(), 0, 0));
-        assert_eq!(r[1], (Some("old.ts".to_string()), "new.ts".to_string(), 1, 2));
+        assert_eq!(
+            r[1],
+            (Some("old.ts".to_string()), "new.ts".to_string(), 1, 2)
+        );
     }
 
     #[test]
@@ -1018,7 +1026,11 @@ mod parse_tests {
         assert_eq!(r[1], ("src/b.ts".to_string(), "added".to_string(), None));
         assert_eq!(
             r[2],
-            ("new.ts".to_string(), "renamed".to_string(), Some("old.ts".to_string()))
+            (
+                "new.ts".to_string(),
+                "renamed".to_string(),
+                Some("old.ts".to_string())
+            )
         );
         assert_eq!(r[3], ("gone.ts".to_string(), "deleted".to_string(), None));
     }
@@ -1055,17 +1067,45 @@ mod change_time_tests {
         ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        Command::new("git").args(["init", "-q"]).current_dir(&dir).status().unwrap();
+        Command::new("git")
+            .args(["init", "-q"])
+            .current_dir(&dir)
+            .status()
+            .unwrap();
         dir
     }
 
     #[test]
     fn linked_worktrees_are_told_apart_from_main_checkouts() {
         let main = repo();
-        Command::new("git").args(["-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm", "x"]).current_dir(&main).status().unwrap();
+        Command::new("git")
+            .args([
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "commit",
+                "--allow-empty",
+                "-qm",
+                "x",
+            ])
+            .current_dir(&main)
+            .status()
+            .unwrap();
         let linked = main.with_extension("wt");
         let _ = std::fs::remove_dir_all(&linked);
-        Command::new("git").args(["worktree", "add", "-q", linked.to_str().unwrap(), "-b", "side"]).current_dir(&main).status().unwrap();
+        Command::new("git")
+            .args([
+                "worktree",
+                "add",
+                "-q",
+                linked.to_str().unwrap(),
+                "-b",
+                "side",
+            ])
+            .current_dir(&main)
+            .status()
+            .unwrap();
         assert!(!is_linked_worktree(&main));
         assert!(is_linked_worktree(&linked));
     }

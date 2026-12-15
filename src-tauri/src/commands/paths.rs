@@ -10,5 +10,9 @@ pub async fn complete_path(
     base: Option<String>,
     dirs_only: bool,
 ) -> Result<Vec<PathCompletion>, String> {
-    Ok(pathcomplete::complete(&typed, base.as_deref().map(Path::new), dirs_only))
+    Ok(pathcomplete::complete(
+        &typed,
+        base.as_deref().map(Path::new),
+        dirs_only,
+    ))
 }

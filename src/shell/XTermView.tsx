@@ -9,7 +9,7 @@ import { CanvasAddon } from "xterm-addon-canvas";
 import { listen } from "@tauri-apps/api/event";
 import "xterm/css/xterm.css";
 import { api } from "@/lib/tauri";
-import { useHarbor } from "@/store";
+import { useHarbor, type Theme } from "@/store";
 import {
   isPermissionGranted,
   requestPermission,
@@ -73,8 +73,44 @@ const THEME_LIGHT = {
   brightCyan: "#0891b2",
   brightWhite: "#18181b",
 };
-function xtermTheme(theme: "dark" | "light") {
-  return theme === "light" ? THEME_LIGHT : THEME_DARK;
+/** Read a theme token (`--ok`) off <html> as a colour string. */
+function token(name: string): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+/** Terminal palette for the extra Terp themes, built from the theme's own tokens
+ * so terminals always match the surrounding UI. Graphite and Paper keep their hand-tuned palettes. */
+function themedXterm() {
+  const accent = token("--accent");
+  const accentRgb = token("--accent-rgb").split(/\s+/).join(",");
+  return {
+    background: token("--bg"),
+    foreground: token("--text2"),
+    cursor: accent,
+    selectionBackground: `rgba(${accentRgb},0.3)`,
+    black: token("--panel2"),
+    red: token("--danger"),
+    green: token("--ok"),
+    yellow: token("--warn"),
+    blue: token("--accent-strong"),
+    magenta: token("--muted"),
+    cyan: accent,
+    white: token("--text2"),
+    brightBlack: token("--faint"),
+    brightRed: token("--danger"),
+    brightGreen: token("--ok"),
+    brightYellow: token("--warn"),
+    brightBlue: accent,
+    brightMagenta: token("--text2"),
+    brightCyan: accent,
+    brightWhite: token("--text"),
+  };
+}
+
+function xtermTheme(theme: Theme) {
+  if (theme === "dark") return THEME_DARK;
+  if (theme === "light") return THEME_LIGHT;
+  return themedXterm();
 }
 
 export interface XTermViewProps {

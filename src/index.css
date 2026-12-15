@@ -52,3 +52,48 @@
 .quip-in {
   animation: quip-in 400ms ease-out;
 }
+
+/* ---- Terp theme decorations (subtle; colours/patterns come from themes.css) ------------------- */
+
+/* Handheld: dot-matrix LCD over the whole window, stepped pixel frame on dialogs */
+:root[data-theme="handheld"] #root::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: var(--lcd-grid);
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 60;
+}
+:root[data-theme="handheld"] .shadow-overlay {
+  box-shadow: var(--pixel-frame);
+}
+
+/* Delft: tiled porcelain background, double plate rim on cards */
+:root[data-theme="delft"] #root {
+  background: var(--delft-tile), var(--bg);
+}
+:root[data-theme="delft"] .card {
+  box-shadow: var(--delft-rim);
+}
+
+/* 1-bit: dithered scrollbars and hard shadows. ok/warn/danger share one colour here,
+   so status dots also differ by shape: ok = circle, warn = square, danger = diamond. */
+:root[data-theme="onebit-light"] ::-webkit-scrollbar-thumb,
+:root[data-theme="onebit-dark"] ::-webkit-scrollbar-thumb {
+  background: var(--dither-25);
+  border-radius: 0;
+}
+:root[data-theme="onebit-light"] .shadow-overlay,
+:root[data-theme="onebit-dark"] .shadow-overlay {
+  box-shadow: 4px 4px 0 var(--text);
+}
+:root[data-theme="onebit-light"] .bg-warn.rounded-full,
+:root[data-theme="onebit-dark"] .bg-warn.rounded-full {
+  border-radius: 0;
+}
+:root[data-theme="onebit-light"] .bg-danger.rounded-full,
+:root[data-theme="onebit-dark"] .bg-danger.rounded-full {
+  border-radius: 0;
+  transform: rotate(45deg);
+}

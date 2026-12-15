@@ -2,6 +2,7 @@
 //! Sections: Bookmarked → Folders (per-root tracker/agent config) → Agents → Board → Stats.
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { TerpMark, Wordmark, THEME_ICON } from "@/brand";
 import { Bookmark, ChevronDown, ChevronRight, Zap } from "@/shell/icons";
 import { api, type AgentSession, type ProjectInfo, type RootConfig } from "@/lib/tauri";
 import { useHarbor } from "@/store";
@@ -94,7 +95,7 @@ function ArgsInput({
 }
 
 export function Home() {
-  const { setProjects, selectProject, selectRoot, bookmarks, setBookmarks, setFocusTab, setFocusSessionId, setMode, attentionSessionIds } =
+  const { setProjects, selectProject, selectRoot, bookmarks, setBookmarks, setFocusTab, setFocusSessionId, setMode, attentionSessionIds, theme } =
     useHarbor();
   const qc = useQueryClient();
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
@@ -255,6 +256,13 @@ export function Home() {
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-[1600px] mx-auto">
+        <div className="md:col-span-2 flex items-center gap-3">
+          <TerpMark scene="village" palette={THEME_ICON[theme].palette} padding={THEME_ICON[theme].padding} size={48} title="Terp" />
+          <div className="min-w-0">
+            <Wordmark size={20} />
+            <div className="text-[13.5px] text-faint">Your calm spot above the swarm.</div>
+          </div>
+        </div>
         {/* Sessions — first thing you see: what is running and what needs you */}
         <BentoCard
           title="Sessions"

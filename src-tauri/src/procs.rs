@@ -4,8 +4,8 @@ use portable_pty::{Child, CommandBuilder, MasterPty, PtySize};
 use serde::Serialize;
 use std::collections::{HashMap, VecDeque};
 use std::io::{Read, Write};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::atomic::AtomicI64;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{AppHandle, Emitter, Runtime};
 
@@ -221,7 +221,10 @@ impl SessionHandle {
             return None;
         }
         let mut probe = self.foreground_probe.lock().unwrap();
-        if probe.at.is_some_and(|at| at.elapsed() < FOREGROUND_CHECK_TTL) {
+        if probe
+            .at
+            .is_some_and(|at| at.elapsed() < FOREGROUND_CHECK_TTL)
+        {
             return probe.agent;
         }
         let shell_pid = self.child.process_id().map(|p| p as i32);
@@ -259,7 +262,9 @@ impl Procs {
             .map(|(id, h)| AgentSession {
                 id: *id,
                 // A shell that is running an agent counts as that agent's session.
-                cli: h.running_agent().map_or_else(|| h.cli.clone(), String::from),
+                cli: h
+                    .running_agent()
+                    .map_or_else(|| h.cli.clone(), String::from),
                 cwd: h.cwd.clone(),
                 pid: h.child.process_id(),
                 started_at: h.started_at,
@@ -272,7 +277,13 @@ impl Procs {
     }
 
     #[allow(dead_code)]
-    pub fn spawn<R: Runtime>(&self, app: AppHandle<R>, cli: &str, cwd: &str, args: &[String]) -> Result<u64> {
+    pub fn spawn<R: Runtime>(
+        &self,
+        app: AppHandle<R>,
+        cli: &str,
+        cwd: &str,
+        args: &[String],
+    ) -> Result<u64> {
         self.spawn_with_goal(app, cli, cwd, args, None)
     }
 
@@ -336,8 +347,10 @@ impl Procs {
                             let bytes = buf[..n].to_vec();
                             // Only visible output counts: a blinking cursor is not the agent doing something.
                             if visible_output.feed(&bytes) {
-                                last_output_at
-                                    .store(chrono::Utc::now().timestamp_millis(), Ordering::Relaxed);
+                                last_output_at.store(
+                                    chrono::Utc::now().timestamp_millis(),
+                                    Ordering::Relaxed,
+                                );
                             }
                             let seq = out.lock().unwrap().push(bytes.clone());
                             let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);

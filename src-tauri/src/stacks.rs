@@ -170,16 +170,25 @@ pub fn uses_fresh(dir: &Path) -> bool {
 /// Display priority of a technology: what the project *is* first, tooling last.
 fn tier_of(tech: &str) -> u8 {
     match tech {
-        "PocketBase" | "Supabase" | "Firebase" | "Prisma" | "Drizzle" | "MongoDB" | "Redis" | "PostgreSQL"
-        | "MySQL" | "SQLite" | "GraphQL" => 1,
+        "PocketBase" | "Supabase" | "Firebase" | "Prisma" | "Drizzle" | "MongoDB" | "Redis"
+        | "PostgreSQL" | "MySQL" | "SQLite" | "GraphQL" => 1,
         "Docker" | "Kubernetes" | "Terraform" | "Vercel" | "Netlify" | "Cloudflare" => 2,
-        "Vite" | "Tailwind CSS" | "Bootstrap" | "Vitest" | "Jest" | "Playwright" | "Storybook" | "TypeScript" => 3,
+        "Vite" | "Tailwind CSS" | "Bootstrap" | "Vitest" | "Jest" | "Playwright" | "Storybook"
+        | "TypeScript" => 3,
         _ => 0,
     }
 }
 
 /// Folders never worth looking into for sub-projects.
-const SKIPPED_SUBDIRS: &[&str] = &["node_modules", "dist", "build", "target", "out", "coverage", "vendor"];
+const SKIPPED_SUBDIRS: &[&str] = &[
+    "node_modules",
+    "dist",
+    "build",
+    "target",
+    "out",
+    "coverage",
+    "vendor",
+];
 
 /// Technologies of the project's direct subfolders (`tauri/`, `api/`, `browser-extension/`, …), for
 /// projects that keep several apps in one repository. One level only.
@@ -192,19 +201,28 @@ fn nested_technologies(dir: &Path) -> Vec<String> {
         .map(|entry| entry.path())
         .filter(|path| path.is_dir())
         .filter(|path| {
-            let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
             !name.starts_with('.') && !SKIPPED_SUBDIRS.contains(&name.as_str())
         })
         .collect();
     subdirs.sort();
-    subdirs.iter().flat_map(|sub| technologies_in(sub)).collect()
+    subdirs
+        .iter()
+        .flat_map(|sub| technologies_in(sub))
+        .collect()
 }
 
 /// The primary stack first, then every other technology found (project root first, then its
 /// subfolders), without duplicates.
 pub fn detect_stacks(dir: &Path) -> Vec<String> {
     let mut stacks: Vec<String> = crate::git::detect_stack(dir).into_iter().collect();
-    for tech in technologies_in(dir).into_iter().chain(nested_technologies(dir)) {
+    for tech in technologies_in(dir)
+        .into_iter()
+        .chain(nested_technologies(dir))
+    {
         if !stacks.contains(&tech) {
             stacks.push(tech);
         }
@@ -261,7 +279,10 @@ mod tests {
         let stacks = detect_stacks(&dir);
         assert_eq!(stacks[0], "Tauri");
         for wanted in ["React", "Vite"] {
-            assert!(stacks.contains(&wanted.to_string()), "{wanted} in {stacks:?}");
+            assert!(
+                stacks.contains(&wanted.to_string()),
+                "{wanted} in {stacks:?}"
+            );
         }
     }
 
@@ -292,12 +313,18 @@ mod tests {
         let stacks = detect_stacks(&dir);
         assert_eq!(stacks[0], "Angular");
         assert!(stacks.contains(&"Tauri".to_string()), "{stacks:?}");
-        assert!(!stacks.contains(&"TypeScript".to_string()), "tooling is cut first: {stacks:?}");
+        assert!(
+            !stacks.contains(&"TypeScript".to_string()),
+            "tooling is cut first: {stacks:?}"
+        );
     }
 
     #[test]
     fn detects_fresh_in_both_generations() {
-        let v1 = project(&[("deno.json", r#"{"imports":{"$fresh/":"https://deno.land/x/fresh@1.6.8/"}}"#)]);
+        let v1 = project(&[(
+            "deno.json",
+            r#"{"imports":{"$fresh/":"https://deno.land/x/fresh@1.6.8/"}}"#,
+        )]);
         let v2 = project(&[("deno.json", r#"{"imports":{"fresh":"jsr:@fresh/core@^2"}}"#)]);
         let legacy = project(&[("deno.json", "{}"), ("fresh.gen.ts", "")]);
         for dir in [v1, v2, legacy] {
@@ -311,7 +338,10 @@ mod tests {
     fn finds_tauri_in_a_subfolder() {
         let dir = project(&[
             ("package.json", r#"{"dependencies":{"@angular/core":"1"}}"#),
-            ("tauri/package.json", r#"{"dependencies":{"@tauri-apps/api":"1"}}"#),
+            (
+                "tauri/package.json",
+                r#"{"dependencies":{"@tauri-apps/api":"1"}}"#,
+            ),
             ("tauri/src-tauri/Cargo.toml", "[package]\nname=\"x\"\n"),
         ]);
         let stacks = detect_stacks(&dir);
@@ -323,23 +353,39 @@ mod tests {
     fn ignores_node_modules_and_hidden_folders() {
         let dir = project(&[
             ("package.json", r#"{"dependencies":{"react":"1"}}"#),
-            ("node_modules/pkg/package.json", r#"{"dependencies":{"vue":"1"}}"#),
+            (
+                "node_modules/pkg/package.json",
+                r#"{"dependencies":{"vue":"1"}}"#,
+            ),
             (".cache/package.json", r#"{"dependencies":{"svelte":"1"}}"#),
         ]);
         let stacks = detect_stacks(&dir);
-        assert!(!stacks.contains(&"Vue".to_string()) && !stacks.contains(&"Svelte".to_string()), "{stacks:?}");
+        assert!(
+            !stacks.contains(&"Vue".to_string()) && !stacks.contains(&"Svelte".to_string()),
+            "{stacks:?}"
+        );
     }
 
     #[test]
     fn pocketbase_project_in_go_and_js() {
-        let go = project(&[("go.mod", "module x\nrequire github.com/pocketbase/pocketbase v0.22\n")]);
+        let go = project(&[(
+            "go.mod",
+            "module x\nrequire github.com/pocketbase/pocketbase v0.22\n",
+        )]);
         assert!(detect_stacks(&go).contains(&"PocketBase".to_string()));
         let js = project(&[
-            ("package.json", r#"{"dependencies":{"pocketbase":"1","react":"1"}}"#),
+            (
+                "package.json",
+                r#"{"dependencies":{"pocketbase":"1","react":"1"}}"#,
+            ),
             ("pb_data/data.db", ""),
         ]);
         let stacks = detect_stacks(&js);
-        assert_eq!(stacks.iter().filter(|s| *s == "PocketBase").count(), 1, "{stacks:?}");
+        assert_eq!(
+            stacks.iter().filter(|s| *s == "PocketBase").count(),
+            1,
+            "{stacks:?}"
+        );
     }
 
     #[test]
@@ -353,7 +399,10 @@ mod tests {
         ]);
         let stacks = detect_stacks(&dir);
         for wanted in ["Supabase", "Tailwind CSS", "Terraform"] {
-            assert!(stacks.contains(&wanted.to_string()), "{wanted} in {stacks:?}");
+            assert!(
+                stacks.contains(&wanted.to_string()),
+                "{wanted} in {stacks:?}"
+            );
         }
     }
 

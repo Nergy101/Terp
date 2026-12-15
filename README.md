@@ -5,7 +5,9 @@ tags: [readme, overview, tauri, desktop]
 ---
 
 <div align="center">
-  <h1>⚓ Harbor</h1>
+  <img src="docs/terp-icon.png" alt="Terp" width="96" height="96" />
+  <h1>Terp</h1>
+  <sub>formerly Harbor</sub><br />
   <em>A local-first desktop app that unifies your coding swarm — every folder, repo, worktree, session and agent CLI in one place.</em>
   <br /><br />
 

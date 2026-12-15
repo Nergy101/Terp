@@ -1,0 +1,361 @@
+/* Terp themes — same variables as src/theme/graphite.css.
+   Switch with <html data-theme="…">. dark + light are the Default (unchanged). */
+
+/* Graphite — Default dark. Exactly the tokens in src/theme/graphite.css today. */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #09090b;
+  --panel: #18181b;
+  --panel2: #1f1f23;
+  --input-bg: #050507;
+  --border: #27272a;
+  --border-strong: #3f3f46;
+  --text: #f4f4f5;
+  --text2: #e4e4e7;
+  --muted: #a1a1aa;
+  --faint: #71717a;
+  --dim: #52525b;
+  --accent: #22d3ee;
+  --accent-soft: rgba(34, 211, 238, 0.12);
+  --accent-strong: #06b6d4;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #fb7185;
+  --bg-rgb: 9 9 11;
+  --panel-rgb: 24 24 27;
+  --panel2-rgb: 31 31 35;
+  --border-rgb: 39 39 42;
+  --border-strong-rgb: 63 63 70;
+  --text-rgb: 244 244 245;
+  --text2-rgb: 228 228 231;
+  --muted-rgb: 161 161 170;
+  --faint-rgb: 113 113 122;
+  --dim-rgb: 82 82 91;
+  --accent-rgb: 34 211 238;
+  --accent-strong-rgb: 6 182 212;
+  --ok-rgb: 52 211 153;
+  --warn-rgb: 251 191 36;
+  --danger-rgb: 251 113 133;
+}
+
+/* Paper — Default light. Exactly the tokens in src/theme/graphite.css today. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f6f7;
+  --panel: #ffffff;
+  --panel2: #f0f0f2;
+  --input-bg: #fbfbfc;
+  --border: #e2e2e6;
+  --border-strong: #c7c7ce;
+  --text: #18181b;
+  --text2: #27272a;
+  --muted: #52525b;
+  --faint: #71717a;
+  --dim: #a1a1aa;
+  --accent: #0891b2;
+  --accent-soft: rgba(8, 145, 178, 0.1);
+  --accent-strong: #0e7490;
+  --ok: #059669;
+  --warn: #b45309;
+  --danger: #e11d48;
+  --bg-rgb: 246 246 247;
+  --panel-rgb: 255 255 255;
+  --panel2-rgb: 240 240 242;
+  --border-rgb: 226 226 230;
+  --border-strong-rgb: 199 199 206;
+  --text-rgb: 24 24 27;
+  --text2-rgb: 39 39 42;
+  --muted-rgb: 82 82 91;
+  --faint-rgb: 113 113 122;
+  --dim-rgb: 161 161 170;
+  --accent-rgb: 8 145 178;
+  --accent-strong-rgb: 14 116 144;
+  --ok-rgb: 5 150 105;
+  --warn-rgb: 180 83 9;
+  --danger-rgb: 225 29 72;
+}
+
+/* Delft — Blue on porcelain, with tiled backgrounds, a double plate rim and little tulips. Pairs with the Delft squircle icon. */
+:root[data-theme="delft"] {
+  color-scheme: light;
+  --bg: #f7f5ef;
+  --panel: #ffffff;
+  --panel2: #eef1f8;
+  --input-bg: #fbfaf6;
+  --border: #d9deeb;
+  --border-strong: #b4bfd9;
+  --text: #0f1c45;
+  --text2: #1e2a55;
+  --muted: #3d4a75;
+  --faint: #5b6690;
+  --dim: #93a5d6;
+  --accent: #1e3a8a;
+  --accent-soft: rgba(30, 58, 138, 0.1);
+  --accent-strong: #16296a;
+  --ok: #3f7d3a;
+  --warn: #b45309;
+  --danger: #b91c1c;
+  --bg-rgb: 247 245 239;
+  --panel-rgb: 255 255 255;
+  --panel2-rgb: 238 241 248;
+  --border-rgb: 217 222 235;
+  --border-strong-rgb: 180 191 217;
+  --text-rgb: 15 28 69;
+  --text2-rgb: 30 42 85;
+  --muted-rgb: 61 74 117;
+  --faint-rgb: 91 102 144;
+  --dim-rgb: 147 165 214;
+  --accent-rgb: 30 58 138;
+  --accent-strong-rgb: 22 41 106;
+  --ok-rgb: 63 125 58;
+  --warn-rgb: 180 83 9;
+  --danger-rgb: 185 28 28;
+  --delft-tile: radial-gradient(circle, #93a5d6 0 4px, transparent 5px) -24px -24px / 48px 48px, linear-gradient(#d9deeb 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(90deg, #d9deeb 1px, transparent 1px) 0 0 / 48px 48px; /* tile background */
+  --delft-rim: inset 0 0 0 2px #1e3a8a, inset 0 0 0 5px #ffffff, inset 0 0 0 6px #1e3a8a; /* double plate rim · box-shadow */
+}
+
+/* Handheld — Four greens on a dot-matrix LCD, with RPG text boxes, pixel hearts and an A button. */
+:root[data-theme="handheld"] {
+  color-scheme: dark;
+  --bg: #0f380f;
+  --panel: #174417;
+  --panel2: #1f521f;
+  --input-bg: #0a2a0a;
+  --border: #306230;
+  --border-strong: #4a7a2a;
+  --text: #e3efb0;
+  --text2: #cfe08a;
+  --muted: #b5cc5a;
+  --faint: #9bbc0f;
+  --dim: #6b8c2f;
+  --accent: #d4e157;
+  --accent-soft: rgba(212, 225, 87, 0.14);
+  --accent-strong: #c0ca33;
+  --ok: #9bbc0f;
+  --warn: #f5d76e;
+  --danger: #ff8a65;
+  --bg-rgb: 15 56 15;
+  --panel-rgb: 23 68 23;
+  --panel2-rgb: 31 82 31;
+  --border-rgb: 48 98 48;
+  --border-strong-rgb: 74 122 42;
+  --text-rgb: 227 239 176;
+  --text2-rgb: 207 224 138;
+  --muted-rgb: 181 204 90;
+  --faint-rgb: 155 188 15;
+  --dim-rgb: 107 140 47;
+  --accent-rgb: 212 225 87;
+  --accent-strong-rgb: 192 202 51;
+  --ok-rgb: 155 188 15;
+  --warn-rgb: 245 215 110;
+  --danger-rgb: 255 138 101;
+  --lcd-grid: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px); /* dot-matrix overlay */
+  --pixel-frame: 0 -4px 0 0 #9bbc0f, 0 4px 0 0 #9bbc0f, -4px 0 0 0 #9bbc0f, 4px 0 0 0 #9bbc0f; /* stepped pixel border · box-shadow */
+}
+
+/* 1-bit Light — Black ink on white paper. Greys are faked with dither patterns, as on a classic 1-bit Mac. */
+:root[data-theme="onebit-light"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel2: #f2f2f2;
+  --input-bg: #ffffff;
+  --border: #111111;
+  --border-strong: #000000;
+  --text: #000000;
+  --text2: #111111;
+  --muted: #333333;
+  --faint: #555555;
+  --dim: #999999;
+  --accent: #000000;
+  --accent-soft: rgba(0, 0, 0, 0.08);
+  --accent-strong: #000000;
+  --ok: #000000;
+  --warn: #000000;
+  --danger: #000000;
+  --bg-rgb: 255 255 255;
+  --panel-rgb: 255 255 255;
+  --panel2-rgb: 242 242 242;
+  --border-rgb: 17 17 17;
+  --border-strong-rgb: 0 0 0;
+  --text-rgb: 0 0 0;
+  --text2-rgb: 17 17 17;
+  --muted-rgb: 51 51 51;
+  --faint-rgb: 85 85 85;
+  --dim-rgb: 153 153 153;
+  --accent-rgb: 0 0 0;
+  --accent-strong-rgb: 0 0 0;
+  --ok-rgb: 0 0 0;
+  --warn-rgb: 0 0 0;
+  --danger-rgb: 0 0 0;
+  --dither-25: radial-gradient(#000000 0.9px, #ffffff 1.1px) 0 0 / 4px 4px;
+  --dither-50: repeating-conic-gradient(#000000 0 25%, #ffffff 0 50%) 0 0 / 4px 4px;
+  --dither-75: radial-gradient(#ffffff 0.9px, #000000 1.1px) 0 0 / 4px 4px;
+  /* use: background: var(--dither-50); — for hovers, selection, scrollbars, shadows */
+}
+
+/* 1-bit Dark — White phosphor on black. The same dither tricks, inverted. */
+:root[data-theme="onebit-dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --panel: #000000;
+  --panel2: #0d0d0d;
+  --input-bg: #000000;
+  --border: #eeeeee;
+  --border-strong: #ffffff;
+  --text: #ffffff;
+  --text2: #eeeeee;
+  --muted: #cccccc;
+  --faint: #aaaaaa;
+  --dim: #666666;
+  --accent: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.1);
+  --accent-strong: #ffffff;
+  --ok: #ffffff;
+  --warn: #ffffff;
+  --danger: #ffffff;
+  --bg-rgb: 0 0 0;
+  --panel-rgb: 0 0 0;
+  --panel2-rgb: 13 13 13;
+  --border-rgb: 238 238 238;
+  --border-strong-rgb: 255 255 255;
+  --text-rgb: 255 255 255;
+  --text2-rgb: 238 238 238;
+  --muted-rgb: 204 204 204;
+  --faint-rgb: 170 170 170;
+  --dim-rgb: 102 102 102;
+  --accent-rgb: 255 255 255;
+  --accent-strong-rgb: 255 255 255;
+  --ok-rgb: 255 255 255;
+  --warn-rgb: 255 255 255;
+  --danger-rgb: 255 255 255;
+  --dither-25: radial-gradient(#ffffff 0.9px, #000000 1.1px) 0 0 / 4px 4px;
+  --dither-50: repeating-conic-gradient(#ffffff 0 25%, #000000 0 50%) 0 0 / 4px 4px;
+  --dither-75: radial-gradient(#000000 0.9px, #ffffff 1.1px) 0 0 / 4px 4px;
+  /* use: background: var(--dither-50); — for hovers, selection, scrollbars, shadows */
+}
+
+/* Sunset — Warm peach light with a red roof accent. */
+:root[data-theme="sunset"] {
+  color-scheme: light;
+  --bg: #fff6ea;
+  --panel: #ffffff;
+  --panel2: #ffeedd;
+  --input-bg: #fffaf3;
+  --border: #f1d9c0;
+  --border-strong: #e3bc97;
+  --text: #2e1a3d;
+  --text2: #3d2352;
+  --muted: #5b4b8a;
+  --faint: #76679a;
+  --dim: #c9a9c9;
+  --accent: #e63946;
+  --accent-soft: rgba(230, 57, 70, 0.1);
+  --accent-strong: #c1121f;
+  --ok: #4a7a35;
+  --warn: #b45309;
+  --danger: #9d0208;
+  --bg-rgb: 255 246 234;
+  --panel-rgb: 255 255 255;
+  --panel2-rgb: 255 238 221;
+  --border-rgb: 241 217 192;
+  --border-strong-rgb: 227 188 151;
+  --text-rgb: 46 26 61;
+  --text2-rgb: 61 35 82;
+  --muted-rgb: 91 75 138;
+  --faint-rgb: 118 103 154;
+  --dim-rgb: 201 169 201;
+  --accent-rgb: 230 57 70;
+  --accent-strong-rgb: 193 18 31;
+  --ok-rgb: 74 122 53;
+  --warn-rgb: 180 83 9;
+  --danger-rgb: 157 2 8;
+}
+
+/* Winter — Frost: icy white surfaces with a cold blue accent and snow drifting down the window. */
+:root[data-theme="winter"] {
+  color-scheme: light;
+  --bg: #f3f8fc;
+  --panel: #ffffff;
+  --panel2: #e8f1f8;
+  --input-bg: #fafcfe;
+  --border: #d6e4ef;
+  --border-strong: #b3cbdd;
+  --text: #0c1e2e;
+  --text2: #17324a;
+  --muted: #3e5a72;
+  --faint: #5a7489;
+  --dim: #9bb3c6;
+  --accent: #0369a1;
+  --accent-soft: rgba(3, 105, 161, 0.1);
+  --accent-strong: #075985;
+  --ok: #047857;
+  --warn: #b45309;
+  --danger: #be123c;
+  --bg-rgb: 243 248 252;
+  --panel-rgb: 255 255 255;
+  --panel2-rgb: 232 241 248;
+  --border-rgb: 214 228 239;
+  --border-strong-rgb: 179 203 221;
+  --text-rgb: 12 30 46;
+  --text2-rgb: 23 50 74;
+  --muted-rgb: 62 90 114;
+  --faint-rgb: 90 116 137;
+  --dim-rgb: 155 179 198;
+  --accent-rgb: 3 105 161;
+  --accent-strong-rgb: 7 89 133;
+  --ok-rgb: 4 120 87;
+  --warn-rgb: 180 83 9;
+  --danger-rgb: 190 18 60;
+  --snow: #8fbfe2; /* snowflake colour · .terp-snow */
+}
+
+/* Night — Deep night with one lit window and fireflies drifting about. Yellow means "needs you". */
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #020617;
+  --panel: #0b1225;
+  --panel2: #111a33;
+  --input-bg: #01040f;
+  --border: #1e293b;
+  --border-strong: #334155;
+  --text: #e2e8f0;
+  --text2: #cbd5e1;
+  --muted: #94a3b8;
+  --faint: #7c8aa5;
+  --dim: #475569;
+  --accent: #fde047;
+  --accent-soft: rgba(253, 224, 71, 0.12);
+  --accent-strong: #facc15;
+  --ok: #4ade80;
+  --warn: #fb923c;
+  --danger: #f87171;
+  --bg-rgb: 2 6 23;
+  --panel-rgb: 11 18 37;
+  --panel2-rgb: 17 26 51;
+  --border-rgb: 30 41 59;
+  --border-strong-rgb: 51 65 85;
+  --text-rgb: 226 232 240;
+  --text2-rgb: 203 213 225;
+  --muted-rgb: 148 163 184;
+  --faint-rgb: 124 138 165;
+  --dim-rgb: 71 85 105;
+  --accent-rgb: 253 224 71;
+  --accent-strong-rgb: 250 204 21;
+  --ok-rgb: 74 222 128;
+  --warn-rgb: 251 146 60;
+  --danger-rgb: 248 113 113;
+  --firefly: #fde047; /* firefly glow · .terp-firefly */
+}
+
+/* Particles — Winter snow and Night fireflies.
+   Render ~15 <span class="terp-snow"> / <span class="terp-firefly"> in an absolutely positioned,
+   pointer-events: none layer; give each its own left/top and animation-delay. */
+.terp-snow, .terp-firefly { position: absolute; border-radius: 50%; pointer-events: none; }
+.terp-snow { top: -12px; width: 4px; height: 4px; background: #ffffff; box-shadow: 0 0 0 1px var(--snow, #8fbfe2); animation: terp-snow 7s linear infinite; }
+.terp-firefly { width: 4px; height: 4px; background: var(--firefly, #fde047); box-shadow: 0 0 6px 2px rgba(253, 224, 71, 0.6); animation: terp-firefly 8s ease-in-out infinite; }
+:root:not([data-theme="winter"]) .terp-snow, :root:not([data-theme="night"]) .terp-firefly { display: none; }
+@keyframes terp-snow { 0% { transform: translate(0, 0); } 50% { transform: translate(10px, 50vh); } 100% { transform: translate(-6px, 105vh); } }
+@keyframes terp-firefly { 0%, 100% { transform: translate(0, 0); opacity: .25; } 25% { transform: translate(16px, -12px); opacity: 1; } 50% { transform: translate(-8px, -24px); opacity: .35; } 75% { transform: translate(-18px, -6px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .terp-snow, .terp-firefly { animation: none; } }

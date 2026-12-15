@@ -2,6 +2,8 @@
 //! Manual filtering (shouldFilter=false): every item carries a `keywords` string
 //! and only items matching the query are rendered, so Enter always picks the
 //! first *matching* item and typing narrows everything (actions included).
+import { THEMES } from "@/brand/terpData";
+import type { Theme } from "@/store";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,6 +75,12 @@ function fuzzy(haystack: string, needle: string): boolean {
     }
     return false;
   });
+}
+
+/** The theme after `current` in the Settings order (wraps around). */
+function nextTheme(current: Theme) {
+  const i = THEMES.findIndex((t) => t.id === current);
+  return THEMES[(i + 1) % THEMES.length];
 }
 
 export function CommandPalette() {
@@ -296,17 +304,16 @@ export function CommandPalette() {
     out.push({
       id: "act-theme",
       group: "Actions",
-      keywords: "theme dark light appearance mode toggle",
+      keywords: "theme dark light appearance mode toggle colour delft handheld sunset winter night",
       rank: 2.5,
       label: (
         <>
-          <SunMoon size={13} className="text-accent" /> Switch to{" "}
-          {useHarbor.getState().theme === "dark" ? "light" : "dark"} theme
+          <SunMoon size={13} className="text-accent" /> Next theme:{" "}
+          {nextTheme(useHarbor.getState().theme).name}
         </>
       ),
       onSelect: () => {
-        const cur = useHarbor.getState().theme;
-        useHarbor.getState().setTheme(cur === "dark" ? "light" : "dark");
+        useHarbor.getState().setTheme(nextTheme(useHarbor.getState().theme).id);
       },
     });
     out.push({

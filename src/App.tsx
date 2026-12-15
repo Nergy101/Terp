@@ -11,6 +11,7 @@ import { Toasts } from "@/shell/Toasts";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { Cheatsheet } from "@/shell/Cheatsheet";
 import { HintLayer } from "@/shell/HintLayer";
+import { Particles } from "@/brand";
 import { NotificationPanel, NotificationPopups } from "@/shell/Notifications";
 import { useAutoTitles } from "@/shell/useAutoTitles";
 import { useAgentAttention } from "@/shell/useAgentAttention";
@@ -19,7 +20,7 @@ import { useHarbor } from "@/store";
 import { api, type ProjectInfo } from "@/lib/tauri";
 
 export default function App() {
-  const { mode, setMode, setProjects } = useHarbor();
+  const { mode, setMode, setProjects, theme } = useHarbor();
   const qc = useQueryClient();
   useAgentAttention();
   useAutoTitles();
@@ -111,6 +112,7 @@ export default function App() {
       <NotificationPanel />
       <NotificationPopups />
       <HintLayer />
+      <Particles theme={theme} />
     </div>
   );
 }

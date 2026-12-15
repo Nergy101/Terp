@@ -52,8 +52,13 @@ pub async fn spawn_agent(
 
 /// A short summary (`kind`: "question" or "title") of a terminal screen, written by `cli` run headlessly.
 #[tauri::command]
-pub async fn summarize_terminal(cli: String, kind: String, screen: String) -> Result<String, String> {
-    let kind = summarize::Kind::parse(&kind).ok_or_else(|| format!("unknown summary kind: {kind}"))?;
+pub async fn summarize_terminal(
+    cli: String,
+    kind: String,
+    screen: String,
+) -> Result<String, String> {
+    let kind =
+        summarize::Kind::parse(&kind).ok_or_else(|| format!("unknown summary kind: {kind}"))?;
     tokio::task::spawn_blocking(move || summarize::summarize(&cli, kind, &screen))
         .await
         .map_err(|e| e.to_string())?
@@ -82,7 +87,9 @@ pub async fn resume_conversation(
         .procs
         .spawn_with_goal(app, &cli, &cwd, &args, goal)
         .map_err(|e| e.to_string())?;
-    state.procs.set_conversation_id(session, Some(conversation_id));
+    state
+        .procs
+        .set_conversation_id(session, Some(conversation_id));
     Ok(session)
 }
 
@@ -96,7 +103,11 @@ pub async fn rename_session(
 }
 
 #[tauri::command]
-pub async fn session_write(state: State<'_, AppState>, id: u64, data: String) -> Result<(), String> {
+pub async fn session_write(
+    state: State<'_, AppState>,
+    id: u64,
+    data: String,
+) -> Result<(), String> {
     state.procs.write(id, &data).map_err(|e| e.to_string())
 }
 

@@ -1,6 +1,7 @@
 //! Global UI state — zustand.
 import { create } from "zustand";
 import type { ProjectInfo, SavedSession } from "@/lib/tauri";
+import { THEMES, type ThemeId } from "@/brand/terpData";
 
 export type ToastKind = "info" | "ok" | "error";
 export interface Toast {
@@ -37,7 +38,7 @@ export interface SessionActions {
 
 export type Mode = "home" | "focus";
 
-export type Theme = "dark" | "light";
+export type Theme = ThemeId;
 const THEME_KEY = "harbor.theme";
 
 export const DEFAULT_NAV_WIDTH = 260;
@@ -91,7 +92,7 @@ function persistUi(st: HarborState) {
 function initialTheme(): Theme {
   try {
     const t = localStorage.getItem(THEME_KEY);
-    if (t === "light" || t === "dark") return t;
+    if (THEMES.some((x) => x.id === t)) return t as Theme;
   } catch {
     /* ignore */
   }

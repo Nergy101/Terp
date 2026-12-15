@@ -1,6 +1,8 @@
 //! Top strip + swarm strip — always visible, 36–40px.
 import { shortcutLabel } from "@/lib/shortcut";
-import { Anchor, Settings } from "@/shell/icons";
+import { Settings } from "@/shell/icons";
+import { TerpMark, Wordmark, THEME_ICON } from "@/brand";
+import { useWorkspaceScene } from "@/shell/useWorkspaceScene";
 import { useHarbor } from "@/store";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/tauri";
@@ -8,7 +10,9 @@ import { isRunningAgent } from "@/lib/agents";
 import { NotificationBell } from "@/shell/Notifications";
 
 export function TopStrip() {
-  const { setMode, setPaletteOpen, setSettingsOpen } = useHarbor();
+  const { setMode, setPaletteOpen, setSettingsOpen, theme } = useHarbor();
+  const scene = useWorkspaceScene();
+  const icon = THEME_ICON[theme];
   const { data: sessions } = useQuery({
     queryKey: ["sessions"],
     queryFn: api.listSessions,
@@ -30,12 +34,12 @@ export function TopStrip() {
   return (
     <div className="h-12 flex items-center gap-2 px-3.5 border-b border-border bg-bg/95 backdrop-blur sticky top-0 z-20 min-w-0 overflow-x-clip">
       <button
-        className="flex items-center gap-2 font-bold text-[17px] text-text hover:text-accent transition-colors shrink-0"
+        className="flex items-center gap-2.5 shrink-0 hover:opacity-80 transition-opacity"
         onClick={() => setMode("home")}
-        title="Harbor — Home (Esc)"
+        title={`Terp — Home (Esc) · ${scene}`}
       >
-        <Anchor size={21} className="text-accent" strokeWidth={2.2} />
-        Harbor
+        <TerpMark scene={scene} palette={icon.palette} padding={icon.padding} size={32} title={`Terp · ${scene}`} />
+        <Wordmark size={17} />
       </button>
 
       <button

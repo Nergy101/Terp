@@ -3,7 +3,10 @@
 use tauri::{AppHandle, State};
 
 use super::{
-    common::{agent_mode_args, planning_prompt, record_history, repo_state_summary, root_key_for, summarize_goal},
+    common::{
+        agent_mode_args, planning_prompt, record_history, repo_state_summary, root_key_for,
+        summarize_goal,
+    },
     AppState,
 };
 use crate::{config, git, prs};

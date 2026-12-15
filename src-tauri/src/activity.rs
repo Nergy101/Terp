@@ -56,8 +56,11 @@ mod tests {
     fn a_blinking_cursor_is_not_activity() {
         // Real chunks from an idle Vibe prompt: reverse-video space on, then off.
         let mut filter = VisibleOutput::default();
-        assert!(!filter.feed(b"\x1b[?2026h\x1b[38;3H\x1b[7m \x1b[39m\x1b[49m\x1b[59m\x1b[0m\x1b[38;3H\x1b[?2026l"));
-        assert!(!filter.feed(b"\x1b[?2026h\x1b[38;3H \x1b[39m\x1b[49m\x1b[59m\x1b[0m\x1b[38;3H\x1b[?2026l"));
+        assert!(!filter.feed(
+            b"\x1b[?2026h\x1b[38;3H\x1b[7m \x1b[39m\x1b[49m\x1b[59m\x1b[0m\x1b[38;3H\x1b[?2026l"
+        ));
+        assert!(!filter
+            .feed(b"\x1b[?2026h\x1b[38;3H \x1b[39m\x1b[49m\x1b[59m\x1b[0m\x1b[38;3H\x1b[?2026l"));
     }
 
     #[test]
