@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FileDiff as FileDiffIcon, GitCompare, RefreshCw } from "@/shell/icons";
 import { api, type DiffFile } from "@/lib/tauri";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { Spinner } from "@/shell/BentoCard";
 
 const STATUS_META: Record<string, { letter: string; cls: string; label: string }> = {
@@ -49,7 +49,7 @@ function HunkLines({ hunk }: { hunk: { header: string; lines: string[] } }) {
 }
 
 export function Diff() {
-  const { selectedProject, selectedRoot } = useHarbor();
+  const { selectedProject, selectedRoot } = useTerp();
   const cwd = selectedProject?.path ?? null;
   const [selected, setSelected] = useState<string | null>(null);
   const [baseOverride, setBaseOverride] = useState<string | null>(null);

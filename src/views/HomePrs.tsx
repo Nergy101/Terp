@@ -17,7 +17,7 @@ import {
   XCircle,
 } from "@/shell/icons";
 import { api, type PrInfo, type ProjectInfo } from "@/lib/tauri";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { agentForRoot } from "@/lib/agents";
@@ -90,7 +90,7 @@ function Checks({ pr }: { pr: PrInfo }) {
 }
 
 export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
-  const { selectProject, selectRoot, setFocusTab, setFocusSessionId, setMode, pushToast } = useHarbor();
+  const { selectProject, selectRoot, setFocusTab, setFocusSessionId, setMode, pushToast } = useTerp();
   const qc = useQueryClient();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [merging, setMerging] = useState<string | null>(null);

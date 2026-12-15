@@ -1,7 +1,7 @@
 //! React error boundary — catches render crashes in any view and shows a
 //! recoverable fallback (plus an error toast) instead of a blank window.
 import { Component, type ReactNode } from "react";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 interface Props {
   children: ReactNode;
@@ -19,8 +19,8 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: { componentStack?: string }) {
-    console.error("[harbor] render error", error, info.componentStack);
-    useHarbor.getState().pushToast(`Something crashed: ${error.message}`, "error");
+    console.error("[terp] render error", error, info.componentStack);
+    useTerp.getState().pushToast(`Something crashed: ${error.message}`, "error");
   }
 
   render() {

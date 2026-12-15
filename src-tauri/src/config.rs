@@ -1,11 +1,11 @@
-//! Harbor configuration — `~/.harbor/config.toml`
+//! Terp configuration — `~/.terp/config.toml`
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
-pub struct HarborConfig {
+pub struct TerpConfig {
     #[serde(default)]
     pub roots: HashMap<String, RootConfig>,
     /// Optional integrations — all off by default.
@@ -16,7 +16,7 @@ pub struct HarborConfig {
     pub trackers: Trackers,
     /// Default CLI mode / permission policy per coding agent, e.g.
     /// `vibe = "smart-approve"`, `claude = "acceptEdits"`. Applied to every
-    /// session Harbor starts for that agent (spawn, resume, plan, agent tasks).
+    /// session Terp starts for that agent (spawn, resume, plan, agent tasks).
     #[serde(default)]
     pub agent_modes: HashMap<String, String>,
     /// Additional coding agents the user added to the Settings → Agent modes
@@ -72,29 +72,29 @@ pub struct RootConfig {
     pub args: Option<String>,
 }
 
-pub fn harbor_dir() -> Result<PathBuf> {
+pub fn terp_dir() -> Result<PathBuf> {
     let home = dirs::home_dir().context("no home dir")?;
-    Ok(home.join(".harbor"))
+    Ok(home.join(".terp"))
 }
 
 pub fn config_path() -> Result<PathBuf> {
-    Ok(harbor_dir()?.join("config.toml"))
+    Ok(terp_dir()?.join("config.toml"))
 }
 
 pub fn db_path() -> Result<PathBuf> {
-    Ok(harbor_dir()?.join("harbor.db"))
+    Ok(terp_dir()?.join("terp.db"))
 }
 
 /// Load config, materializing the defaults onto disk the first time so the
 /// config file is always the single source of truth (and hand-editable).
 /// If the file exists but fails to parse we fall back to defaults rather than
 /// bricking the app — the raw editor in Settings can then repair it.
-pub fn load_config() -> Result<HarborConfig> {
+pub fn load_config() -> Result<TerpConfig> {
     let path = config_path()?;
     if !path.exists() {
         let cfg = default_config();
         if let Err(e) = save_config(&cfg) {
-            eprintln!("[harbor] could not write default config: {e}");
+            eprintln!("[terp] could not write default config: {e}");
         }
         return Ok(cfg);
     }
@@ -109,7 +109,7 @@ pub fn load_config() -> Result<HarborConfig> {
             Ok(cfg)
         }
         Err(e) => {
-            eprintln!("[harbor] config parse error, using defaults: {e}");
+            eprintln!("[terp] config parse error, using defaults: {e}");
             std::fs::write(
                 path.with_extension("toml.broken"),
                 std::fs::read_to_string(&path).unwrap_or_default(),
@@ -120,18 +120,18 @@ pub fn load_config() -> Result<HarborConfig> {
     }
 }
 
-pub fn load_config_from(path: &Path) -> Result<HarborConfig> {
+pub fn load_config_from(path: &Path) -> Result<TerpConfig> {
     if !path.exists() {
         return Ok(default_config());
     }
     let text = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
-    let cfg: HarborConfig =
+    let cfg: TerpConfig =
         toml::from_str(&text).with_context(|| format!("parse {}", path.display()))?;
     Ok(cfg)
 }
 
-pub fn save_config(cfg: &HarborConfig) -> Result<()> {
-    let dir = harbor_dir()?;
+pub fn save_config(cfg: &TerpConfig) -> Result<()> {
+    let dir = terp_dir()?;
     std::fs::create_dir_all(&dir)?;
     let path = config_path()?;
     let text = toml::to_string_pretty(cfg)?;
@@ -140,7 +140,7 @@ pub fn save_config(cfg: &HarborConfig) -> Result<()> {
 }
 
 /// Sensible defaults matching the handover: ~/repos → ADO + claude, ~/code → Linear + vibe.
-pub fn default_config() -> HarborConfig {
+pub fn default_config() -> TerpConfig {
     let mut roots = HashMap::new();
     roots.insert(
         "~/repos".to_string(),
@@ -160,7 +160,7 @@ pub fn default_config() -> HarborConfig {
             args: None,
         },
     );
-    HarborConfig {
+    TerpConfig {
         roots,
         integrations: Integrations::default(),
         trackers: Trackers::default(),
@@ -252,7 +252,7 @@ pub fn agent_mode_choices() -> Vec<(&'static str, Vec<(&'static str, &'static st
 
 /// Configured mode for an agent: `Some("")` means the agent's own default (no
 /// flag); a missing key falls back to the built-in default modes.
-pub fn mode_for_agent(cfg: &HarborConfig, cli: &str) -> Option<String> {
+pub fn mode_for_agent(cfg: &TerpConfig, cli: &str) -> Option<String> {
     let base = cli.rsplit('/').next().unwrap_or(cli).to_lowercase();
     match cfg
         .agent_modes
@@ -270,7 +270,7 @@ pub fn agent_base(cli: &str) -> String {
 }
 
 /// User-defined modes for an agent (empty when none were added).
-pub fn custom_modes(cfg: &HarborConfig, cli: &str) -> Vec<AgentModeDef> {
+pub fn custom_modes(cfg: &TerpConfig, cli: &str) -> Vec<AgentModeDef> {
     let base = agent_base(cli);
     cfg.agent_modes_custom
         .get(&base)
@@ -286,7 +286,7 @@ pub const DEFAULT_AGENTS: [&str; 8] = [
 
 /// All agents to show: the 8 defaults followed by any `extra_agents` added by
 /// the user (deduplicated, preserving order).
-pub fn agent_list(cfg: &HarborConfig) -> Vec<String> {
+pub fn agent_list(cfg: &TerpConfig) -> Vec<String> {
     let mut out: Vec<String> = DEFAULT_AGENTS.iter().map(|s| s.to_string()).collect();
     for a in &cfg.extra_agents {
         let a = agent_base(a);
@@ -298,7 +298,7 @@ pub fn agent_list(cfg: &HarborConfig) -> Vec<String> {
 }
 
 /// All mode choices for an agent: the built-in list plus any user-defined ones.
-pub fn mode_choices_for(cfg: &HarborConfig, agent: &str) -> Vec<(String, String)> {
+pub fn mode_choices_for(cfg: &TerpConfig, agent: &str) -> Vec<(String, String)> {
     let base = agent_base(agent);
     let mut out: Vec<(String, String)> = agent_mode_choices()
         .into_iter()
@@ -325,7 +325,7 @@ pub fn mode_choices_for(cfg: &HarborConfig, agent: &str) -> Vec<(String, String)
 /// the agent has no configured mode or it is the agent's own default).
 /// A mode matching a user-defined mode passes that mode's raw `args`; otherwise
 /// the built-in mapping below applies.
-pub fn agent_mode_args(cfg: &HarborConfig, cli: &str, mode: Option<&str>) -> Vec<String> {
+pub fn agent_mode_args(cfg: &TerpConfig, cli: &str, mode: Option<&str>) -> Vec<String> {
     let Some(mode) = mode.map(str::trim).filter(|m| !m.is_empty()) else {
         return Vec::new();
     };
@@ -393,8 +393,8 @@ pub fn config_text() -> Result<String> {
 
 pub fn save_config_text(text: &str) -> Result<()> {
     // Validate first.
-    let _: HarborConfig = toml::from_str(text).context("invalid TOML")?;
-    let dir = harbor_dir()?;
+    let _: TerpConfig = toml::from_str(text).context("invalid TOML")?;
+    let dir = terp_dir()?;
     std::fs::create_dir_all(&dir)?;
     std::fs::write(config_path()?, text)?;
     Ok(())

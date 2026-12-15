@@ -15,7 +15,7 @@ import {
   TerminalSquare,
 } from "@/shell/icons";
 import { api, type ProjectInfo } from "@/lib/tauri";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { agentForProject, isAgentCli } from "@/lib/agents";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
@@ -97,7 +97,7 @@ export function HomeOverview({
     setMode,
     pushToast,
     setSettingsOpen,
-    } = useHarbor();
+    } = useTerp();
   const qc = useQueryClient();
   const [agentBusy, setAgentBusy] = useState<string | null>(null);
   // Recent activity pagination: 10 per page.

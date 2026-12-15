@@ -1,4 +1,4 @@
-//! Harbor — Tauri 2 app library: app setup, event wiring, background indexer.
+//! Terp — Tauri 2 app library: app setup, event wiring, background indexer.
 //! Command handlers live in [`commands`] (grouped by domain).
 use std::sync::Arc;
 use std::time::Duration;
@@ -15,6 +15,7 @@ pub mod db;
 pub mod foreground;
 pub mod git;
 pub mod indexer;
+pub mod migrate;
 pub mod pathcomplete;
 pub mod procs;
 pub mod prs;
@@ -30,7 +31,7 @@ pub fn debug_scan() -> Result<usize, String> {
 }
 
 pub fn run() {
-    /// Set the macOS dock icon to the Harbor anchor in dev too (in a bundled
+    /// Set the macOS dock icon to the Terp mark in dev too (in a bundled
     /// release the .icns from tauri.conf.json is used automatically).
     #[cfg(target_os = "macos")]
     fn set_dock_icon() {
@@ -93,7 +94,16 @@ pub fn run() {
                 }
             }
 
-            let db = Arc::new(db::Db::open().expect("open harbor.db"));
+            if let Some(home) = dirs::home_dir() {
+                match migrate::from_harbor(&home) {
+                    Ok(migrate::Migration::Copied) => {
+                        eprintln!("[terp] copied ~/.harbor to ~/.terp")
+                    }
+                    Ok(_) => {}
+                    Err(e) => eprintln!("[terp] could not migrate ~/.harbor: {e:#}"),
+                }
+            }
+            let db = Arc::new(db::Db::open().expect("open terp.db"));
             let procs: procs::SharedProcs = Arc::new(procs::Procs::new());
 
             app.manage(AppState {
@@ -111,7 +121,7 @@ pub fn run() {
                 let mut watcher = match indexer::RootsWatcher::new(tx) {
                     Ok((w, _)) => Some(w),
                     Err(e) => {
-                        eprintln!("[harbor] watcher init failed: {e}");
+                        eprintln!("[terp] watcher init failed: {e}");
                         None
                     }
                 };
@@ -221,5 +231,5 @@ pub fn run() {
             commands::settings::set_presets,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Harbor");
+        .expect("error while running Terp");
 }

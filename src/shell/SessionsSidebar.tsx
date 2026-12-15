@@ -7,7 +7,7 @@ import { AgentLogo } from "@/shell/AgentLogo";
 import { AgentStateDot, AgentStateLabel } from "@/shell/AgentStateDot";
 import { SessionTimes } from "@/shell/SessionTimes";
 import { Trash2 } from "@/shell/icons";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 function folderName(cwd: string): string {
   return cwd.split("/").filter(Boolean).pop() ?? cwd;
@@ -63,8 +63,8 @@ function SessionItem({ ranked, current }: { ranked: RankedSession; current: bool
 
 export function SessionsSidebar() {
   const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: 1500 });
-  const attention = useHarbor((s) => s.attentionSessionIds);
-  const focusSessionId = useHarbor((s) => s.focusSessionId);
+  const attention = useTerp((s) => s.attentionSessionIds);
+  const focusSessionId = useTerp((s) => s.focusSessionId);
   const ranked = rankRunningSessions(sessions ?? [], Date.now(), attention);
 
   return (

@@ -8,10 +8,10 @@ import { Plan } from "@/views/Plan";
 import { Sessions } from "@/views/Sessions";
 import { Diff } from "@/views/Diff";
 import { Board } from "@/views/Board";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 function CenterPane() {
-  const { focusTab } = useHarbor();
+  const { focusTab } = useTerp();
 
   return (
     <div className="h-full flex flex-col bg-bg min-w-0">
@@ -38,7 +38,7 @@ function CenterPane() {
 }
 
 export function Focus() {
-  const { navWidth, setNavWidth } = useHarbor();
+  const { navWidth, setNavWidth } = useTerp();
   // The sidebar width is user-set (drag its right edge); it is handed to the grid as a CSS variable
   // so the responsive breakpoints below keep working.
   const gridCls =

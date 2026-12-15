@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 //! Generate src/shell/mageIcons.generated.ts: the Mage Icons (https://mageicons.com, Apache-2.0)
-//! Harbor uses, as plain data (no HTML strings), from the @iconify-json/mage package.
+//! Terp uses, as plain data (no HTML strings), from the @iconify-json/mage package.
 //!
 //!   node scripts/gen-mage-icons.mjs
 //!

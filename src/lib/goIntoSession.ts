@@ -1,9 +1,9 @@
 //! Navigate to a running session: select its project (or folder root) and open its terminal tab.
 import { sessionBelongsTo } from "@/lib/agents";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 export function goIntoSession(session: { id: number; cwd: string }) {
-  const st = useHarbor.getState();
+  const st = useTerp.getState();
   const allPaths = st.projects.map((p) => p.path);
   const project = st.projects.find((p) => sessionBelongsTo(session.cwd, p.path, allPaths)) ?? null;
   if (project) {

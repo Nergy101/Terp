@@ -1,4 +1,4 @@
-//! Catalog of CLI coding agents Harbor knows about.
+//! Catalog of CLI coding agents Terp knows about.
 //!
 //! The 8 default agents (always shown in Settings → Agent modes and in the
 //! folder/root agent dropdowns) are compact on purpose. The rest comes from
@@ -7,7 +7,7 @@
 //! added on demand: a `+` in Settings → Agent modes picks from this catalog.
 
 export interface AgentCatalogEntry {
-  /** CLI binary name (what Harbor `spawn`s). */
+  /** CLI binary name (what Terp `spawn`s). */
   id: string;
   /** Human-friendly name. */
   name: string;
@@ -28,7 +28,7 @@ export const DEFAULT_AGENTS = [
 ] as const;
 
 /**
- * Every CLI coding agent Harbor has a logo / knows about. Default agents first
+ * Every CLI coding agent Terp has a logo / knows about. Default agents first
  * (the order of DEFAULT_AGENTS), then the extended catalog roughly by
  * popularity from awesome-cli-coding-agents.
  */

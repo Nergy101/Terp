@@ -1,4 +1,4 @@
-//! SQLite cache — `~/.harbor/harbor.db`
+//! SQLite cache — `~/.terp/terp.db`
 use anyhow::Result;
 use rusqlite::{params, Connection};
 use std::sync::Mutex;
@@ -17,7 +17,7 @@ impl Db {
     }
 
     /// Open (creating if needed) a database at an explicit path — used by tests
-    /// so they don't touch the real `~/.harbor/harbor.db`.
+    /// so they don't touch the real `~/.terp/terp.db`.
     pub fn open_at(path: &std::path::Path) -> Result<Self> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;

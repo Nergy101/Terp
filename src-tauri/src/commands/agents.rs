@@ -135,7 +135,7 @@ pub async fn agent_task(
             prompt.push_str(extra_ctx);
             prompt.push_str(prs::FIX_PRS_GUIDANCE);
         } else {
-            prompt.push_str("\n\nContext from Harbor (worktrees across all projects):\n");
+            prompt.push_str("\n\nContext from Terp (worktrees across all projects):\n");
             prompt.push_str(extra_ctx);
             prompt.push_str("\n\nInspect the actual repositories/worktrees before deciding. Propose which to REMOVE (outdated) and which to KEEP, with one-line reasons, and list the exact commands per worktree. Do not remove anything yet — wait for my go-ahead.");
         }

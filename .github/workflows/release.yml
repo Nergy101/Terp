@@ -1,6 +1,6 @@
 name: Release
 
-# Harbor ships as one desktop app (Tauri 2) on Windows, macOS and Linux — both
+# Terp ships as one desktop app (Tauri 2) on Windows, macOS and Linux — both
 # x86_64 and aarch64 — cut by `./scripts/release.sh <version>` (or `make release
 # VERSION=x.y.z`), which bumps the manifests, commits, tags `v<version>` and
 # pushes. This workflow runs on that tag and publishes a single GitHub Release
@@ -60,7 +60,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   desktop:
-    name: Harbor ${{ matrix.artifact_name }}
+    name: Terp ${{ matrix.artifact_name }}
     needs: version
     strategy:
       fail-fast: false
@@ -165,7 +165,7 @@ jobs:
         if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
         with:
-          name: harbor-${{ needs.version.outputs.version }}-${{ matrix.artifact_name }}
+          name: terp-${{ needs.version.outputs.version }}-${{ matrix.artifact_name }}
           path: |
             src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
             src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app.tar.gz
@@ -175,7 +175,7 @@ jobs:
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v7
         with:
-          name: harbor-${{ needs.version.outputs.version }}-${{ matrix.artifact_name }}
+          name: terp-${{ needs.version.outputs.version }}-${{ matrix.artifact_name }}
           path: |
             src-tauri/target/${{ matrix.target }}/release/bundle/msi/*.msi
             src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*-setup.exe
@@ -185,7 +185,7 @@ jobs:
         if: runner.os == 'Linux'
         uses: actions/upload-artifact@v7
         with:
-          name: harbor-${{ needs.version.outputs.version }}-${{ matrix.artifact_name }}
+          name: terp-${{ needs.version.outputs.version }}-${{ matrix.artifact_name }}
           path: |
             src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
             src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage.sig
@@ -206,7 +206,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           path: artifacts
-          pattern: harbor-*
+          pattern: terp-*
 
       - name: Organize release files
         env:
@@ -214,38 +214,38 @@ jobs:
         run: |
           mkdir -p dist
 
-          # Clean, consistent filenames: harbor-<version>-<os>-<arch>.<ext>
+          # Clean, consistent filenames: terp-<version>-<os>-<arch>.<ext>
           #
           # macOS
-          find artifacts/harbor-*-aarch64-darwin -name '*.dmg' \
-            -exec cp {} "dist/harbor-${VERSION}-macos-aarch64.dmg" \; 2>/dev/null || true
-          find artifacts/harbor-*-x86_64-darwin -name '*.dmg' \
-            -exec cp {} "dist/harbor-${VERSION}-macos-x86_64.dmg" \; 2>/dev/null || true
+          find artifacts/terp-*-aarch64-darwin -name '*.dmg' \
+            -exec cp {} "dist/terp-${VERSION}-macos-aarch64.dmg" \; 2>/dev/null || true
+          find artifacts/terp-*-x86_64-darwin -name '*.dmg' \
+            -exec cp {} "dist/terp-${VERSION}-macos-x86_64.dmg" \; 2>/dev/null || true
           # Updater bundle for macOS: the .app.tar.gz Tauri signed.
-          find artifacts/harbor-*-aarch64-darwin -name '*.app.tar.gz' \
-            -exec cp {} "dist/harbor-${VERSION}-macos-aarch64.app.tar.gz" \; 2>/dev/null || true
-          find artifacts/harbor-*-x86_64-darwin -name '*.app.tar.gz' \
-            -exec cp {} "dist/harbor-${VERSION}-macos-x86_64.app.tar.gz" \; 2>/dev/null || true
+          find artifacts/terp-*-aarch64-darwin -name '*.app.tar.gz' \
+            -exec cp {} "dist/terp-${VERSION}-macos-aarch64.app.tar.gz" \; 2>/dev/null || true
+          find artifacts/terp-*-x86_64-darwin -name '*.app.tar.gz' \
+            -exec cp {} "dist/terp-${VERSION}-macos-x86_64.app.tar.gz" \; 2>/dev/null || true
 
           # Windows
-          find artifacts/harbor-*-x86_64-windows -name '*.msi' \
-            -exec cp {} "dist/harbor-${VERSION}-windows-x86_64.msi" \; 2>/dev/null || true
-          find artifacts/harbor-*-x86_64-windows -name '*-setup.exe' \
-            -exec cp {} "dist/harbor-${VERSION}-windows-x86_64-setup.exe" \; 2>/dev/null || true
-          find artifacts/harbor-*-aarch64-windows -name '*.msi' \
-            -exec cp {} "dist/harbor-${VERSION}-windows-aarch64.msi" \; 2>/dev/null || true
-          find artifacts/harbor-*-aarch64-windows -name '*-setup.exe' \
-            -exec cp {} "dist/harbor-${VERSION}-windows-aarch64-setup.exe" \; 2>/dev/null || true
+          find artifacts/terp-*-x86_64-windows -name '*.msi' \
+            -exec cp {} "dist/terp-${VERSION}-windows-x86_64.msi" \; 2>/dev/null || true
+          find artifacts/terp-*-x86_64-windows -name '*-setup.exe' \
+            -exec cp {} "dist/terp-${VERSION}-windows-x86_64-setup.exe" \; 2>/dev/null || true
+          find artifacts/terp-*-aarch64-windows -name '*.msi' \
+            -exec cp {} "dist/terp-${VERSION}-windows-aarch64.msi" \; 2>/dev/null || true
+          find artifacts/terp-*-aarch64-windows -name '*-setup.exe' \
+            -exec cp {} "dist/terp-${VERSION}-windows-aarch64-setup.exe" \; 2>/dev/null || true
 
           # Linux
-          find artifacts/harbor-*-x86_64-linux -name '*.AppImage' \
-            -exec cp {} "dist/harbor-${VERSION}-linux-x86_64.AppImage" \; 2>/dev/null || true
-          find artifacts/harbor-*-x86_64-linux -name '*.deb' \
-            -exec cp {} "dist/harbor-${VERSION}-linux-x86_64.deb" \; 2>/dev/null || true
-          find artifacts/harbor-*-aarch64-linux -name '*.AppImage' \
-            -exec cp {} "dist/harbor-${VERSION}-linux-aarch64.AppImage" \; 2>/dev/null || true
-          find artifacts/harbor-*-aarch64-linux -name '*.deb' \
-            -exec cp {} "dist/harbor-${VERSION}-linux-aarch64.deb" \; 2>/dev/null || true
+          find artifacts/terp-*-x86_64-linux -name '*.AppImage' \
+            -exec cp {} "dist/terp-${VERSION}-linux-x86_64.AppImage" \; 2>/dev/null || true
+          find artifacts/terp-*-x86_64-linux -name '*.deb' \
+            -exec cp {} "dist/terp-${VERSION}-linux-x86_64.deb" \; 2>/dev/null || true
+          find artifacts/terp-*-aarch64-linux -name '*.AppImage' \
+            -exec cp {} "dist/terp-${VERSION}-linux-aarch64.AppImage" \; 2>/dev/null || true
+          find artifacts/terp-*-aarch64-linux -name '*.deb' \
+            -exec cp {} "dist/terp-${VERSION}-linux-aarch64.deb" \; 2>/dev/null || true
 
           # Every platform must have produced its installers + the signed
           # updater bundle the in-app updater downloads.
@@ -255,8 +255,8 @@ jobs:
             "windows-x86_64.msi" "windows-aarch64.msi" \
             "windows-x86_64-setup.exe" "windows-aarch64-setup.exe" \
             "linux-x86_64.AppImage" "linux-aarch64.AppImage"; do
-            if [ ! -f "dist/harbor-${VERSION}-${expected}" ]; then
-              echo "::error::missing installer: harbor-${VERSION}-${expected}"
+            if [ ! -f "dist/terp-${VERSION}-${expected}" ]; then
+              echo "::error::missing installer: terp-${VERSION}-${expected}"
               ls -la dist
               exit 1
             fi
@@ -277,12 +277,12 @@ jobs:
           # Signature for the one file matching the -path glob (contents of the .sig).
           sig() { find artifacts -path "$1" | head -1 | xargs cat | tr -d '\n'; }
 
-          mac_arm_sig="$(sig "artifacts/harbor-${VERSION}-aarch64-darwin/*/*.app.tar.gz.sig")"
-          mac_x64_sig="$(sig "artifacts/harbor-${VERSION}-x86_64-darwin/*/*.app.tar.gz.sig")"
-          win_x64_sig="$(sig "artifacts/harbor-${VERSION}-x86_64-windows/*/*-setup.exe.sig")"
-          win_arm_sig="$(sig "artifacts/harbor-${VERSION}-aarch64-windows/*/*-setup.exe.sig")"
-          linux_x64_sig="$(sig "artifacts/harbor-${VERSION}-x86_64-linux/*/*.AppImage.sig")"
-          linux_arm_sig="$(sig "artifacts/harbor-${VERSION}-aarch64-linux/*/*.AppImage.sig")"
+          mac_arm_sig="$(sig "artifacts/terp-${VERSION}-aarch64-darwin/*/*.app.tar.gz.sig")"
+          mac_x64_sig="$(sig "artifacts/terp-${VERSION}-x86_64-darwin/*/*.app.tar.gz.sig")"
+          win_x64_sig="$(sig "artifacts/terp-${VERSION}-x86_64-windows/*/*-setup.exe.sig")"
+          win_arm_sig="$(sig "artifacts/terp-${VERSION}-aarch64-windows/*/*-setup.exe.sig")"
+          linux_x64_sig="$(sig "artifacts/terp-${VERSION}-x86_64-linux/*/*.AppImage.sig")"
+          linux_arm_sig="$(sig "artifacts/terp-${VERSION}-aarch64-linux/*/*.AppImage.sig")"
 
           for s in "$mac_arm_sig" "$mac_x64_sig" "$win_x64_sig" "$win_arm_sig" "$linux_x64_sig" "$linux_arm_sig"; do
             if [ -z "$s" ]; then
@@ -295,32 +295,32 @@ jobs:
           cat > dist/latest.json << EOF
           {
             "version": "${VERSION}",
-            "notes": "Harbor ${TAG}",
+            "notes": "Terp ${TAG}",
             "pub_date": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
             "platforms": {
               "darwin-aarch64": {
                 "signature": "${mac_arm_sig}",
-                "url": "${BASE_URL}/harbor-${VERSION}-macos-aarch64.app.tar.gz"
+                "url": "${BASE_URL}/terp-${VERSION}-macos-aarch64.app.tar.gz"
               },
               "darwin-x86_64": {
                 "signature": "${mac_x64_sig}",
-                "url": "${BASE_URL}/harbor-${VERSION}-macos-x86_64.app.tar.gz"
+                "url": "${BASE_URL}/terp-${VERSION}-macos-x86_64.app.tar.gz"
               },
               "windows-x86_64": {
                 "signature": "${win_x64_sig}",
-                "url": "${BASE_URL}/harbor-${VERSION}-windows-x86_64-setup.exe"
+                "url": "${BASE_URL}/terp-${VERSION}-windows-x86_64-setup.exe"
               },
               "windows-aarch64": {
                 "signature": "${win_arm_sig}",
-                "url": "${BASE_URL}/harbor-${VERSION}-windows-aarch64-setup.exe"
+                "url": "${BASE_URL}/terp-${VERSION}-windows-aarch64-setup.exe"
               },
               "linux-x86_64": {
                 "signature": "${linux_x64_sig}",
-                "url": "${BASE_URL}/harbor-${VERSION}-linux-x86_64.AppImage"
+                "url": "${BASE_URL}/terp-${VERSION}-linux-x86_64.AppImage"
               },
               "linux-aarch64": {
                 "signature": "${linux_arm_sig}",
-                "url": "${BASE_URL}/harbor-${VERSION}-linux-aarch64.AppImage"
+                "url": "${BASE_URL}/terp-${VERSION}-linux-aarch64.AppImage"
               }
             }
           }
@@ -341,7 +341,7 @@ jobs:
         run: |
           notes="$(node scripts/changelog.mjs --notes "$VERSION" 2>/dev/null || true)"
           if [ -z "$notes" ]; then
-            notes="Harbor ${TAG}. No CHANGELOG.md section for this version — see the repository history."
+            notes="Terp ${TAG}. No CHANGELOG.md section for this version — see the repository history."
           fi
           prev="$(git describe --tags --abbrev=0 --match 'v*' "${TAG}^" 2>/dev/null || true)"
           {
@@ -360,7 +360,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.version.outputs.tag }}
-          name: Harbor ${{ needs.version.outputs.tag }}
+          name: Terp ${{ needs.version.outputs.tag }}
           prerelease: ${{ needs.version.outputs.prerelease }}
           make_latest: true
           body_path: release-notes.md
@@ -378,8 +378,8 @@ jobs:
         run: |
           if ! gh release view updater >/dev/null 2>&1; then
             gh release create updater \
-              --title "Harbor updater feed" \
-              --notes "Internal auto-updater feed for Harbor. Not an installer — download a release from the Releases page instead." \
+              --title "Terp updater feed" \
+              --notes "Internal auto-updater feed for Terp. Not an installer — download a release from the Releases page instead." \
               --prerelease
           fi
           gh release upload updater latest.json --clobber

@@ -235,7 +235,7 @@ mod wt_age_tests {
 
     #[test]
     fn recent_worktree_detected_as_fresh() {
-        let dir = std::env::temp_dir().join(format!("harbor-wt-age-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("terp-wt-age-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let t = worktree_last_active(&dir);
@@ -259,7 +259,7 @@ mod wt_age_tests {
             .output()
             .unwrap();
         assert!(out.status.success());
-        let dir = std::env::temp_dir().join(format!("harbor-wt-old-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("terp-wt-old-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("a.txt"), "x").unwrap();

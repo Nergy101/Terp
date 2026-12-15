@@ -4,9 +4,9 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Plus, Search, X } from "@/shell/icons";
-import { api, type HarborConfig, type AgentModesInfo } from "@/lib/tauri";
+import { api, type TerpConfig, type AgentModesInfo } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { AGENT_CATALOG, DEFAULT_AGENTS, catalogAddable } from "@/lib/agentCatalog";
 
 /** Row for one agent: logo, name, mode select, custom-mode `+`, custom modes. */
@@ -17,7 +17,7 @@ function AgentModeRow({
   onRemoveAgent,
 }: {
   info: AgentModesInfo;
-  cfg: HarborConfig | undefined;
+  cfg: TerpConfig | undefined;
   onChanged: () => void;
   /** Present for agents added from the extended catalog (not the 8 defaults). */
   onRemoveAgent?: () => void;
@@ -28,7 +28,7 @@ function AgentModeRow({
   const [name, setName] = useState("");
   const [args, setArgs] = useState("");
 
-  const toast = useHarbor.getState().pushToast;
+  const toast = useTerp.getState().pushToast;
 
   const setMode = async (v: string) => {
     try {
@@ -75,7 +75,7 @@ function AgentModeRow({
         <select
           className="bg-panel2 border border-border rounded-sm text-[13px] text-muted px-1.5 py-1 hover:border-border-strong outline-none flex-1 min-w-0"
           value={current}
-          title={`Default mode for ${agent} sessions started by Harbor`}
+          title={`Default mode for ${agent} sessions started by Terp`}
           onChange={(e) => void setMode(e.target.value)}
         >
           {choices.map((c) => (
@@ -179,7 +179,7 @@ export function AgentModesSection() {
   });
   const [picking, setPicking] = useState(false);
   const [pickQuery, setPickQuery] = useState("");
-  const toast = useHarbor.getState().pushToast;
+  const toast = useTerp.getState().pushToast;
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["config"] });
@@ -323,7 +323,7 @@ export function AgentModesSection() {
       )}
 
       <p className="text-[12.5px] text-dim mt-2">
-        Applied to every session Harbor starts for that agent — spawn, resume, plan and agent
+        Applied to every session Terp starts for that agent — spawn, resume, plan and agent
         tasks (unless a folder's extra agent args override the same flag).{" "}
         <span className="text-text2">vibe</span> defaults to{" "}
         <span className="mono">smart-approve</span>. Click{" "}

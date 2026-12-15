@@ -1,7 +1,7 @@
 import type { SceneId } from "./terpData";
 
 export interface WorkspaceState {
-  /** An agent session went quiet / is waiting for input (Harbor already tracks this as "attention dots"). */
+  /** An agent session went quiet / is waiting for input (Terp already tracks this as "attention dots"). */
   needsInput: number;
   /** Repos that are dirty, ahead or behind ("Needs attention" on Home). */
   attentionRepos: number;

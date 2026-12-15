@@ -1,4 +1,4 @@
-//! When may Harbor interrupt you? Decides popup / system notification / sound for a new alert.
+//! When may Terp interrupt you? Decides popup / system notification / sound for a new alert.
 
 export const SNOOZE_MS = 30 * 60 * 1000;
 

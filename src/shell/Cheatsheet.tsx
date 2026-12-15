@@ -1,5 +1,5 @@
 //! Keyboard shortcuts cheatsheet (`?` to open, Esc to close).
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { Keyboard, X } from "@/shell/icons";
 
 const GROUPS: { title: string; rows: [string, string][] }[] = [
@@ -34,7 +34,7 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
 ];
 
 export function Cheatsheet() {
-  const { cheatsheetOpen, setCheatsheetOpen } = useHarbor();
+  const { cheatsheetOpen, setCheatsheetOpen } = useTerp();
   if (!cheatsheetOpen) return null;
   return (
     <div

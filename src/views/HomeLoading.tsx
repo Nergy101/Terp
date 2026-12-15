@@ -16,7 +16,7 @@ export function HomeLoading() {
   return (
     <div className="h-full flex flex-col items-center justify-center gap-4 p-6 text-center" role="status" aria-live="polite">
       <Spinner size={40} />
-      <div className="text-[15px] text-text2 font-medium">Loading your harbor…</div>
+      <div className="text-[15px] text-text2 font-medium">Loading your terp…</div>
       {/* Keyed so each new quip fades in. */}
       <p key={quip} className="quip-in text-[13.5px] text-dim max-w-[420px] min-h-[20px]">
         {LOADING_QUIPS[quip]}

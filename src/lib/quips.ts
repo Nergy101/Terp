@@ -1,4 +1,4 @@
-//! Lines shown under the loading spinner while Harbor scans your folders.
+//! Lines shown under the loading spinner while Terp scans your folders.
 
 export const LOADING_QUIPS = [
   "Untangling the mooring lines…",

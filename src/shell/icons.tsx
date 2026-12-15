@@ -50,7 +50,7 @@ export const User = mageIcon("user");
 export const Wrench = mageIcon("wrench");
 export const Zap = mageIcon("zap");
 
-/** Bookmark — Harbor's one "pin this" icon (there are no stars): outline, or solid when `filled`. */
+/** Bookmark — Terp's one "pin this" icon (there are no stars): outline, or solid when `filled`. */
 export function Bookmark({ filled = false, ...props }: IconProps & { filled?: boolean }) {
   return <MageIcon name={filled ? "bookmark-fill" : "bookmark"} {...props} />;
 }

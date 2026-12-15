@@ -8,7 +8,7 @@ export const MIN_QUIET_MS = 6_000;
 /** Less text than this on screen says nothing yet. */
 export const MIN_SCREEN_CHARS = 80;
 const MAX_TITLE_CHARS = 48;
-/** Goals Harbor writes itself — safe to replace; anything else was chosen by you or by the prompt. */
+/** Goals Terp writes itself — safe to replace; anything else was chosen by you or by the prompt. */
 const AUTO_GOAL = /^(resumed|fork of last) /;
 
 export function needsAutoTitle(

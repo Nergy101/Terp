@@ -9,7 +9,7 @@ import { CanvasAddon } from "xterm-addon-canvas";
 import { listen } from "@tauri-apps/api/event";
 import "xterm/css/xterm.css";
 import { api } from "@/lib/tauri";
-import { useHarbor, type Theme } from "@/store";
+import { useTerp, type Theme } from "@/store";
 import {
   isPermissionGranted,
   requestPermission,
@@ -154,7 +154,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
 
   // Re-theme the terminal when the app theme switches.
   useEffect(() => {
-    const unsub = useHarbor.subscribe((st, prev) => {
+    const unsub = useTerp.subscribe((st, prev) => {
       if (st.theme !== prev.theme) if (termRef.current) termRef.current.options.theme = xtermTheme(st.theme);
     });
     return unsub;
@@ -171,7 +171,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
       fontSize: 12,
       lineHeight: 1.25,
       cursorBlink: true,
-      theme: xtermTheme(useHarbor.getState().theme),
+      theme: xtermTheme(useTerp.getState().theme),
       scrollback: 5000,
     });
     const fit = new FitAddon();
@@ -201,7 +201,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
     } catch {
       /* not measured yet */
     }
-    // Leave app-level shortcuts to Harbor instead of forwarding them to the
+    // Leave app-level shortcuts to Terp instead of forwarding them to the
     // PTY (xterm sends Cmd+<letter> as input on macOS by default).
     term.attachCustomKeyEventHandler((ev) => {
       if (ev.type !== "keydown") return true;

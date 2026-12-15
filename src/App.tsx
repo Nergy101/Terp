@@ -16,11 +16,11 @@ import { NotificationPanel, NotificationPopups } from "@/shell/Notifications";
 import { useAutoTitles } from "@/shell/useAutoTitles";
 import { useAgentAttention } from "@/shell/useAgentAttention";
 import { useSessionPersistence } from "@/shell/useSessionPersistence";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { api, type ProjectInfo } from "@/lib/tauri";
 
 export default function App() {
-  const { mode, setMode, setProjects, theme } = useHarbor();
+  const { mode, setMode, setProjects, theme } = useTerp();
   const qc = useQueryClient();
   useAgentAttention();
   useAutoTitles();
@@ -42,7 +42,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        const st = useHarbor.getState();
+        const st = useTerp.getState();
         // Close overlays before leaving Focus.
         if (st.notificationsPanelOpen) {
           st.setNotificationsPanelOpen(false);
@@ -68,7 +68,7 @@ export default function App() {
         const tag = t?.tagName?.toLowerCase();
         if (tag === "input" || tag === "textarea" || tag === "select" || t?.isContentEditable) return;
         e.preventDefault();
-        useHarbor.getState().setCheatsheetOpen(!useHarbor.getState().cheatsheetOpen);
+        useTerp.getState().setCheatsheetOpen(!useTerp.getState().cheatsheetOpen);
       }
       // ⌘T → new shell, ⌘Y → new agent. In the Sessions tab they open the tab right away
       // (in the current project / folder); elsewhere they open the command palette on its
@@ -76,7 +76,7 @@ export default function App() {
       const k = e.key.toLowerCase();
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (k === "t" || k === "y")) {
         e.preventDefault();
-        const st = useHarbor.getState();
+        const st = useTerp.getState();
         const inSessions = st.mode === "focus" && st.focusTab === "sessions";
         const openDirectly = k === "t" ? st.sessionActions.newShell : st.sessionActions.newAgent;
         if (inSessions && openDirectly) openDirectly();
@@ -84,10 +84,10 @@ export default function App() {
       }
       if ((e.metaKey || e.ctrlKey) && e.key === ",") {
         e.preventDefault();
-        useHarbor.getState().setSettingsOpen(true);
+        useTerp.getState().setSettingsOpen(true);
       }
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "n") {
-        const st = useHarbor.getState();
+        const st = useTerp.getState();
         if (st.selectedProject || st.selectedRoot) {
           e.preventDefault();
           st.setFocusTab(st.selectedProject ? "plan" : "sessions");

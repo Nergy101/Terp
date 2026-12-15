@@ -3,9 +3,9 @@
 //! it works from Home as well as from the Sessions view.
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api, type AgentSession, type HarborConfig } from "@/lib/tauri";
+import { api, type AgentSession, type TerpConfig } from "@/lib/tauri";
 import { isRunningAgent, QUIET_BEFORE_ATTENTION_MS } from "@/lib/agents";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { agentSummary, quickQuestion, readScreenLines } from "@/lib/sessionScreen";
 import { summaryAgentFor } from "@/lib/summaryAgent";
 import { mayInterrupt } from "@/lib/alerting";
@@ -17,7 +17,7 @@ import { notify } from "@/shell/XTermView";
 const POLL_MS = 1500;
 
 function isBeingWatched(sessionId: number): boolean {
-  const st = useHarbor.getState();
+  const st = useTerp.getState();
   return (
     document.hasFocus() &&
     st.mode === "focus" &&
@@ -44,9 +44,9 @@ async function raiseAttention(
   body: string,
   loud: boolean,
   soundOn: boolean,
-  cfg: HarborConfig | undefined,
+  cfg: TerpConfig | undefined,
 ) {
-  const { pushNotification, aiSummaries, projects } = useHarbor.getState();
+  const { pushNotification, aiSummaries, projects } = useTerp.getState();
   const screen = await readScreenLines(session.id);
   let summary = quickQuestion(screen);
   if (aiSummaries) {
@@ -68,7 +68,7 @@ export function useAgentAttention() {
     refetchInterval: POLL_MS,
   });
   const { data: config } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
-  const configRef = useRef<HarborConfig | undefined>(undefined);
+  const configRef = useRef<TerpConfig | undefined>(undefined);
   configRef.current = config;
   const latestSessions = useRef<AgentSession[] | undefined>(undefined);
   latestSessions.current = sessions;
@@ -84,8 +84,8 @@ export function useAgentAttention() {
       const loaded = latestSessions.current;
       if (!loaded) return; // don't mistake "not loaded yet" for "all sessions closed"
       const running = loaded.filter((s) => s.status === "running");
-      useHarbor.getState().discardNotificationsOfEndedSessions(new Set(running.map((s) => s.id)));
-      const { setSessionAttention, pushNotification, attentionSessionIds } = useHarbor.getState();
+      useTerp.getState().discardNotificationsOfEndedSessions(new Set(running.map((s) => s.id)));
+      const { setSessionAttention, pushNotification, attentionSessionIds } = useTerp.getState();
       const now = Date.now();
       for (const session of running.filter(isRunningAgent)) {
         const flagged = Boolean(attentionSessionIds[session.id]);
@@ -111,7 +111,7 @@ export function useAgentAttention() {
           setSessionAttention(session.id, true);
           const title = `${session.cli} needs attention`;
           const body = `${projectLabel(session)} — waiting for your input`;
-          const { doNotDisturb, snoozedUntil, soundOn } = useHarbor.getState();
+          const { doNotDisturb, snoozedUntil, soundOn } = useTerp.getState();
           const loud = mayInterrupt({ doNotDisturb, snoozedUntil }, session.id, now);
           void raiseAttention(session, title, body, loud, soundOn, configRef.current);
         }

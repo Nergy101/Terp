@@ -4,14 +4,14 @@ import { Settings } from "@/shell/icons";
 import { TerpMark, Wordmark, THEME_ICON } from "@/brand";
 import { useWorkspaceScene } from "@/shell/useWorkspaceScene";
 import { useWindowIcon } from "@/shell/useWindowIcon";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/tauri";
 import { isRunningAgent } from "@/lib/agents";
 import { NotificationBell } from "@/shell/Notifications";
 
 export function TopStrip() {
-  const { setMode, setPaletteOpen, setSettingsOpen, theme } = useHarbor();
+  const { setMode, setPaletteOpen, setSettingsOpen, theme } = useTerp();
   const scene = useWorkspaceScene();
   useWindowIcon(scene);
   const icon = THEME_ICON[theme];

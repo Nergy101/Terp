@@ -7,7 +7,7 @@ import type { Theme } from "@/store";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { api, type AgentSession } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { agentForProject, agentForRoot, rootEntryForRoot } from "@/lib/agents";
@@ -99,7 +99,7 @@ export function CommandPalette() {
     sessionActions,
     setCheatsheetOpen,
     pushToast,
-  } = useHarbor();
+  } = useTerp();
   const qc = useQueryClient();
   const [query, setQuery] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
@@ -111,7 +111,7 @@ export function CommandPalette() {
   // (⌘T → new shell, ⌘Y → new agent). The preset is consumed (cleared), so we
   // remember whether the palette was already open to avoid resetting `pending`
   // on the re-render that clears it.
-  const palettePreset = useHarbor((s) => s.palettePreset);
+  const palettePreset = useTerp((s) => s.palettePreset);
   const paletteWasOpen = useRef(false);
   useEffect(() => {
     if (!paletteOpen) {
@@ -122,7 +122,7 @@ export function CommandPalette() {
     paletteWasOpen.current = true;
     if (!justOpened && !palettePreset) return;
     if (palettePreset) {
-      useHarbor.getState().setPalettePreset(null);
+      useTerp.getState().setPalettePreset(null);
       setQuery("");
       pickerOpeningRef.current = true;
       setPending(palettePreset === "new-shell" ? newShellAction : newAgentAction);
@@ -309,11 +309,11 @@ export function CommandPalette() {
       label: (
         <>
           <SunMoon size={13} className="text-accent" /> Next theme:{" "}
-          {nextTheme(useHarbor.getState().theme).name}
+          {nextTheme(useTerp.getState().theme).name}
         </>
       ),
       onSelect: () => {
-        useHarbor.getState().setTheme(nextTheme(useHarbor.getState().theme).id);
+        useTerp.getState().setTheme(nextTheme(useTerp.getState().theme).id);
       },
     });
     out.push({
@@ -742,7 +742,7 @@ export function CommandPalette() {
         className="w-[560px] max-w-full max-h-[85vh] flex flex-col bg-panel border border-border-strong rounded-[10px] shadow-overlay overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <Command label="Harbor command palette" shouldFilter={false} loop>
+        <Command label="Terp command palette" shouldFilter={false} loop>
           <div className="flex items-center gap-2 border-b border-border px-3">
             <input
               autoFocus

@@ -1,4 +1,4 @@
 //! Tauri 2 entry point.
 fn main() {
-    harbor_lib::run();
+    terp_lib::run();
 }

@@ -6,10 +6,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine as _;
-use harbor_lib::{db::Db, git::ProjectInfo, procs::Procs};
+use terp_lib::{db::Db, git::ProjectInfo, procs::Procs};
 
 fn temp_db_path(tag: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("harbor-smoke-{tag}-{}.db", std::process::id()))
+    std::env::temp_dir().join(format!("terp-smoke-{tag}-{}.db", std::process::id()))
 }
 
 #[test]
@@ -28,7 +28,7 @@ fn db_kv_and_project_round_trip() {
     // Project cache: upsert, list, prune.
     let p = ProjectInfo {
         is_worktree: false,
-        path: "/tmp/harbor-smoke-repo".into(),
+        path: "/tmp/terp-smoke-repo".into(),
         name: "smoke-repo".into(),
         root: "/tmp".into(),
         remote: None,
@@ -64,10 +64,7 @@ async fn pty_session_round_trip() {
             app.handle().clone(),
             "sh",
             &cwd,
-            &[
-                "-c".to_string(),
-                "echo harbor-smoke-marker; cat".to_string(),
-            ],
+            &["-c".to_string(), "echo terp-smoke-marker; cat".to_string()],
             Some("smoke".to_string()),
         )
         .expect("spawn session");
@@ -92,7 +89,7 @@ async fn pty_session_round_trip() {
                 })
                 .flat_map(|b| b.into_iter().map(|b| b as char).collect::<Vec<_>>())
                 .collect();
-            if text.contains("harbor-smoke-marker") {
+            if text.contains("terp-smoke-marker") {
                 snapshot = Some(out);
                 break;
             }
@@ -131,7 +128,7 @@ async fn pty_session_round_trip() {
         let running = procs
             .list()
             .iter()
-            .any(|s| s.id == id && s.status == harbor_lib::procs::SessionStatus::Running);
+            .any(|s| s.id == id && s.status == terp_lib::procs::SessionStatus::Running);
         if !running {
             return;
         }
@@ -145,7 +142,7 @@ async fn pty_session_round_trip() {
 async fn shell_running_an_agent_becomes_that_agent() {
     use std::os::unix::fs::PermissionsExt;
 
-    let dir = std::env::temp_dir().join(format!("harbor-fg-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("terp-fg-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let fake_agent = dir.join("claude");
     std::fs::write(&fake_agent, "#!/bin/sh\nsleep 4\n").unwrap();

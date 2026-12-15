@@ -12,9 +12,9 @@ import {
   sessionsForProject,
   sessionsForRoot,
 } from "@/lib/agents";
-import type { HarborConfig } from "@/lib/tauri";
+import type { TerpConfig } from "@/lib/tauri";
 
-const cfg: HarborConfig = {
+const cfg: TerpConfig = {
   roots: {
     "~/code": { tracker: "linear", agent: "vibe", team: null, args: null },
     "/opt/repos": { tracker: null, agent: "codex", team: null, args: null },

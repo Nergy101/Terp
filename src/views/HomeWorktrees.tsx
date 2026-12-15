@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, GitBranch, Sparkles, TerminalSquare } from "@/shell/icons";
 import { api, type ProjectInfo, type WorktreeOverview } from "@/lib/tauri";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
 
 type AgeFilter = "2w" | "1w" | "all";
@@ -21,7 +21,7 @@ const btn =
 const iconBtn = `${btn} w-7 justify-center px-0`;
 
 export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
-  const { selectProject, selectRoot, setFocusTab, setFocusSessionId, setMode, pushToast } = useHarbor();
+  const { selectProject, selectRoot, setFocusTab, setFocusSessionId, setMode, pushToast } = useTerp();
   const qc = useQueryClient();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   // Age filter: recent worktrees are kept for a bit (default: only list worktrees

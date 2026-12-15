@@ -1,9 +1,9 @@
 //! Bottom-right toast notifications (spawn failures, config saves, rescans…).
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { AlertTriangle, CheckCircle2, Info, X } from "@/shell/icons";
 
 export function Toasts() {
-  const { toasts, dismissToast } = useHarbor();
+  const { toasts, dismissToast } = useTerp();
   if (toasts.length === 0) return null;
   return (
     <div className="fixed bottom-3 right-3 z-[60] flex flex-col gap-1.5 items-end pointer-events-none">

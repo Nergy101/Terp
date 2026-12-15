@@ -3,14 +3,14 @@ import { useEffect } from "react";
 import { AlarmClock, Bell, Sparkles, BellOff, BellRing, Volume2, VolumeX, X } from "@/shell/icons";
 import { QuestionSummary, QuickReply } from "@/shell/QuickReply";
 import { SNOOZE_MS } from "@/lib/alerting";
-import { useHarbor, type AppNotification } from "@/store";
+import { useTerp, type AppNotification } from "@/store";
 import { goIntoSession } from "@/lib/goIntoSession";
 
 const POPUP_MS = 5_000;
 const MAX_POPUPS = 3;
 
 function openNotification(n: AppNotification) {
-  useHarbor.getState().dismissNotificationPopup(n.id);
+  useTerp.getState().dismissNotificationPopup(n.id);
   goIntoSession({ id: n.sessionId, cwd: n.cwd });
 }
 
@@ -22,9 +22,9 @@ function timeAgo(at: number): string {
 }
 
 function Popup({ n }: { n: AppNotification }) {
-  const dismiss = useHarbor((s) => s.dismissNotificationPopup);
+  const dismiss = useTerp((s) => s.dismissNotificationPopup);
   const snooze = () => {
-    useHarbor.getState().snoozeSession(n.sessionId, Date.now() + SNOOZE_MS);
+    useTerp.getState().snoozeSession(n.sessionId, Date.now() + SNOOZE_MS);
     dismiss(n.id);
   };
   return (
@@ -66,8 +66,8 @@ function Popup({ n }: { n: AppNotification }) {
 
 /** Snackbar-style popups, top-right, below the top strip. */
 export function NotificationPopups() {
-  const panelOpen = useHarbor((s) => s.notificationsPanelOpen);
-  const notifications = useHarbor((s) => s.notifications);
+  const panelOpen = useTerp((s) => s.notificationsPanelOpen);
+  const notifications = useTerp((s) => s.notifications);
   const popups = notifications.filter((n) => n.popup).slice(0, MAX_POPUPS);
   if (panelOpen || popups.length === 0) return null;
   return (
@@ -80,13 +80,13 @@ export function NotificationPopups() {
 }
 
 function NotificationItem({ n }: { n: AppNotification }) {
-  const discard = useHarbor((s) => s.discardNotification);
+  const discard = useTerp((s) => s.discardNotification);
   return (
     <li className="relative border-b border-border hover:bg-panel2 transition-colors">
       <button
         className="w-full text-left pl-4 pr-10 py-3"
         onClick={() => {
-          useHarbor.getState().setNotificationsPanelOpen(false);
+          useTerp.getState().setNotificationsPanelOpen(false);
           openNotification(n);
         }}
         title="Open this session's terminal"
@@ -112,7 +112,7 @@ function NotificationItem({ n }: { n: AppNotification }) {
 
 /** Do-not-disturb and sound switches. */
 function AlertToggles() {
-  const { doNotDisturb, setDoNotDisturb, soundOn, setSoundOn, aiSummaries, setAiSummaries } = useHarbor();
+  const { doNotDisturb, setDoNotDisturb, soundOn, setSoundOn, aiSummaries, setAiSummaries } = useTerp();
   const base = "p-1.5 rounded-sm transition-colors hover:bg-panel2";
   return (
     <>
@@ -150,11 +150,11 @@ function AlertToggles() {
 
 /** Right-hand drawer listing every notification; they only leave by being discarded. */
 export function NotificationPanel() {
-  const open = useHarbor((s) => s.notificationsPanelOpen);
-  const setOpen = useHarbor((s) => s.setNotificationsPanelOpen);
-  const notifications = useHarbor((s) => s.notifications);
-  const discardAll = useHarbor((s) => s.discardAllNotifications);
-  const markRead = useHarbor((s) => s.markNotificationsRead);
+  const open = useTerp((s) => s.notificationsPanelOpen);
+  const setOpen = useTerp((s) => s.setNotificationsPanelOpen);
+  const notifications = useTerp((s) => s.notifications);
+  const discardAll = useTerp((s) => s.discardAllNotifications);
+  const markRead = useTerp((s) => s.markNotificationsRead);
 
   // Everything visible counts as read.
   useEffect(() => {
@@ -202,10 +202,10 @@ export function NotificationPanel() {
 
 /** Bell for the top strip: unread badge, toggles the notification panel. */
 export function NotificationBell() {
-  const open = useHarbor((s) => s.notificationsPanelOpen);
-  const setOpen = useHarbor((s) => s.setNotificationsPanelOpen);
-  const unread = useHarbor((s) => s.notifications.filter((n) => !n.read).length);
-  const doNotDisturb = useHarbor((s) => s.doNotDisturb);
+  const open = useTerp((s) => s.notificationsPanelOpen);
+  const setOpen = useTerp((s) => s.setNotificationsPanelOpen);
+  const unread = useTerp((s) => s.notifications.filter((n) => !n.read).length);
+  const doNotDisturb = useTerp((s) => s.doNotDisturb);
 
   return (
     <button

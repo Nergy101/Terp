@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, Search, User } from "@/shell/icons";
 import { api, type BoardCard } from "@/lib/tauri";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { Spinner } from "@/shell/BentoCard";
 import { SkeletonList } from "@/shell/Skeleton";
 import { useDebouncedValue } from "@/lib/hooks";
@@ -31,7 +31,7 @@ function BoardError({ error }: { error: unknown }) {
 }
 
 export function Board() {
-  const { setSettingsOpen, openPalette } = useHarbor();
+  const { setSettingsOpen, openPalette } = useTerp();
   const { data: config } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
   const { data: boards, isLoading, isFetching, refetch, error } = useQuery({
     queryKey: ["boards"],

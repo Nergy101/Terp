@@ -145,7 +145,8 @@ const SHELL_PLACEHOLDER: &str = "zsh";
 fn user_shell() -> &'static str {
     static SHELL: OnceLock<String> = OnceLock::new();
     SHELL.get_or_init(|| {
-        std::env::var("HARBOR_SHELL")
+        std::env::var("TERP_SHELL")
+            .or_else(|_| std::env::var("HARBOR_SHELL"))
             .ok()
             .or_else(account_shell)
             .or_else(|| std::env::var("SHELL").ok())

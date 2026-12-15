@@ -1,6 +1,6 @@
 name: Build
 
-# Code checks for Harbor (Tauri 2 + React/TypeScript + Rust). Runs on every push
+# Code checks for Terp (Tauri 2 + React/TypeScript + Rust). Runs on every push
 # to main and every pull request. Single OS (ubuntu) — the app code is
 # platform-agnostic; the per-platform bundle builds happen in release.yml.
 #

@@ -184,7 +184,7 @@ export interface Integrations {
   swrm: boolean;
 }
 
-export interface HarborConfig {
+export interface TerpConfig {
   roots: Record<string, RootConfig>;
   integrations: Integrations;
   trackers: TrackersConfig;
@@ -285,7 +285,7 @@ export const api = {
   openInEditor: (path: string, editor?: string) => invoke<void>("open_in_editor", { path, editor }),
   getConfigText: () => invoke<string>("get_config_text"),
   saveConfigText: (text: string) => invoke<void>("save_config_text", { text }),
-  getConfig: () => invoke<HarborConfig>("get_config"),
+  getConfig: () => invoke<TerpConfig>("get_config"),
   agentModeChoices: () => invoke<AgentModesInfo[]>("agent_mode_choices"),
   setAgentMode: (agent: string, mode: string | null) =>
     invoke<void>("set_agent_mode", { agent, mode }),

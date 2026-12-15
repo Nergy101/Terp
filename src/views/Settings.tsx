@@ -1,4 +1,4 @@
-//! Settings — manage workspace roots via GUI + raw ~/.harbor/config.toml editor.
+//! Settings — manage workspace roots via GUI + raw ~/.terp/config.toml editor.
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
@@ -9,12 +9,12 @@ import { AgentLogo } from "@/shell/AgentLogo";
 import { UpdatesPanel } from "@/views/UpdatesPanel";
 import { AgentModesSection } from "@/views/AgentModes";
 import { agentsWithExtras } from "@/lib/agentCatalog";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 const TRACKERS = ["linear", "azure-devops", "github"];
 
 export function Settings() {
-  const { settingsOpen, setSettingsOpen, theme, setTheme } = useHarbor();
+  const { settingsOpen, setSettingsOpen, theme, setTheme } = useTerp();
   const qc = useQueryClient();
   const { data: text } = useQuery({
     queryKey: ["configText"],
@@ -73,14 +73,14 @@ export function Settings() {
         <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
           <div>
             <div className="text-[15.5px] font-semibold text-text">Settings</div>
-            <div className="mono text-[12.5px] text-dim">~/.harbor/config.toml</div>
+            <div className="mono text-[12.5px] text-dim">~/.terp/config.toml</div>
           </div>
           <button className="btn-ghost" onClick={() => setSettingsOpen(false)}>
             Close
           </button>
         </div>
 
-        {/* Updates — check for a newer Harbor release and install it in place */}
+        {/* Updates — check for a newer Terp release and install it in place */}
         <UpdatesPanel active={settingsOpen} />
 
         {/* Appearance — every Terp theme, each with its paired icon */}
@@ -183,7 +183,7 @@ export function Settings() {
             ))}
           </ul>
           <p className="text-[12.5px] text-dim mt-2">
-            Each root is scanned for git projects — any child folder with a <span className="mono">.git</span> appears in Harbor.
+            Each root is scanned for git projects — any child folder with a <span className="mono">.git</span> appears in Terp.
           </p>
         </div>
 
@@ -206,12 +206,12 @@ export function Settings() {
                   await api.setIntegration("swrm", enabled);
                   refresh();
                   qc.invalidateQueries({ queryKey: ["boards"] });
-                  useHarbor.getState().pushToast(
+                  useTerp.getState().pushToast(
                     enabled ? "swrm integration enabled" : "swrm integration disabled",
                     "ok",
                   );
                 } catch (err) {
-                  useHarbor.getState().pushToast(`Could not update integration: ${err}`, "error");
+                  useTerp.getState().pushToast(`Could not update integration: ${err}`, "error");
                 }
               }}
             />
@@ -220,7 +220,7 @@ export function Settings() {
               <span className="block text-[12.5px] text-dim">
                 Reads boards registered in <span className="mono">~/.swarmboard/boards.json</span>{" "}
                 (or <span className="mono">~/.kanban/kanban.db</span>). Off by default — when
-                disabled, Harbor shows no boards or cards.
+                disabled, Terp shows no boards or cards.
               </span>
             </span>
           </label>
@@ -249,13 +249,13 @@ export function Settings() {
                 setError(null);
                 const scan = await api.rescan().catch(() => null);
                 refresh();
-                useHarbor.getState().pushToast(
+                useTerp.getState().pushToast(
                   scan ? `Config saved — ${scan.projects.length} projects scanned` : "Config saved",
                   "ok",
                 );
               } catch (e) {
                 setError(String(e));
-                useHarbor.getState().pushToast(`Config not saved: ${String(e)}`, "error");
+                useTerp.getState().pushToast(`Config not saved: ${String(e)}`, "error");
               }
             }}
           >

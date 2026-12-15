@@ -39,7 +39,9 @@ export interface SessionActions {
 export type Mode = "home" | "focus";
 
 export type Theme = ThemeId;
-const THEME_KEY = "harbor.theme";
+const THEME_KEY = "terp.theme";
+/** Keys used while the app was called Harbor; read once so a dev/web profile keeps its settings. */
+const LEGACY_KEYS = { [THEME_KEY]: "harbor.theme" } as Record<string, string>;
 
 export const DEFAULT_NAV_WIDTH = 260;
 export const MIN_NAV_WIDTH = 180;
@@ -50,11 +52,16 @@ export function clampNavWidth(width: number): number {
 }
 
 // ---- UI-state persistence (survives app restarts) ----
-const UI_KEY = "harbor.ui";
+const UI_KEY = "terp.ui";
+LEGACY_KEYS[UI_KEY] = "harbor.ui";
+
+function readStored(key: string): string | null {
+  return localStorage.getItem(key) ?? localStorage.getItem(LEGACY_KEYS[key] ?? "");
+}
 
 interface PersistedUi {
   mode?: Mode;
-  focusTab?: HarborState["focusTab"];
+  focusTab?: TerpState["focusTab"];
   navWidth?: number;
   doNotDisturb?: boolean;
   soundOn?: boolean;
@@ -64,7 +71,7 @@ interface PersistedUi {
 
 function loadPersistedUi(): PersistedUi {
   try {
-    const raw = localStorage.getItem(UI_KEY);
+    const raw = readStored(UI_KEY);
     if (raw) return JSON.parse(raw) as PersistedUi;
   } catch {
     /* ignore */
@@ -72,7 +79,7 @@ function loadPersistedUi(): PersistedUi {
   return {};
 }
 
-function persistUi(st: HarborState) {
+function persistUi(st: TerpState) {
   try {
     const p: PersistedUi = {
       mode: st.mode,
@@ -91,7 +98,7 @@ function persistUi(st: HarborState) {
 
 function initialTheme(): Theme {
   try {
-    const t = localStorage.getItem(THEME_KEY);
+    const t = readStored(THEME_KEY);
     if (THEMES.some((x) => x.id === t)) return t as Theme;
   } catch {
     /* ignore */
@@ -118,7 +125,7 @@ export interface PlanSession {
   startedAt: number;
 }
 
-interface HarborState {
+interface TerpState {
   theme: Theme;
   setTheme: (t: Theme) => void;
 
@@ -158,7 +165,7 @@ interface HarborState {
 
   // Focus pane tab
   focusTab: "plan" | "sessions" | "diff" | "board";
-  setFocusTab: (t: HarborState["focusTab"]) => void;
+  setFocusTab: (t: TerpState["focusTab"]) => void;
 
   // Bookmarks (project paths)
   bookmarks: string[];
@@ -184,7 +191,7 @@ interface HarborState {
   cheatsheetOpen: boolean;
   setCheatsheetOpen: (open: boolean) => void;
 
-  // Sessions remembered across restarts (persisted in harbor.db via kv).
+  // Sessions remembered across restarts (persisted in terp.db via kv).
   savedSessions: SavedSession[];
   setSavedSessions: (s: SavedSession[]) => void;
 
@@ -227,7 +234,7 @@ interface HarborState {
 
 const persistedUi = loadPersistedUi();
 
-export const useHarbor = create<HarborState>((set, get) => ({
+export const useTerp = create<TerpState>((set, get) => ({
   theme: initialTheme(),
   setTheme: (theme) => {
     applyTheme(theme);
@@ -307,7 +314,7 @@ export const useHarbor = create<HarborState>((set, get) => ({
       const id = (st.toasts.at(-1)?.id ?? 0) + 1;
       const toasts = [...st.toasts.slice(-4), { id, kind, text }];
       setTimeout(() => {
-        useHarbor.setState((cur) => ({ toasts: cur.toasts.filter((t) => t.id !== id) }));
+        useTerp.setState((cur) => ({ toasts: cur.toasts.filter((t) => t.id !== id) }));
       }, 4500);
       return { toasts };
     }),
@@ -371,4 +378,4 @@ export const useHarbor = create<HarborState>((set, get) => ({
 }));
 
 // Persist selected UI state (mode, focus tab, nav, bookmarks) across restarts.
-useHarbor.subscribe((st) => persistUi(st));
+useTerp.subscribe((st) => persistUi(st));

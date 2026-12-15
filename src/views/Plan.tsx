@@ -10,13 +10,13 @@ import { Sparkles, Ticket, Play, Loader2, GitBranch } from "@/shell/icons";
 import { api, type BeginWorkResult, type TicketResult } from "@/lib/tauri";
 import { PathSuggestions } from "@/shell/PathSuggestions";
 import { usePathCompletion } from "@/shell/usePathCompletion";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { AgentLogo } from "@/shell/AgentLogo";
 
 type Mode = "ticket" | "prompt";
 
 export function Plan() {
-  const { selectedProject, selectedRoot, setFocusTab, planSessions, setPlanSession, setFocusSessionId } = useHarbor();
+  const { selectedProject, selectedRoot, setFocusTab, planSessions, setPlanSession, setFocusSessionId } = useTerp();
   const planSession = selectedProject
     ? Object.values(planSessions)
         .filter((ps) => ps.cwd === selectedProject.path || ps.cwd.startsWith(`${selectedProject.path}/`))

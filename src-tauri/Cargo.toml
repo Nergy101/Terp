@@ -1,11 +1,11 @@
 [package]
-name = "harbor"
+name = "terp"
 version = "0.2.2"
-description = "Harbor — local-first desktop app unifying your coding swarm"
+description = "Terp (formerly Harbor) — local-first desktop app unifying your coding swarm"
 edition = "2021"
 
 [lib]
-name = "harbor_lib"
+name = "terp_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

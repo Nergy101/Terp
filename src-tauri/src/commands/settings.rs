@@ -69,7 +69,7 @@ pub async fn save_config_text(text: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn get_config() -> Result<config::HarborConfig, String> {
+pub async fn get_config() -> Result<config::TerpConfig, String> {
     config::load_config().map_err(|e| e.to_string())
 }
 

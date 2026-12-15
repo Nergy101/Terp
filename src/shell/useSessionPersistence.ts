@@ -1,4 +1,4 @@
-//! Remembers running sessions in the DB and brings them back when Harbor starts again.
+//! Remembers running sessions in the DB and brings them back when Terp starts again.
 //! Terminals die with the app, so "restoring" means re-spawning: agents resume their last
 //! conversation in that folder (`--continue`), shells reopen in the same directory.
 import { useEffect, useRef } from "react";
@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type AgentSession, type SavedSession } from "@/lib/tauri";
 import { isAgentCli } from "@/lib/agents";
 import { syncSavedWithLive } from "@/lib/savedSessions";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 const POLL_MS = 1500;
 
@@ -53,7 +53,7 @@ async function restoreSessions(saved: SavedSession[]): Promise<number> {
 }
 
 function rememberSessions(next: SavedSession[]) {
-  useHarbor.getState().setSavedSessions(next);
+  useTerp.getState().setSavedSessions(next);
   api.setSavedSessions(next).catch(() => {});
 }
 
@@ -76,7 +76,7 @@ export function useSessionPersistence() {
       rememberSessions([]);
       restoreDone.current = true;
       if (count > 0) {
-        useHarbor.getState().pushToast(`Restored ${count} session${count === 1 ? "" : "s"} from last time`, "ok");
+        useTerp.getState().pushToast(`Restored ${count} session${count === 1 ? "" : "s"} from last time`, "ok");
       }
       void queryClient.invalidateQueries({ queryKey: ["sessions"] });
     })();
@@ -85,7 +85,7 @@ export function useSessionPersistence() {
   // Keep the remembered list identical to what is running (after the restore, so it isn't clobbered).
   useEffect(() => {
     if (!live || !restoreDone.current) return;
-    const next = syncSavedWithLive(useHarbor.getState().savedSessions, live);
+    const next = syncSavedWithLive(useTerp.getState().savedSessions, live);
     if (next) rememberSessions(next);
   }, [live]);
 }

@@ -1,5 +1,5 @@
 # =============================================================================
-# Harbor — developer task runner
+# Terp — developer task runner
 #
 #   make                 list every target
 #   make doctor          check the toolchain (node, npm, rust, cargo, tauri)
@@ -45,7 +45,7 @@ CURRENT_VERSION = $(shell node -p "require('./package.json').version" 2>/dev/nul
 
 .PHONY: help
 help: ## Show this help
-	@printf '\nHarbor - make targets\n'
+	@printf '\nTerp - make targets\n'
 	@awk 'BEGIN { FS = ":.*## " } \
 		/^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5); next } \
 		/^[a-zA-Z0-9_.-]+:.*## / { printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2 }' \

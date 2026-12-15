@@ -17,7 +17,7 @@ import {
   SquareTerminal,
   Split,
 } from "@/shell/icons";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { useQuery } from "@tanstack/react-query";
 import { api, type ProjectInfo, type WorktreeInfo } from "@/lib/tauri";
 import { useVirtualList } from "@/lib/virtual";
@@ -40,7 +40,7 @@ function shortPath(abs: string): string {
 /** Compact indicator of where you are: the currently open project or folder root
  *  with a few simple stats. Sits at the top of the Navigator in both states. */
 function CurrentCard() {
-  const { projects, selectedProject, selectedRoot } = useHarbor();
+  const { projects, selectedProject, selectedRoot } = useTerp();
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
   const { data: sessions } = useQuery({
     queryKey: ["sessions"],
@@ -150,7 +150,7 @@ export function Navigator() {
     selectedRoot,
     selectProject,
     selectRoot,
-  } = useHarbor();
+  } = useTerp();
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const { data: worktrees } = useQuery({

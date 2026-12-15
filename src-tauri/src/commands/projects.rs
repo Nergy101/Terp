@@ -6,7 +6,7 @@ use crate::{git, indexer};
 
 #[tauri::command]
 pub async fn scan_projects(state: State<'_, AppState>) -> Result<indexer::ScanResult, String> {
-    eprintln!("[harbor] scan_projects invoked");
+    eprintln!("[terp] scan_projects invoked");
     let result = indexer::scan_roots().map_err(|e| e.to_string())?;
     // Persist to cache.
     for p in &result.projects {

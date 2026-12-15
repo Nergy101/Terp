@@ -56,7 +56,7 @@ pub trait Tracker: Send + Sync {
 }
 
 /// Resolve the tracker kind for a given workspace root from config.
-pub fn tracker_for_root(cfg: &crate::config::HarborConfig, root_key: &str) -> Option<TrackerKind> {
+pub fn tracker_for_root(cfg: &crate::config::TerpConfig, root_key: &str) -> Option<TrackerKind> {
     cfg.roots
         .get(root_key)
         .and_then(|r| r.tracker.as_deref())
@@ -243,7 +243,7 @@ fn fetch_linear_issue(id: &str, _team: Option<&str>) -> Result<Issue> {
         .filter(|k| !k.trim().is_empty())
         .ok_or_else(|| {
             anyhow::anyhow!(
-                "Linear needs an API key: set LINEAR_API_KEY or [trackers.linear] api_key in ~/.harbor/config.toml"
+                "Linear needs an API key: set LINEAR_API_KEY or [trackers.linear] api_key in ~/.terp/config.toml"
             )
         })?;
     let query = serde_json::json!({

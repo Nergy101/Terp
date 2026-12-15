@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-//! Update CHANGELOG.md for a Harbor release.
+//! Update CHANGELOG.md for a Terp release.
 //!
 //!   node scripts/changelog.mjs <version>       # prepend the entry for <version>
 //!   node scripts/changelog.mjs --notes <version>  # print a release's notes (for GitHub)
@@ -28,8 +28,8 @@ const CHANGELOG = path.join(ROOT, "CHANGELOG.md");
 
 const HEADER = `# Changelog
 
-All notable changes to Harbor are documented in this file.
-Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Harbor
+All notable changes to Terp (formerly Harbor) are documented in this file.
+Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 `;
 

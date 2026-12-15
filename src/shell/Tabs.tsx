@@ -1,5 +1,5 @@
 //! Center tabs for Focus: Plan / Sessions / Diff / Board.
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 const TABS = [
   { id: "plan", label: "Plan" },
@@ -9,7 +9,7 @@ const TABS = [
 ] as const;
 
 export function Tabs() {
-  const { focusTab, setFocusTab } = useHarbor();
+  const { focusTab, setFocusTab } = useTerp();
   return (
     <div className="flex items-center gap-0 border-b border-border bg-panel/60 px-2 h-10 shrink-0 overflow-x-auto overflow-y-hidden">
       {TABS.map((t) => (

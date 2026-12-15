@@ -1,7 +1,7 @@
 //! Helpers for resolving the per-folder agent/tracker configuration from an
 //! absolute root directory (the `root` field on `ProjectInfo`, e.g.
 //! `/Users/chris/repos` ↔ config key `~/repos`).
-import type { AgentSession, HarborConfig, RootConfig } from "@/lib/tauri";
+import type { AgentSession, TerpConfig, RootConfig } from "@/lib/tauri";
 
 /** AI agent CLIs — sessions running one of these count as "agents";
  * everything else (zsh, bash, …) is a plain terminal session. */
@@ -65,7 +65,7 @@ export function expandRootKey(key: string): string | null {
 
 /** The config entry (`~/repos`, `~/code`, ...) matching an absolute root dir. */
 export function rootEntryForRoot(
-  cfg: HarborConfig | undefined,
+  cfg: TerpConfig | undefined,
   rootAbs: string,
 ): [string, RootConfig] | undefined {
   if (!cfg) return undefined;
@@ -77,18 +77,18 @@ export function rootEntryForRoot(
 }
 
 /** Configured tracker for an absolute root directory, or null. */
-export function trackerForRoot(cfg: HarborConfig | undefined, rootAbs: string): string | null {
+export function trackerForRoot(cfg: TerpConfig | undefined, rootAbs: string): string | null {
   return rootEntryForRoot(cfg, rootAbs)?.[1].tracker ?? null;
 }
 
 /** Configured agent CLI for an absolute root directory (defaults to `claude`). */
-export function agentForRoot(cfg: HarborConfig | undefined, rootAbs: string): string {
+export function agentForRoot(cfg: TerpConfig | undefined, rootAbs: string): string {
   return rootEntryForRoot(cfg, rootAbs)?.[1].agent ?? "claude";
 }
 
 /** Configured agent CLI for a project (via its `root` field). */
 export function agentForProject(
-  cfg: HarborConfig | undefined,
+  cfg: TerpConfig | undefined,
   project: { root: string },
 ): string {
   return agentForRoot(cfg, project.root);

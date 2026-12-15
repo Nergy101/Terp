@@ -1,11 +1,11 @@
 //! Home → Quick actions: user-pinned commands per project.
 //! Each preset is a one-click shell session running `zsh -l -c "<command>"`
-//! in the project directory. Stored in harbor.db kv (`presets`).
+//! in the project directory. Stored in terp.db kv (`presets`).
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Play, Plus, Terminal, Trash2 } from "@/shell/icons";
 import { api, type CommandPreset, type ProjectInfo } from "@/lib/tauri";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 const SUGGESTIONS: Record<string, { label: string; command: string }[]> = {
   node: [
@@ -33,7 +33,7 @@ const SUGGESTIONS: Record<string, { label: string; command: string }[]> = {
 };
 
 export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
-  const { setFocusTab, setFocusSessionId, setMode, pushToast } = useHarbor();
+  const { setFocusTab, setFocusSessionId, setMode, pushToast } = useTerp();
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["presets"], queryFn: api.listPresets });
   const presets = data ?? [];

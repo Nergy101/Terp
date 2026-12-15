@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TerpMark, Wordmark, THEME_ICON } from "@/brand";
 import { Bookmark, ChevronDown, ChevronRight, Zap } from "@/shell/icons";
 import { api, type AgentSession, type ProjectInfo, type RootConfig } from "@/lib/tauri";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
 import { AddRootButton } from "@/shell/AddRootButton";
 import { HomeOverview } from "@/views/HomeOverview";
@@ -96,7 +96,7 @@ function ArgsInput({
 
 export function Home() {
   const { setProjects, selectProject, selectRoot, bookmarks, setBookmarks, setFocusTab, setFocusSessionId, setMode, attentionSessionIds, theme } =
-    useHarbor();
+    useTerp();
   const qc = useQueryClient();
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
   const [expandedList, setExpandedList] = useState<Record<string, boolean>>({});
@@ -215,7 +215,7 @@ export function Home() {
       .catch((e) => pushToast(`Could not open session in ${abs}: ${String(e)}`, "error"));
   };
 
-  const { pushToast } = useHarbor();
+  const { pushToast } = useTerp();
 
   /** Start a new agent session (the project's/folder's configured agent) in
    *  `dir` and jump straight into its Sessions tab. */

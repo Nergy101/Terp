@@ -53,7 +53,7 @@ pub fn summarize_goal(text: &str) -> String {
 
 /// Mode/permission flags for `cli` from `config.agent_modes`, unless the
 /// caller already passed the same mode flag (explicit override wins).
-pub fn agent_mode_args(cfg: &config::HarborConfig, cli: &str, args: &[String]) -> Vec<String> {
+pub fn agent_mode_args(cfg: &config::TerpConfig, cli: &str, args: &[String]) -> Vec<String> {
     let Some(mode) = config::mode_for_agent(cfg, cli) else {
         return Vec::new();
     };

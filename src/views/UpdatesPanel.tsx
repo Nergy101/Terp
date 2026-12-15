@@ -1,4 +1,4 @@
-//! Settings → Updates: check for a newer Harbor release and install it in place
+//! Settings → Updates: check for a newer Terp release and install it in place
 //! (tauri-plugin-updater + tauri-plugin-process relaunch), like Muorg's desktop app.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { check, type Update } from "@tauri-apps/plugin-updater";
@@ -8,7 +8,7 @@ import { CheckCircle2, Download, ExternalLink, RefreshCw, RotateCw, AlertTriangl
 import pkg from "../../package.json";
 
 const APP_VERSION: string = (pkg as { version?: string }).version ?? "0.0.0";
-const GITHUB_REPO = "https://github.com/Nergy101/Harbor";
+const GITHUB_REPO = "https://github.com/Nergy101/Terp";
 const GITHUB_RELEASES = `${GITHUB_REPO}/releases`;
 
 type CheckStatus = "idle" | "checking" | "up-to-date" | "available" | "error";
@@ -139,7 +139,7 @@ export function UpdatesPanel({ active }: { active: boolean }) {
           <div>
             <p className="text-[13px] font-medium text-text">Up to date</p>
             <p className="text-[12px] text-dim mt-0.5">
-              You're running the latest version of Harbor (v{APP_VERSION}).
+              You're running the latest version of Terp (v{APP_VERSION}).
             </p>
           </div>
         </div>
@@ -161,7 +161,7 @@ export function UpdatesPanel({ active }: { active: boolean }) {
             Update installed — v{installedVersion} is ready
           </p>
           <p className="text-[12px] text-dim mt-0.5">
-            Restart Harbor to start using the new version.
+            Restart Terp to start using the new version.
           </p>
           <div className="mt-2 flex items-center gap-2">
             <button className="btn-primary inline-flex items-center gap-1.5" onClick={() => void restartNow()}>
@@ -224,7 +224,7 @@ export function UpdatesPanel({ active }: { active: boolean }) {
       )}
 
       <p className="text-[12px] text-dim mt-2">
-        Harbor checks its update feed on GitHub releases; the update is verified with the app's
+        Terp checks its update feed on GitHub releases; the update is verified with the app's
         signing key before it installs.
       </p>
     </div>

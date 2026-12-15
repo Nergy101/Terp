@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Harbor release script — bump the version, commit, tag and push.
+# Terp release script — bump the version, commit, tag and push.
 #
 #   ./scripts/release.sh 0.2.0          # release version 0.2.0
 #   ./scripts/release.sh --bump patch   # next patch version (0.1.0 → 0.1.1)
@@ -15,7 +15,7 @@
 #        package-lock.json        (lockfile root entries)
 #        src-tauri/tauri.conf.json (Tauri bundle version)
 #        src-tauri/Cargo.toml     (Rust crate)
-#        src-tauri/Cargo.lock     (the harbor [[package]] entry)
+#        src-tauri/Cargo.lock     (the terp [[package]] entry)
 #   3. Prepends CHANGELOG.md with the commits since the previous release tag
 #      (scripts/changelog.mjs), then commits the bump + changelog:
 #        🔖 chore(release): vX.Y.Z
@@ -175,7 +175,7 @@ if git ls-remote --exit-code --tags origin "$TAG" >/dev/null 2>&1; then
   die "tag $TAG already exists on origin"
 fi
 
-echo "Harbor release: ${CURRENT} → ${VERSION}  (tag ${TAG})"
+echo "Terp release: ${CURRENT} → ${VERSION}  (tag ${TAG})"
 
 # ── pre-release checks ───────────────────────────────────────────────────────
 if [ "$SKIP_CHECKS" -eq 0 ] && [ "$DRY_RUN" -eq 0 ]; then
@@ -233,14 +233,14 @@ else
     if (bumped === cargo) throw new Error("could not find the package version in src-tauri/Cargo.toml");
     fs.writeFileSync(cargoPath, bumped);
 
-    // src-tauri/Cargo.lock: the [[package]] block whose name is "harbor".
+    // src-tauri/Cargo.lock: the [[package]] block whose name is "terp".
     const lockPath = "src-tauri/Cargo.lock";
     const cl = fs.readFileSync(lockPath, "utf8");
     const clBumped = cl.replace(
-      /(\[\[package\]\]\nname = "harbor"\nversion = )"[^"]+"/,
+      /(\[\[package\]\]\nname = "terp"\nversion = )"[^"]+"/,
       `$1"${v}"`
     );
-    if (clBumped === cl) throw new Error("could not find the harbor package in src-tauri/Cargo.lock");
+    if (clBumped === cl) throw new Error("could not find the terp package in src-tauri/Cargo.lock");
     fs.writeFileSync(lockPath, clBumped);
   '
 
@@ -259,7 +259,7 @@ else
 fi
 
 # ── tag + push ───────────────────────────────────────────────────────────────
-git tag -a "$TAG" -m "Harbor ${TAG}"
+git tag -a "$TAG" -m "Terp ${TAG}"
 
 if [ "$NO_PUSH" -eq 1 ]; then
   echo "Tagged ${TAG} locally (--no-push). Push with: git push origin ${BRANCH} ${TAG}"

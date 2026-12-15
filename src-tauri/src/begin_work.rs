@@ -1,5 +1,5 @@
 //! "Begin existing work" — the 5-step flow from the handover:
-//! repo → paste number → branch + worktree → spawn planning agent + gather context → plan in Harbor.
+//! repo → paste number → branch + worktree → spawn planning agent + gather context → plan in Terp.
 use anyhow::{Context, Result};
 use regex::Regex;
 use serde::Serialize;
@@ -127,7 +127,7 @@ pub fn run(repo_path: &str, number: &str) -> Result<BeginWorkResult> {
 }
 
 fn fetch_ticket_title(
-    cfg: &crate::config::HarborConfig,
+    cfg: &crate::config::TerpConfig,
     root_key: Option<&str>,
     number: &str,
 ) -> Result<Option<String>> {

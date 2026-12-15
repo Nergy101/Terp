@@ -14,7 +14,7 @@ import { useSplitPane } from "@/views/useSplitPane";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { AgentStateDot } from "@/shell/AgentStateDot";
 import { agentForProject, agentForRoot, isAgentCli, sessionDotState, sessionsForProject, sessionsForRoot } from "@/lib/agents";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 interface SessionTab {
   id: number;
@@ -39,7 +39,7 @@ export function Sessions() {
     attentionSessionIds,
     setWatchedSessionId,
     openPalette,
-  } = useHarbor();
+  } = useTerp();
   const qc = useQueryClient();
   const [activeId, setActiveId] = useState<number | null>(focusSessionId);
   const [menuOpen, setMenuOpen] = useState(false);

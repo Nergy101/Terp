@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/tauri";
 import { SendHorizontal } from "@/shell/icons";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 
 /** Each button types its label and presses Enter, exactly as if you had typed the answer. */
 const QUICK_REPLIES = ["Yes", "No", "Continue"].map((label) => ({
@@ -13,8 +13,8 @@ const QUICK_REPLIES = ["Yes", "No", "Continue"].map((label) => ({
 
 export function QuickReply({ sessionId, notificationId }: { sessionId: number; notificationId: number }) {
   const [text, setText] = useState("");
-  const pushToast = useHarbor((s) => s.pushToast);
-  const discard = useHarbor((s) => s.discardNotification);
+  const pushToast = useTerp((s) => s.pushToast);
+  const discard = useTerp((s) => s.discardNotification);
 
   const send = (keys: string) => {
     api

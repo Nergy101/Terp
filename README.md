@@ -1,5 +1,5 @@
 ---
-title: Harbor
+title: Terp
 description: Local-first desktop app unifying your coding swarm — folders, projects, worktrees, sessions, git state and agents in one place
 tags: [readme, overview, tauri, desktop]
 ---
@@ -11,14 +11,14 @@ tags: [readme, overview, tauri, desktop]
   <em>A local-first desktop app that unifies your coding swarm — every folder, repo, worktree, session and agent CLI in one place.</em>
   <br /><br />
 
-  [![Build](https://github.com/Nergy101/Harbor/actions/workflows/build.yml/badge.svg)](https://github.com/Nergy101/Harbor/actions/workflows/build.yml)
-  [![Latest Release](https://img.shields.io/github/v/release/Nergy101/Harbor)](https://github.com/Nergy101/Harbor/releases/latest)
+  [![Build](https://github.com/Nergy101/Terp/actions/workflows/build.yml/badge.svg)](https://github.com/Nergy101/Terp/actions/workflows/build.yml)
+  [![Latest Release](https://img.shields.io/github/v/release/Nergy101/Terp)](https://github.com/Nergy101/Terp/releases/latest)
   ![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)
 </div>
 
 ---
 
-Harbor is a **Tauri 2 desktop app** (React + TypeScript frontend, Rust backend) for people who
+Terp is a **Tauri 2 desktop app** (React + TypeScript frontend, Rust backend) for people who
 juggle many repositories and many AI coding agents at once. Point it at workspace folders
 (`~/code`, `~/repos`, …); it finds the git projects inside them, keeps track of branches, dirty
 state, worktrees and sessions, and gives you one keyboard-driven place to plan work, run agents
@@ -44,30 +44,30 @@ It runs on **macOS, Windows and Linux** — x86_64 and aarch64.
 
 ## ⬇️ Download & install
 
-Grab the latest build for your platform from the [Releases page](https://github.com/Nergy101/Harbor/releases/latest):
+Grab the latest build for your platform from the [Releases page](https://github.com/Nergy101/Terp/releases/latest):
 
 | Platform | Architectures | Files |
 | -------- | ------------- | ----- |
-| macOS | Apple Silicon (`aarch64`), Intel (`x86_64`) | `harbor-*-macos-aarch64.dmg`, `harbor-*-macos-x86_64.dmg` (updater bundle: `harbor-*-macos-*.app.tar.gz`) |
-| Windows | `x86_64`, ARM64 (`aarch64`) | `harbor-*-windows-*-setup.exe` (NSIS), `harbor-*-windows-*.msi` |
-| Linux | `x86_64`, `aarch64` | `harbor-*-linux-*.AppImage`, `harbor-*-linux-*.deb` |
+| macOS | Apple Silicon (`aarch64`), Intel (`x86_64`) | `terp-*-macos-aarch64.dmg`, `terp-*-macos-x86_64.dmg` (updater bundle: `terp-*-macos-*.app.tar.gz`) |
+| Windows | `x86_64`, ARM64 (`aarch64`) | `terp-*-windows-*-setup.exe` (NSIS), `terp-*-windows-*.msi` |
+| Linux | `x86_64`, `aarch64` | `terp-*-linux-*.AppImage`, `terp-*-linux-*.deb` |
 
 > **macOS note:** Releases are not signed with an Apple Developer certificate. If macOS says
-> *"Harbor.app is damaged and can't be opened"*, open **System Settings → Privacy & Security**,
-> scroll to the Harbor entry, and click **Open Anyway**. (Or run
-> `xattr -dr com.apple.quarantine /Applications/Harbor.app`.)
+> *"Terp.app is damaged and can't be opened"*, open **System Settings → Privacy & Security**,
+> scroll to the Terp entry, and click **Open Anyway**. (Or run
+> `xattr -dr com.apple.quarantine /Applications/Terp.app`.)
 
-> **Linux AppImage:** `chmod +x harbor-*.AppImage && ./harbor-*.AppImage`
+> **Linux AppImage:** `chmod +x terp-*.AppImage && ./terp-*.AppImage`
 
 ### First run
 
-On first launch Harbor creates `~/.harbor/config.toml` (with sensible default roots `~/repos` and
-`~/code`) and `~/.harbor/harbor.db` (SQLite cache + session history). Open **Settings** (`⌘,` /
+On first launch Terp creates `~/.terp/config.toml` (with sensible default roots `~/repos` and
+`~/code`) and `~/.terp/terp.db` (SQLite cache + session history). Open **Settings** (`⌘,` /
 `Ctrl+,`) to add, remove or edit your workspace folders.
 
 ### Agent CLIs
 
-Harbor doesn't bundle agents — it launches the CLIs you already have on your `PATH`:
+Terp doesn't bundle agents — it launches the CLIs you already have on your `PATH`:
 [`claude`](https://claude.com/claude-code), [`vibe`](https://github.com/mistralai/vibe) and any
 other coding agent CLI (`codex`, `gemini`, `opencode`, …), plus plain shells (`zsh`, `bash`).
 Each workspace folder picks its own agent; each agent has a configurable default permission mode
@@ -115,18 +115,18 @@ Ticket trackers use existing CLIs where possible: **GitHub** via `gh`, **Azure D
   directory with `.git`). The most specific project path owns a session's cwd, so a session in a
   worktree belongs to its project, while sessions in the root itself (like the worktree-cleanup
   agent) belong to the folder root.
-- **Config is a file.** `~/.harbor/config.toml` is the single source of truth — hand-editable and
+- **Config is a file.** `~/.terp/config.toml` is the single source of truth — hand-editable and
   editable in Settings (also raw in the Settings editor).
-- **Sessions are PTYs.** Harbor uses `portable-pty`, streams output as base64 Tauri events and
+- **Sessions are PTYs.** Terp uses `portable-pty`, streams output as base64 Tauri events and
   keeps each xterm mounted (hidden) so scrollback survives tab switches. Stopped/exited sessions
   close their tab.
-- **Everything local.** Git commands are `git`; data lives in `~/.harbor/harbor.db`.
+- **Everything local.** Git commands are `git`; data lives in `~/.terp/terp.db`.
 
 ---
 
 ## ⚙️ Configuration
 
-`~/.harbor/config.toml`:
+`~/.terp/config.toml`:
 
 ```toml
 [roots."~/code"]
@@ -160,7 +160,7 @@ Per-agent mode choices offered in **Settings → Agent modes**:
 | `gemini` | default, `auto_edit`, `yolo`, `plan` | `--approval-mode <mode>` |
 | `opencode` | default, `auto` | `--auto` |
 
-Modes apply to every session Harbor starts for that agent (spawn, resume, plan, agent tasks),
+Modes apply to every session Terp starts for that agent (spawn, resume, plan, agent tasks),
 unless a folder's `args` already sets the same flag. The raw config is also editable as TOML in
 Settings.
 
@@ -241,7 +241,7 @@ Run `make` or `make help` to list them. Highlights:
 
 ## 🚀 Releasing
 
-There is **one release pipeline** and **one release script**. Harbor is a single desktop app, so a
+There is **one release pipeline** and **one release script**. Terp is a single desktop app, so a
 release is one `v*` tag and one GitHub Release holding installers for every platform.
 
 ### The release script — `scripts/release.sh`
@@ -327,9 +327,9 @@ On a `v*` tag (or `workflow_dispatch` with a `version` input, which publishes wi
    | `ubuntu-22.04-arm` | `aarch64-unknown-linux-gnu` | `aarch64-linux` |
 
    Each job sets the version from the tag in the manifests before building (no dependency on a
-   committed bump) and uploads its installers as `harbor-<version>-<artifact>`.
+   committed bump) and uploads its installers as `terp-<version>-<artifact>`.
 3. **release** — downloads every artifact, renames files to the clean public scheme
-   (`harbor-<version>-<os>-<arch>.<ext>`), checks that every platform produced its installers
+   (`terp-<version>-<os>-<arch>.<ext>`), checks that every platform produced its installers
    **and** its signed updater bundle, and creates one GitHub Release with all files.
 4. **updater feed** — from the signatures Tauri wrote (`.sig`) it generates `latest.json` (one
    entry per platform: `darwin-aarch64`, `darwin-x86_64`, `windows-x86_64`, `windows-aarch64`,
@@ -339,12 +339,12 @@ On a `v*` tag (or `workflow_dispatch` with a `version` input, which publishes wi
 Resulting release assets for version `0.2.0`:
 
 ```
-harbor-0.2.0-macos-aarch64.dmg              harbor-0.2.0-macos-aarch64.app.tar.gz
-harbor-0.2.0-macos-x86_64.dmg               harbor-0.2.0-macos-x86_64.app.tar.gz
-harbor-0.2.0-windows-x86_64-setup.exe       harbor-0.2.0-windows-x86_64.msi
-harbor-0.2.0-windows-aarch64-setup.exe      harbor-0.2.0-windows-aarch64.msi
-harbor-0.2.0-linux-x86_64.AppImage          harbor-0.2.0-linux-x86_64.deb
-harbor-0.2.0-linux-aarch64.AppImage         harbor-0.2.0-linux-aarch64.deb
+terp-0.2.0-macos-aarch64.dmg              terp-0.2.0-macos-aarch64.app.tar.gz
+terp-0.2.0-macos-x86_64.dmg               terp-0.2.0-macos-x86_64.app.tar.gz
+terp-0.2.0-windows-x86_64-setup.exe       terp-0.2.0-windows-x86_64.msi
+terp-0.2.0-windows-aarch64-setup.exe      terp-0.2.0-windows-aarch64.msi
+terp-0.2.0-linux-x86_64.AppImage          terp-0.2.0-linux-x86_64.deb
+terp-0.2.0-linux-aarch64.AppImage         terp-0.2.0-linux-aarch64.deb
 ```
 
 ### Updater signing keys
@@ -369,7 +369,7 @@ gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD < ~/.tauri/harbor.key.password
 
 Each release build signs its updater artifacts (`bundle.createUpdaterArtifacts: true`); the
 release job then writes `latest.json` and publishes it to the `updater` pre-release. The app polls
-`https://github.com/Nergy101/Harbor/releases/download/updater/latest.json` (configured in
+`https://github.com/Nergy101/Terp/releases/download/updater/latest.json` (configured in
 `src-tauri/tauri.conf.json` → `plugins.updater.endpoints`). The capability permissions
 `updater:default` and `process:allow-restart` are enabled for the main window.
 
@@ -405,7 +405,7 @@ Or `make release-bump BUMP=patch` to cut the next patch release in one step.
 ## 📁 Repository layout
 
 ```
-Harbor/
+Terp/
 ├── src/                        # React + TypeScript frontend
 │   ├── App.tsx                 # shell, global keybinds
 │   ├── main.tsx                # entry, theme applied before first paint
@@ -420,7 +420,7 @@ Harbor/
 │                               # Focus, Plan, Sessions, Diff, Board, Settings, UpdatesPanel
 ├── src-tauri/                  # Tauri 2 (Rust) backend
 │   ├── src/lib.rs              # Tauri commands (scan, sessions, git, agent tasks, …)
-│   ├── src/config.rs           # ~/.harbor/config.toml model + agent modes
+│   ├── src/config.rs           # ~/.terp/config.toml model + agent modes
 │   ├── src/git.rs              # git operations + stack detection
 │   ├── src/indexer.rs          # workspace scan + root watcher
 │   ├── src/procs.rs            # PTY session management

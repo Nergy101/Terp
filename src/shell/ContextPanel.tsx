@@ -3,7 +3,7 @@ import { fileManagerName } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useHarbor } from "@/store";
+import { useTerp } from "@/store";
 import { api, type AgentSession } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { isAgentCli, sessionsForProject, sessionsForRoot } from "@/lib/agents";
@@ -75,7 +75,7 @@ function SessionCards({
 }
 
 export function ContextPanel() {
-  const { selectedProject, selectedRoot, projects, setMode, setFocusTab, setFocusSessionId, pushToast } = useHarbor();
+  const { selectedProject, selectedRoot, projects, setMode, setFocusTab, setFocusSessionId, pushToast } = useTerp();
   const qc = useQueryClient();
   const [newBranch, setNewBranch] = useState("");
   const [busy, setBusy] = useState(false);
