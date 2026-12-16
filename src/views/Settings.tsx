@@ -114,7 +114,7 @@ export function Settings() {
                       {[sw.bg, sw.panel, sw.accent].map((c) => (
                         <span
                           key={c}
-                          className="w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/20"
+                          className="w-2.5 h-2.5 rounded-full border border-border-strong"
                           style={{ background: c }}
                         />
                       ))}
