@@ -17,4 +17,4 @@ pub mod sessions;
 pub mod settings;
 
 /// Managed Tauri state shared by all command handlers: the same core the CLI uses.
-pub type AppState = terp_core::Core;
+pub type AppState = std::sync::Arc<terp_core::Core>;

@@ -1,6 +1,6 @@
 //! SQLite cache — `~/.terp/terp.db`
 use anyhow::Result;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OpenFlags};
 use std::sync::Mutex;
 
 use crate::config::db_path;
@@ -46,6 +46,19 @@ impl Db {
         // Added after the first release; fails harmlessly when the column already exists.
         let _ = conn.execute("ALTER TABLE projects ADD COLUMN stacks TEXT", []);
         let _ = conn.execute("ALTER TABLE projects ADD COLUMN last_change_ts INTEGER", []);
+        Ok(Db {
+            conn: Mutex::new(conn),
+        })
+    }
+
+    /// Open an existing database for reading only, as the CLI does while the app isn't running.
+    /// Never creates or migrates anything; a short busy timeout keeps a busy app from stalling the CLI.
+    pub fn open_read_only(path: &std::path::Path) -> Result<Self> {
+        let conn = Connection::open_with_flags(
+            path,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )?;
+        conn.busy_timeout(std::time::Duration::from_millis(250))?;
         Ok(Db {
             conn: Mutex::new(conn),
         })

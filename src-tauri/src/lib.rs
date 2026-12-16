@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tauri::{Emitter, Manager};
-use terp_core::{attention::Attention, db, indexer, migrate, procs, Core};
+use terp_core::{attention::Attention, db, indexer, ipc, migrate, procs, status, Core};
 
 use sink::TauriSink;
 
@@ -91,12 +91,17 @@ pub fn run() {
             let sink = Arc::new(TauriSink(app.handle().clone()));
             let attention = Attention::new(procs.clone(), db.clone(), sink.clone());
             attention.start();
-            app.manage(Core {
+            let core = Arc::new(Core {
                 db: db.clone(),
                 procs: procs.clone(),
                 sink,
                 attention,
             });
+            app.manage(core.clone());
+            if let Err(e) = ipc::server::start(core.clone()) {
+                eprintln!("[terp] command-line socket unavailable: {e}");
+            }
+            status::start_writer(core);
 
             tray::setup(app.handle(), procs.clone())?;
 
