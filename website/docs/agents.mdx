@@ -4,6 +4,8 @@ title: Agents and "needs you"
 sidebar_position: 3
 ---
 
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
 import SceneHeader from '@site/src/components/SceneHeader';
 
 <SceneHeader scene="night">
@@ -27,6 +29,14 @@ When an agent stops producing output and waits for input you get:
 - the Terp mark switching to its **Night** scene (window lit), shown in the title bar and tray.
 
 Hover state on the tray icon and the badge overlay carry the same signal when the window is hidden.
+
+The notification shows a short summary of what the agent is asking and lets you answer right there (Yes, No, Continue, or free text) without leaving what you are doing:
+
+<img className="screenshot" src={useBaseUrl('/img/screens/App-Notification-Popup.png')} alt="A needs-you notification with a summary and quick replies" />
+
+Every alert is kept in the notification list, so nothing is lost if you were away. Do-not-disturb and snooze are in the same panel.
+
+<img className="screenshot" src={useBaseUrl('/img/screens/App-Notifications.png')} alt="The notification list" />
 
 ## The mark follows your workspace
 

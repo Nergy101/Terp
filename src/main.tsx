@@ -18,13 +18,22 @@ const queryClient = new QueryClient({
   },
 });
 
+// `/?demo` (dev builds only): answer every backend command with made-up data, for screenshots.
+// The dynamic import keeps the demo data out of production bundles.
+const demoHost =
+  import.meta.env.DEV && new URLSearchParams(window.location.search).has("demo")
+    ? import("./demo/mockTauri").then((m) => m.installDemoHost())
+    : Promise.resolve();
+
 // Apply the persisted theme before first paint (dark by default).
 document.documentElement.dataset.theme = useTerp.getState().theme;
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+void demoHost.then(() =>
+  ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
     </QueryClientProvider>
   </React.StrictMode>,
+),
 );

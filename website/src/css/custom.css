@@ -52,3 +52,7 @@
 @keyframes h-sb{0%{opacity:0}50%{opacity:1}}
 @keyframes h-boat{from{transform:translateX(-6px)}to{transform:translateX(66px)}}
 @keyframes h-fly{0%,100%{transform:translate(0,0);opacity:.2}30%{transform:translate(1px,-1px);opacity:1}60%{transform:translate(-1px,-2px);opacity:.4}}
+
+.theme-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
+.theme-gallery figure { margin: 0; }
+.theme-gallery figcaption { text-align: center; font-size: 0.85rem; opacity: 0.75; margin-top: 0.25rem; }
