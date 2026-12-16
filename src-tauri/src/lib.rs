@@ -34,6 +34,10 @@ pub fn run() {
     }
 
     tauri::Builder::default()
+        // First, as the plugin requires: a second launch just brings the running window forward.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            tray::show_main_window(app)
+        }))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())

@@ -2,6 +2,7 @@
 //!
 //! - `attention://changed` updates the tray line and the Windows taskbar overlay.
 //! - `attention://raised` (when the alert may interrupt) shows the system notification.
+//! - `cli://open` (from `terp open`) brings the window forward.
 use serde_json::Value;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_notification::{NotificationExt, PermissionState};
@@ -16,6 +17,7 @@ impl EventSink for TauriSink {
         match event {
             "attention://changed" => tray::report_needs_you(&self.0, flagged_count(&payload)),
             "attention://raised" => notify_if_loud(&self.0, &payload),
+            "cli://open" => tray::show_main_window(&self.0),
             _ => {}
         }
         let _ = self.0.emit(event, payload);

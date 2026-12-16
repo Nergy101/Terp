@@ -5,7 +5,7 @@ use interprocess::local_socket::{prelude::*, GenericFilePath, ListenerOptions};
 use serde_json::json;
 use terp_core::attention::Attention;
 use terp_core::db::Db;
-use terp_core::events::NoopSink;
+use terp_core::events::{CollectingSink, NoopSink};
 use terp_core::ipc::client::{Client, ClientError};
 use terp_core::ipc::server;
 use terp_core::procs::Procs;
@@ -16,13 +16,19 @@ fn socket_in(dir: &tempfile::TempDir) -> String {
 }
 
 fn start_server(dir: &tempfile::TempDir) -> String {
+    start_server_with(dir, Arc::new(NoopSink)).0
+}
+
+fn start_server_with(
+    dir: &tempfile::TempDir,
+    sink: Arc<dyn terp_core::events::EventSink>,
+) -> (String, Arc<Procs>) {
     let procs = Arc::new(Procs::new());
     let db = Arc::new(Db::open_at(&dir.path().join("terp.db")).unwrap());
-    let sink = Arc::new(NoopSink);
     let attention = Attention::new(procs.clone(), db.clone(), sink.clone());
     let core = Arc::new(Core {
         db,
-        procs,
+        procs: procs.clone(),
         sink,
         attention,
     });
@@ -32,7 +38,7 @@ fn start_server(dir: &tempfile::TempDir) -> String {
         .create_sync()
         .unwrap();
     server::serve_on(core, listener);
-    path
+    (path, procs)
 }
 
 fn connect(path: &str) -> Result<Client, ClientError> {
@@ -96,5 +102,80 @@ fn a_missing_socket_means_the_app_is_not_running() {
     match connect(&socket_in(&dir)) {
         Err(ClientError::NotRunning) => {}
         other => panic!("expected NotRunning, got {:?}", other.map(|_| ())),
+    }
+}
+
+#[test]
+fn opening_a_project_tells_the_app_and_refuses_missing_folders() {
+    let dir = tempfile::tempdir().unwrap();
+    let sink = CollectingSink::new();
+    let (path, _procs) = start_server_with(&dir, sink.clone());
+    let mut client = connect(&path).unwrap();
+
+    let opened = client
+        .call("projects.open", json!({ "path": dir.path() }))
+        .unwrap();
+    assert!(opened["path"].is_string());
+    let events = sink.events();
+    assert_eq!(events.len(), 1);
+    assert_eq!(events[0].0, "cli://open");
+
+    match client.call(
+        "projects.open",
+        json!({ "path": dir.path().join("missing") }),
+    ) {
+        Err(ClientError::Rpc(e)) => assert_eq!(e.code, "invalid_params"),
+        other => panic!("expected invalid_params, got {other:?}"),
+    }
+}
+
+#[test]
+fn write_and_kill_need_a_real_session() {
+    let dir = tempfile::tempdir().unwrap();
+    let (path, procs) = start_server_with(&dir, Arc::new(NoopSink));
+    let mut client = connect(&path).unwrap();
+
+    for method in ["sessions.write", "sessions.kill"] {
+        match client.call(method, json!({ "id": 424242, "data": "x" })) {
+            Err(ClientError::Rpc(e)) => assert_eq!(e.code, "no_such_session"),
+            other => panic!("{method}: expected no_such_session, got {other:?}"),
+        }
+    }
+
+    let cwd = dir.path().to_string_lossy().to_string();
+    let id = procs
+        .spawn_with_goal(
+            Arc::new(NoopSink),
+            "sh",
+            &cwd,
+            &["-c".into(), "cat".into()],
+            None,
+        )
+        .unwrap();
+    client
+        .call("sessions.write", json!({ "id": id, "data": "hello\n" }))
+        .unwrap();
+    let sessions = client.call("sessions.list", json!({})).unwrap();
+    assert_eq!(sessions[0]["id"], id);
+    client.call("sessions.kill", json!({ "id": id })).unwrap();
+    assert!(procs.list().is_empty());
+}
+
+#[test]
+fn spawning_outside_the_configured_folders_is_refused_over_the_wire() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = start_server(&dir);
+    let mut client = connect(&path).unwrap();
+    // The default config roots never contain a fresh temp directory.
+    match client.call(
+        "sessions.spawn",
+        json!({ "agent": "shell", "cwd": dir.path() }),
+    ) {
+        Err(ClientError::Rpc(e)) => assert_eq!(e.code, "failed"),
+        other => panic!("expected refusal, got {other:?}"),
+    }
+    match client.call("sessions.spawn", json!({ "agent": 7 })) {
+        Err(ClientError::Rpc(e)) => assert_eq!(e.code, "invalid_params"),
+        other => panic!("expected invalid_params, got {other:?}"),
     }
 }

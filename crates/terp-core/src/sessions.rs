@@ -386,3 +386,137 @@ pub fn resume_session(core: &Core, cli: String, cwd: String, fork: bool) -> Resu
         .spawn_with_goal(core.sink.clone(), &cli, &cwd, &args, goal)
         .map_err(|e| e.to_string())
 }
+
+// ---- spawning on behalf of the CLI -------------------------------------------------------------
+
+/// What `terp new` asks for. Everything is validated before anything runs.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct SpawnRequest {
+    /// A configured agent, or `shell` for the user's login shell.
+    pub agent: String,
+    pub cwd: String,
+    /// Create this branch as a new worktree next to the repo and run there.
+    #[serde(default)]
+    pub worktree: Option<String>,
+    #[serde(default)]
+    pub mode: Option<String>,
+    #[serde(default)]
+    pub goal: Option<String>,
+    /// Extra arguments for the agent, passed as a vector (never through a shell).
+    #[serde(default)]
+    pub args: Vec<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct SpawnResult {
+    pub id: u64,
+    pub agent: String,
+    pub cwd: String,
+}
+
+/// The folder as a canonical path, if it exists and sits inside a configured root or a known project.
+fn allowed_dir(
+    core: &Core,
+    cfg: &config::TerpConfig,
+    cwd: &str,
+) -> Result<std::path::PathBuf, String> {
+    let dir = std::path::Path::new(cwd)
+        .canonicalize()
+        .map_err(|_| format!("not a directory: {cwd}"))?;
+    if !dir.is_dir() {
+        return Err(format!("not a directory: {cwd}"));
+    }
+    let in_root = cfg
+        .roots
+        .keys()
+        .filter_map(|key| config::expand_root(key))
+        .filter_map(|root| root.canonicalize().ok())
+        .any(|root| dir.starts_with(root));
+    let in_project = || {
+        core.db.all_projects().unwrap_or_default().iter().any(|p| {
+            std::path::Path::new(&p.path)
+                .canonicalize()
+                .is_ok_and(|project| dir.starts_with(project))
+        })
+    };
+    if in_root || in_project() {
+        Ok(dir)
+    } else {
+        Err(format!(
+            "{cwd} is outside your configured folders; add it in Terp → Settings first"
+        ))
+    }
+}
+
+/// Only configured agents (and the login shell) may be started; returns the program to run.
+fn allowed_agent(cfg: &config::TerpConfig, agent: &str) -> Result<String, String> {
+    if agent == "shell" {
+        return Ok("zsh".to_string()); // resolved to the login shell by Procs
+    }
+    let base = config::agent_base(agent);
+    if config::agent_list(cfg).contains(&base) && base == agent {
+        Ok(base)
+    } else {
+        Err(format!(
+            "unknown agent {agent:?}; configured agents: {}",
+            config::agent_list(cfg).join(", ")
+        ))
+    }
+}
+
+/// Start a session for the CLI: configured agent only, folder inside your roots, optional new worktree.
+pub fn spawn(core: &Core, request: SpawnRequest) -> Result<SpawnResult, String> {
+    let cfg = config::load_config().unwrap_or_default();
+    spawn_with_config(core, &cfg, request)
+}
+
+/// [`spawn`] with an explicit configuration (tests, and callers that already loaded it).
+pub fn spawn_with_config(
+    core: &Core,
+    cfg: &config::TerpConfig,
+    request: SpawnRequest,
+) -> Result<SpawnResult, String> {
+    let cfg = cfg.clone();
+    let program = allowed_agent(&cfg, &request.agent)?;
+    let mut dir = allowed_dir(core, &cfg, &request.cwd)?;
+    if let Some(branch) = request.worktree.as_deref() {
+        dir = crate::worktrees::create(&dir, branch)?;
+    }
+    if request.args.iter().any(|a| a.contains('\0')) {
+        return Err("arguments cannot contain NUL".to_string());
+    }
+    let mut args: Vec<String> = if request.agent == "shell" {
+        vec!["-l".to_string()]
+    } else {
+        config::agent_mode_args(&cfg, &program, request.mode.as_deref())
+    };
+    args.extend(request.args);
+    let cwd = dir.to_string_lossy().into_owned();
+    let id = spawn_agent(core, program.clone(), cwd.clone(), args, request.goal)?;
+    Ok(SpawnResult {
+        id,
+        agent: request.agent,
+        cwd,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_configured_agents_and_the_shell_may_start() {
+        let cfg = config::default_config();
+        assert_eq!(allowed_agent(&cfg, "claude").unwrap(), "claude");
+        assert_eq!(allowed_agent(&cfg, "shell").unwrap(), "zsh");
+        for bad in [
+            "rm",
+            "/bin/sh",
+            "claude --dangerously-skip-permissions",
+            "bash",
+            "",
+        ] {
+            assert!(allowed_agent(&cfg, bad).is_err(), "{bad:?}");
+        }
+    }
+}

@@ -25,6 +25,7 @@ pub mod sessions;
 pub mod stacks;
 pub mod status;
 pub mod summarize;
+pub mod worktrees;
 
 use events::EventSink;
 

@@ -114,24 +114,8 @@ pub async fn list_worktrees(path: String) -> Result<Vec<git::WorktreeInfo>, Stri
 #[tauri::command]
 pub async fn create_worktree(path: String, branch: String) -> Result<String, String> {
     tokio::task::spawn_blocking(move || {
-        // Block on the async trait via a current-thread runtime is overkill; call sync git path.
-        let repo = std::path::PathBuf::from(&path);
-        let out = std::process::Command::new("git")
-            .args([
-                "worktree",
-                "add",
-                "-b",
-                &branch,
-                &format!("../{branch}"),
-                "HEAD",
-            ])
-            .current_dir(&repo)
-            .output()
-            .map_err(|e| e.to_string())?;
-        if !out.status.success() {
-            return Err(String::from_utf8_lossy(&out.stderr).to_string());
-        }
-        Ok(format!("../{branch}"))
+        terp_core::worktrees::create(std::path::Path::new(&path), &branch)
+            .map(|_| format!("../{branch}"))
     })
     .await
     .map_err(|e| e.to_string())?

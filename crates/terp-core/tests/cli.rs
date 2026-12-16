@@ -153,3 +153,20 @@ fn bare_terp_prints_the_splash_without_colour_when_asked() {
         .unwrap()
         .contains("calm spot"));
 }
+
+#[test]
+fn control_commands_exit_3_when_the_app_is_not_running_and_launching_is_off() {
+    let home = tempfile::tempdir().unwrap();
+    for args in [
+        vec!["send", "1", "x"],
+        vec!["kill", "1", "-y"],
+        vec!["new", "shell"],
+        vec!["open"],
+    ] {
+        let out = terp(&home).arg("--no-launch").args(&args).output().unwrap();
+        assert_eq!(out.status.code(), Some(3), "{args:?}");
+        assert!(String::from_utf8(out.stderr)
+            .unwrap()
+            .contains("isn't running"));
+    }
+}

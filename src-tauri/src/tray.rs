@@ -62,7 +62,8 @@ fn running_agents(procs: &SharedProcs) -> usize {
         .count()
 }
 
-fn show_main_window(app: &AppHandle) {
+/// Bring the main window forward (tray "Open Terp", a second launch, `terp open`).
+pub fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();

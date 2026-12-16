@@ -1,4 +1,5 @@
 //! The `terp` command line: check on and steer the agents that Terp runs.
+mod control;
 mod data;
 mod doctor;
 mod render;
@@ -33,6 +34,9 @@ pub struct Cli {
     /// Print less (no splash, no hints)
     #[arg(short, long, global = true)]
     quiet: bool,
+    /// Don't start Terp when it isn't running (exit code 3 instead)
+    #[arg(long, global = true)]
+    no_launch: bool,
     #[command(subcommand)]
     command: Option<Command>,
 }
@@ -50,6 +54,43 @@ enum Command {
         /// Include past sessions
         #[arg(long)]
         all: bool,
+    },
+    /// Open a repo in Terp (default: the git root of the current folder); starts Terp if needed
+    Open { path: Option<std::path::PathBuf> },
+    /// Start an agent, optionally in a new worktree; prints the session id
+    New {
+        /// A configured agent (claude, vibe, …) or `shell`
+        agent: String,
+        /// Folder to start in (default: the current folder)
+        #[arg(long)]
+        cwd: Option<std::path::PathBuf>,
+        /// Create this branch as a new worktree next to the repo and start there
+        #[arg(long)]
+        worktree: Option<String>,
+        /// The agent's mode (permission mode, approval policy, …)
+        #[arg(long)]
+        mode: Option<String>,
+        /// Title for the session
+        #[arg(long)]
+        goal: Option<String>,
+        /// Extra arguments for the agent, after `--`
+        #[arg(last = true)]
+        args: Vec<String>,
+    },
+    /// Type into a session, e.g. answer `1`
+    Send {
+        id: u64,
+        text: String,
+        /// Press Enter after the text
+        #[arg(long)]
+        enter: bool,
+    },
+    /// Stop a session
+    Kill {
+        id: u64,
+        /// Don't ask
+        #[arg(short = 'y', long)]
+        yes: bool,
     },
     /// Shell-prompt segment from the status file (fast, empty when idle)
     Prompt,
@@ -79,18 +120,54 @@ fn fail(message: &str) -> ExitCode {
 }
 
 pub fn run() -> ExitCode {
-    let cli = Cli::parse();
+    let mut cli = Cli::parse();
     let style = Style::detect(cli.no_color);
-    match cli.command {
+    match cli.command.take() {
         None => home(&cli, style),
         Some(Command::Status { watch }) => status(&cli, style, watch),
         Some(Command::Ls { all }) => ls(&cli, style, all),
+        Some(Command::Open { path }) => control::exit_code(control::open(path, cli.no_launch)),
+        Some(Command::New {
+            agent,
+            cwd,
+            worktree,
+            mode,
+            goal,
+            args,
+        }) => new_session(
+            &cli,
+            control::NewSession {
+                agent,
+                cwd,
+                worktree,
+                mode,
+                goal,
+                args,
+            },
+        ),
+        Some(Command::Send { id, text, enter }) => {
+            control::exit_code(control::send(id, &text, enter, cli.no_launch))
+        }
+        Some(Command::Kill { id, yes }) => {
+            control::exit_code(control::kill(id, yes, style, cli.no_launch))
+        }
         Some(Command::Prompt) => prompt(),
         Some(Command::Doctor) => doctor_cmd(&cli, style),
         Some(Command::Completions { shell }) => {
             clap_complete::generate(shell, &mut Cli::command(), "terp", &mut std::io::stdout());
             ExitCode::SUCCESS
         }
+    }
+}
+
+fn new_session(cli: &Cli, request: control::NewSession) -> ExitCode {
+    match control::new_session(request, cli.no_launch) {
+        Ok(started) if cli.json => print_json(&started),
+        Ok(started) => {
+            println!("{}", started["id"]);
+            ExitCode::SUCCESS
+        }
+        Err(failure) => control::exit_code(Err(failure)),
     }
 }
 
