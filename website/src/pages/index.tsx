@@ -1,3 +1,4 @@
+import Download from '@site/src/components/Download';
 import React, {useState} from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
@@ -43,8 +44,11 @@ export default function Home(): React.JSX.Element {
         <h2 className="margin-top--lg">Light or dark, your call</h2>
         <p>Drag the handle: Paper on the left, Graphite on the right. Terp ships nine themes.</p>
         <ThemeCompare name="Home" alt="Terp Home" />
+        <div className="margin-top--lg" style={{display: 'flex', justifyContent: 'center'}}>
+          <Download />
+        </div>
         <div className="shot-heading margin-top--lg">
-          <h2>See it</h2>
+          <h2>See it in action</h2>
           <ShotModeSwitch value={shotMode} onChange={setShotMode} />
         </div>
         <Screenshots mode={shotMode} only={['Session-Working', 'Notifications', 'Session-Waiting', 'Palette', 'Settings', 'Notification-Popup']} />
