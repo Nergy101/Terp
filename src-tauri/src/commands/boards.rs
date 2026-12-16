@@ -1,8 +1,11 @@
 //! swrm boards, worktree overview, pull requests, tickets and begin-work.
+use std::sync::Arc;
+
 use serde::Serialize;
 use tauri::State;
 
 use super::AppState;
+use crate::stats::{Kind, Stats};
 use terp_core::common::root_key_for;
 use terp_core::{adapters, begin_work, config, git, prs};
 
@@ -159,11 +162,19 @@ pub async fn list_all_prs(state: State<'_, AppState>) -> Result<Vec<prs::PrInfo>
 
 /// Squash-merge a pull request (falls back to a merge commit).
 #[tauri::command]
-pub async fn merge_pr(path: String, number: u64) -> Result<String, String> {
+pub async fn merge_pr(
+    stats: State<'_, Arc<Stats>>,
+    path: String,
+    number: u64,
+) -> Result<String, String> {
     let repo = std::path::PathBuf::from(&path);
-    tokio::task::spawn_blocking(move || prs::merge_pr(&repo, number).map_err(|e| e.to_string()))
-        .await
-        .map_err(|e| e.to_string())?
+    let merged = tokio::task::spawn_blocking(move || {
+        prs::merge_pr(&repo, number).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    stats.record_in_project(Kind::PrMerged, &path);
+    Ok(merged)
 }
 
 // ---------- Trackers (ticket details) ----------

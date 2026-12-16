@@ -64,6 +64,13 @@ impl Db {
         })
     }
 
+    /// Run `work` on the shared connection, so other stores (the stats log) don't open a second one
+    /// that would contend for SQLite's single write lock.
+    pub fn with_conn<T>(&self, work: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+        let conn = self.conn.lock().unwrap();
+        work(&conn)
+    }
+
     pub fn upsert_project(&self, p: &ProjectInfo) -> Result<()> {
         let conn = self.conn.lock().unwrap();
         conn.execute(

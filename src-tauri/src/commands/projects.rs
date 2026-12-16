@@ -1,7 +1,10 @@
 //! Project scanning, cache, git operations and worktrees.
 use tauri::State;
 
+use std::sync::Arc;
+
 use super::AppState;
+use crate::stats::{Kind, Stats};
 use terp_core::{git, indexer};
 
 #[tauri::command]
@@ -97,11 +100,13 @@ pub async fn git_checkout(path: String, branch: String, create: bool) -> Result<
 }
 
 #[tauri::command]
-pub async fn git_create_pr(path: String) -> Result<String, String> {
+pub async fn git_create_pr(stats: State<'_, Arc<Stats>>, path: String) -> Result<String, String> {
     let repo = std::path::PathBuf::from(&path);
-    tokio::task::spawn_blocking(move || git::create_pr(&repo).map_err(|e| e.to_string()))
+    let url = tokio::task::spawn_blocking(move || git::create_pr(&repo).map_err(|e| e.to_string()))
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())??;
+    stats.record_in_project(Kind::PrOpened, &path);
+    Ok(url)
 }
 
 // ---------- Worktrees ----------
@@ -112,17 +117,28 @@ pub async fn list_worktrees(path: String) -> Result<Vec<git::WorktreeInfo>, Stri
 }
 
 #[tauri::command]
-pub async fn create_worktree(path: String, branch: String) -> Result<String, String> {
-    tokio::task::spawn_blocking(move || {
+pub async fn create_worktree(
+    stats: State<'_, Arc<Stats>>,
+    path: String,
+    branch: String,
+) -> Result<String, String> {
+    let repo_path = path.clone();
+    let created = tokio::task::spawn_blocking(move || {
         terp_core::worktrees::create(std::path::Path::new(&path), &branch)
             .map(|_| format!("../{branch}"))
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())??;
+    stats.record_in_project(Kind::WorktreeCreated, &repo_path);
+    Ok(created)
 }
 
 #[tauri::command]
-pub async fn remove_worktree(path: String, branch: String) -> Result<(), String> {
+pub async fn remove_worktree(
+    stats: State<'_, Arc<Stats>>,
+    path: String,
+    branch: String,
+) -> Result<(), String> {
     let repo = std::path::PathBuf::from(&path);
     let trees = git::list_worktrees(&repo).map_err(|e| e.to_string())?;
     if let Some(t) = trees.iter().find(|t| t.branch == branch) {
@@ -139,6 +155,7 @@ pub async fn remove_worktree(path: String, branch: String) -> Result<(), String>
         .args(["branch", "-D", &branch])
         .current_dir(&repo)
         .output();
+    stats.record_in_project(Kind::WorktreeRemoved, &path);
     Ok(())
 }
 

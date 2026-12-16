@@ -1,8 +1,11 @@
 //! Pty sessions (spawn/write/output/resize/kill), history and saved sessions.
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 use tauri::State;
 
 use super::AppState;
+use crate::stats_sampler::SessionTracker;
 use terp_core::common::HistoryEntry;
 use terp_core::{procs, sessions, summarize};
 
@@ -60,9 +63,11 @@ pub async fn rename_session(
 #[tauri::command]
 pub async fn session_write(
     state: State<'_, AppState>,
+    tracker: State<'_, Arc<SessionTracker>>,
     id: u64,
     data: String,
 ) -> Result<(), String> {
+    tracker.on_input(id, &data, chrono::Utc::now().timestamp_millis());
     state.procs.write(id, &data).map_err(|e| e.to_string())
 }
 

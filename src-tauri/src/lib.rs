@@ -9,7 +9,10 @@ use terp_core::{attention::Attention, db, indexer, ipc, migrate, procs, status, 
 use sink::TauriSink;
 
 pub mod commands;
+mod git_delta;
 mod sink;
+pub mod stats;
+pub mod stats_sampler;
 pub mod tray;
 
 pub fn run() {
@@ -82,6 +85,19 @@ pub fn run() {
             let sink = Arc::new(TauriSink(app.handle().clone()));
             let attention = Attention::new(procs.clone(), db.clone(), sink.clone());
             attention.start();
+            let stats = Arc::new(stats::Stats::new(db.clone()).expect("open the stats log"));
+            if let Err(e) = stats.close_previous_run() {
+                eprintln!("[terp] could not close the previous run in the stats log: {e:#}");
+            }
+            stats.record_quietly(stats::Event::new(stats::Kind::AppLaunch));
+            let tracker = Arc::new(stats_sampler::SessionTracker::new(
+                stats.clone(),
+                db.clone(),
+            ));
+            stats_sampler::spawn_sampler(procs.clone(), tracker.clone(), stats.clone());
+            app.manage(stats);
+            app.manage(tracker);
+
             let core = Arc::new(Core {
                 db: db.clone(),
                 procs: procs.clone(),
@@ -224,6 +240,12 @@ pub fn run() {
             commands::attention::snooze_session,
             commands::cli::cli_status,
             commands::cli::install_cli,
+            commands::stats::stats_enabled,
+            commands::stats::set_stats_enabled,
+            commands::stats::track_event,
+            commands::stats::stats_summary,
+            commands::stats::export_stats,
+            commands::stats::wipe_stats,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Terp");
