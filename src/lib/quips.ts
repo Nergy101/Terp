@@ -1,13 +1,13 @@
 //! Lines shown under the loading spinner while Terp scans your folders.
 
 export const LOADING_QUIPS = [
-  // harbor
-  "Untangling the mooring lines…",
-  "Asking the harbor master for a berth…",
-  "Waking up the lighthouse keeper…",
-  "Checking which branches drifted out to sea…",
-  "Feeding the seagulls. They'll push to main otherwise…",
-  "Teaching the agents to dock politely…",
+  // Frisian mound (terp) life
+  "Hauling another cartload of clay up the terp…",
+  "Asking the terp-dwellers which way the tide is turning…",
+  "Checking which branches drifted off into the wad…",
+  "Lighting the lantern in the window on top of the mound…",
+  "Teaching the agents to keep to the dry side of the dike…",
+  "Counting the sheep that graze on your terp…",
   // terp: the dry mound above the tide
   "Climbing the terp to keep your repos dry at high tide…",
   "Piling up another layer of terp, one commit at a time…",
