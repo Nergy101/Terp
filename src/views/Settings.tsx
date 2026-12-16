@@ -15,6 +15,10 @@ import { useTerp } from "@/store";
 
 const TRACKERS = ["linear", "azure-devops", "github"];
 
+function withoutRoot<T>(roots: Record<string, T>, path: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(roots).filter(([key]) => key !== path));
+}
+
 export function Settings() {
   const { settingsOpen, setSettingsOpen, theme, setTheme, windowIcon, setWindowIcon, sceneOverride, setSceneOverride, ambientMotion, setAmbientMotion } =
     useTerp();
@@ -44,6 +48,21 @@ export function Settings() {
     qc.invalidateQueries({ queryKey: ["config"] });
     qc.invalidateQueries({ queryKey: ["scan"] });
     qc.invalidateQueries({ queryKey: ["agentModeChoices"] });
+    // Everything derived from the project list: a removed root must vanish from these too.
+    for (const key of ["allPrs", "allWorktrees", "allHistory", "boards"]) qc.invalidateQueries({ queryKey: [key] });
+  };
+
+  const removeRoot = async (path: string) => {
+    // Drop it from the visible lists first so the UI reacts at once; the rescan below then confirms.
+    qc.setQueryData<typeof cfg>(["config"], (old) => (old ? { ...old, roots: withoutRoot(old.roots, path) } : old));
+    try {
+      await api.removeRoot(path);
+      await api.rescan().catch(() => {});
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      refresh();
+    }
   };
 
   const roots = Object.entries(cfg?.roots ?? {});
@@ -245,11 +264,7 @@ export function Settings() {
                 <button
                   className="text-faint hover:text-danger p-1 shrink-0"
                   title="Remove root"
-                  onClick={async () => {
-                    await api.removeRoot(path);
-                    await api.rescan().catch(() => {});
-                    refresh();
-                  }}
+                  onClick={() => removeRoot(path)}
                 >
                   <X size={12} />
                 </button>
