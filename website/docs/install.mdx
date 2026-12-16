@@ -1,0 +1,61 @@
+---
+id: install
+title: Download and install
+sidebar_position: 2
+---
+
+import SceneHeader from '@site/src/components/SceneHeader';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+<SceneHeader scene="boat">
+Grab the latest build from the <a href="https://github.com/Nergy101/Terp/releases/latest">Releases page</a>. Terp runs on macOS, Windows and Linux, on x86_64 and aarch64.
+</SceneHeader>
+
+| Platform | Architectures | Files |
+| --- | --- | --- |
+| macOS | Apple Silicon (`aarch64`), Intel (`x86_64`) | `terp-*-macos-aarch64.dmg`, `terp-*-macos-x86_64.dmg` |
+| Windows | `x86_64`, ARM64 | `terp-*-windows-*-setup.exe` (NSIS), `terp-*-windows-*.msi` |
+| Linux | `x86_64`, `aarch64` | `terp-*-linux-*.AppImage`, `terp-*-linux-*.deb` |
+
+## macOS
+
+Open the `.dmg` and drag Terp into Applications.
+
+<img src={useBaseUrl('/img/installer/dmg-background@2x.png')} alt="Terp macOS DMG installer window" className="pixel" width={660} />
+
+Releases are not signed with an Apple Developer certificate. If macOS says *"Terp.app is damaged and can't be opened"*, open **System Settings, Privacy & Security**, find Terp and click **Open Anyway**, or run:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Terp.app
+```
+
+## Windows
+
+Run the NSIS `setup.exe` or the `.msi`.
+
+<div style={{display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-start'}}>
+  <img src={useBaseUrl('/img/installer/nsis-sidebar.png')} alt="NSIS installer sidebar" className="pixel" width={164} height={314} />
+  <img src={useBaseUrl('/img/installer/wix-dialog.png')} alt="MSI installer dialog" className="pixel" width={493} height={312} />
+</div>
+
+<img src={useBaseUrl('/img/installer/nsis-header.png')} alt="NSIS header" className="pixel" width={150} height={57} />
+
+## Linux
+
+```bash
+chmod +x terp-*.AppImage && ./terp-*.AppImage
+```
+
+Or install the `.deb`.
+
+## First run
+
+Terp creates `~/.terp/config.toml` (default roots `~/repos` and `~/code`) and `~/.terp/terp.db` (SQLite cache and session history).
+
+## Agent CLIs
+
+Terp does not bundle agents. It launches the CLIs on your `PATH`: [`claude`](https://claude.com/claude-code), [`vibe`](https://github.com/mistralai/vibe), `codex`, `gemini`, `opencode`, plus plain shells. Ticket trackers use `gh` (GitHub), `az boards` (Azure DevOps) or a Linear API key.
+
+## Updates
+
+Terp updates itself: **Settings, Updates** checks the GitHub release feed and installs signed updates in place. See the [Changelog](https://github.com/Nergy101/Terp/blob/main/CHANGELOG.md) for what changed.

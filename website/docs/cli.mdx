@@ -1,0 +1,65 @@
+---
+id: cli
+title: Command line
+sidebar_position: 5
+---
+
+import SceneHeader from '@site/src/components/SceneHeader';
+
+<SceneHeader scene="hightide">
+The `terp` command line drives the running app from your shell and from scripts.
+</SceneHeader>
+
+:::info Arriving in the next release
+The `terp` CLI is not in the current release yet. This page documents the planned interface and may change before it ships. Watch the [Changelog](https://github.com/Nergy101/Terp/blob/main/CHANGELOG.md).
+:::
+
+The CLI talks to the Terp desktop app, so the app must be running (otherwise it exits with code `3`).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `terp status` | Overall workspace status: running agents, repos needing attention, who needs you |
+| `terp ls` | List projects, worktrees and sessions |
+| `terp open <path>` | Open a project or worktree in Focus |
+| `terp new --worktree` | Create a new worktree and start the folder's agent in it |
+| `terp attach <session>` | Attach your terminal to a running session |
+| `terp send <session> <text>` | Send input to a session |
+| `terp wait <session>` | Block until the agent finishes or needs you, or a timeout is hit |
+| `terp kill <session>` | Stop a session |
+| `terp prompt` | Start an agent with a prompt |
+| `terp doctor` | Check the installation, app connection and agent CLIs on your `PATH` |
+| `terp completions <shell>` | Print shell completions (bash, zsh, fish) |
+
+## Exit codes
+
+<div className="exit-codes">
+
+| Code | Meaning |
+| --- | --- |
+| `0` | OK |
+| `1` | Error |
+| `2` | Usage error |
+| `3` | Terp app is not running |
+| `10` | An agent needs you |
+| `124` | Timeout |
+
+</div>
+
+## Scripting
+
+Exit codes make the CLI easy to compose:
+
+```bash
+terp new --worktree
+terp wait --timeout 600
+case $? in
+  0)   echo "agent finished" ;;
+  10)  echo "agent needs you" ;;
+  124) echo "timed out" ;;
+  3)   echo "start the Terp app first" ;;
+esac
+```
+
+Command names and exit codes are final in intent; flags such as `--timeout` are illustrative until release.

@@ -1,0 +1,51 @@
+import React from 'react';
+import Layout from '@theme/Layout';
+import Link from '@docusaurus/Link';
+import ThemedImage from '@theme/ThemedImage';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+import Hero from '../components/Hero';
+
+const features = [
+  {scene: 'village', title: 'Home', text: 'One bento dashboard of your repos, worktrees and pull requests. Dirty, ahead and behind repos surface on their own.'},
+  {scene: 'boat', title: 'Focus', text: 'Navigator, Plan / Sessions / Diff / Board tabs and a context panel, with real terminals for Claude and any agent CLI.'},
+  {scene: 'night', title: 'Needs you', text: 'When an agent goes quiet and waits for input, Terp lights the window: attention dots and system notifications.'},
+  {scene: 'windmill', title: 'Local-first', text: 'No account, no cloud. Config in ~/.terp, agents are the CLIs already on your PATH.'},
+];
+
+export default function Home(): React.JSX.Element {
+  const shot = useBaseUrl('/img/screens/App-Home.png');
+  const focus = useBaseUrl('/img/screens/App-Focus-Night.png');
+  return (
+    <Layout title="Your calm spot above the swarm" description="Terp is a local-first desktop app that unifies your coding swarm.">
+      <Hero />
+      <main className="container margin-vert--xl">
+        <div style={{textAlign: 'center'}} className="margin-bottom--lg">
+          <ThemedImage
+            alt="Terp"
+            width={640}
+            sources={{light: useBaseUrl('/img/readme/banner-light.png'), dark: useBaseUrl('/img/readme/banner-dark.png')}}
+            className="pixel"
+            style={{maxWidth: '100%', height: 'auto'}}
+          />
+        </div>
+        <div className="row">
+          {features.map((f) => (
+            <div key={f.title} className="col col--3 margin-bottom--lg">
+              <img src={useBaseUrl(`/img/scenes/terp-${f.scene}-128.png`)} width={96} height={96} alt="" className="pixel" />
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </div>
+          ))}
+        </div>
+        <div className="row margin-vert--lg">
+          <div className="col col--6"><img className="screenshot" src={shot} alt="Terp Home dashboard" /></div>
+          <div className="col col--6"><img className="screenshot" src={focus} alt="Terp Focus view with agent terminals (Night theme)" /></div>
+        </div>
+        <p style={{textAlign: 'center'}}>
+          <Link className="button button--primary button--lg" to="/docs/getting-started">Get started</Link>{' '}
+          <Link className="button button--secondary button--lg" href="https://github.com/Nergy101/Terp/blob/main/CHANGELOG.md">Changelog</Link>
+        </p>
+      </main>
+    </Layout>
+  );
+}

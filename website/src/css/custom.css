@@ -1,0 +1,54 @@
+/* Brand colours from src/theme/themes.css: Graphite (dark) and Paper (light). */
+:root {
+  --ifm-color-primary: #0891b2;
+  --ifm-color-primary-dark: #0782a0;
+  --ifm-color-primary-darker: #077a97;
+  --ifm-color-primary-darkest: #066479;
+  --ifm-color-primary-light: #0aa0c4;
+  --ifm-color-primary-lighter: #0ba7cd;
+  --ifm-color-primary-lightest: #17c0e8;
+  --ifm-background-color: #f6f6f7;
+  --ifm-font-color-base: #18181b;
+  --terp-orange: #f97316;
+  --terp-ink: #0b1f2a;
+  --ifm-code-font-size: 95%;
+}
+[data-theme='dark'] {
+  --ifm-color-primary: #22d3ee;
+  --ifm-color-primary-dark: #0cc8e4;
+  --ifm-color-primary-darker: #0bbdd8;
+  --ifm-color-primary-darkest: #089aae;
+  --ifm-color-primary-light: #3cd9f0;
+  --ifm-color-primary-lighter: #4adcf1;
+  --ifm-color-primary-lightest: #72e6f6;
+  --ifm-background-color: #09090b;
+  --ifm-background-surface-color: #18181b;
+  --ifm-font-color-base: #f4f4f5;
+  --ifm-navbar-background-color: #09090b;
+}
+.navbar__logo img, .pixel, img.pixel {
+  image-rendering: pixelated;
+}
+.navbar__logo { height: 2rem; }
+.footer--dark { background-color: #09090b; }
+
+.pixel { image-rendering: pixelated; shape-rendering: crispEdges; }
+.scene-header {
+  display: flex; align-items: center; gap: 1.25rem; margin-bottom: 1.5rem;
+}
+.scene-header img { width: 128px; height: 128px; image-rendering: pixelated; flex: none; }
+.scene-header p { margin: 0; }
+.screenshot { border: 1px solid var(--ifm-color-emphasis-300); border-radius: 10px; width: 100%; }
+.exit-codes td:first-child { font-family: var(--ifm-font-family-monospace); }
+
+/* Hero scene keyframes (from brand hero.html) */
+@keyframes h-sky{0%{fill:#7cc8f0}28%{fill:#9fd3ee}36%{fill:#f9b87a}42%{fill:#d9739a}48%{fill:#3b2f63}54%{fill:#0b1f2a}84%{fill:#0b1f2a}90%{fill:#3b2f63}95%{fill:#f6b38a}100%{fill:#7cc8f0}}
+@keyframes h-sun{0%,28%{transform:translateY(0)}46%,88%{transform:translateY(12px)}97%,100%{transform:translateY(0)}}
+@keyframes h-night{0%{opacity:0}50%{opacity:1}88%{opacity:0}}
+@keyframes h-dim{0%,36%{opacity:0}54%,84%{opacity:.38}94%,100%{opacity:0}}
+@keyframes h-tw{0%{fill-opacity:1}50%{fill-opacity:.35}}
+@keyframes h-wave{to{transform:translateX(-4px)}}
+@keyframes h-sa{0%{opacity:1}50%{opacity:0}}
+@keyframes h-sb{0%{opacity:0}50%{opacity:1}}
+@keyframes h-boat{from{transform:translateX(-6px)}to{transform:translateX(66px)}}
+@keyframes h-fly{0%,100%{transform:translate(0,0);opacity:.2}30%{transform:translate(1px,-1px);opacity:1}60%{transform:translate(-1px,-2px);opacity:.4}}

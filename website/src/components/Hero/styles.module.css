@@ -1,0 +1,25 @@
+.root { background: #0b1f2a; color: #f7f5ef; overflow: hidden; display: flex; flex-direction: column; }
+.header { text-align: center; padding: 64px 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.title { margin: 0; font-size: clamp(36px, 5vw, 68px); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; color: #f7f5ef; }
+.lead { margin: 0; max-width: 680px; font-size: 19px; line-height: 1.55; color: #a1b4c4; }
+.cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.primary { background: #f97316; color: #0b1f2a; font-weight: 700; padding: 13px 22px; border-radius: 10px; text-decoration: none; font-size: 16px; }
+.primary:hover { color: #0b1f2a; text-decoration: none; background: #fb8a3c; }
+.secondary { border: 1px solid #3a5568; color: #f7f5ef; font-weight: 500; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-size: 16px; }
+.secondary:hover { color: #f7f5ef; text-decoration: none; border-color: #f97316; }
+.note { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #7e93a5; }
+.scene { margin-top: auto; line-height: 0; }
+.scene :global(.terp-hero-svg) { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+
+/* Pixel scene animations, ported from the brand hero.html */
+.scene :global(.h-sky){animation:h-sky 24s linear infinite}
+.scene :global(.h-sun){animation:h-sun 24s steps(120) infinite}
+.scene :global(.h-night){animation:h-night 24s step-end infinite}
+.scene :global(.h-dim){animation:h-dim 24s linear infinite}
+.scene :global(.h-tw){animation:h-tw 2s step-end infinite}
+.scene :global(.h-wave){animation:h-wave 1.2s steps(4) infinite}
+.scene :global(.h-sa){animation:h-sa .5s step-end infinite}
+.scene :global(.h-sb){animation:h-sb .5s step-end infinite}
+.scene :global(.h-boat){animation:h-boat 24s steps(72) infinite}
+.scene :global(.h-fly){animation:h-fly 3s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){ .scene :global([class^="h-"]), .scene :global([class*=" h-"]) { animation: none !important; } }

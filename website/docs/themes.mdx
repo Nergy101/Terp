@@ -1,0 +1,56 @@
+---
+id: themes
+title: Themes
+sidebar_position: 4
+---
+
+import SceneHeader from '@site/src/components/SceneHeader';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+<SceneHeader scene="windmill">
+Nine themes, applied to the UI and to the terminals. Each has its own recoloured icon. Graphite and Paper are the defaults for dark and light, and are also what this site uses.
+</SceneHeader>
+
+export const themes = [
+  {name: 'Graphite', id: 'dark', icon: 'terp-icon-dark', kind: 'Dark (default)', bg: '#09090b', accent: '#22d3ee', blurb: 'Neutral zinc surfaces with a cyan accent.'},
+  {name: 'Paper', id: 'light', icon: null, kind: 'Light (default)', bg: '#f6f6f7', accent: '#0891b2', blurb: 'Soft grey paper with a teal accent. Uses the standard Terp app icon.'},
+  {name: 'Delft', id: 'delft', icon: 'terp-icon-delft', kind: 'Light', bg: '#f7f5ef', accent: '#1e3a8a', blurb: 'Blue on porcelain, tiled backgrounds, a double plate rim and little tulips.'},
+  {name: 'Handheld', id: 'handheld', icon: 'terp-icon-handheld', kind: 'Dark', bg: '#0f380f', accent: '#d4e157', blurb: 'Four greens on a dot-matrix LCD, with RPG text boxes and pixel hearts.'},
+  {name: '1-bit Light', id: 'onebit-light', icon: 'terp-icon-onebit-light', kind: 'Light', bg: '#ffffff', accent: '#000000', blurb: 'Black ink on white paper; greys are faked with dither patterns.'},
+  {name: '1-bit Dark', id: 'onebit-dark', icon: 'terp-icon-onebit-dark', kind: 'Dark', bg: '#000000', accent: '#ffffff', blurb: 'White phosphor on black, the same dither tricks inverted.'},
+  {name: 'Sunset', id: 'sunset', icon: 'terp-icon-sunset', kind: 'Light', bg: '#fff6ea', accent: '#e63946', blurb: 'Warm peach light with a red roof accent.'},
+  {name: 'Winter', id: 'winter', icon: 'terp-icon-winter', kind: 'Light', bg: '#f3f8fc', accent: '#0369a1', blurb: 'Icy white surfaces, a cold blue accent and snow drifting down the window.'},
+  {name: 'Night', id: 'night', icon: 'terp-icon-night', kind: 'Dark', bg: '#020617', accent: '#fde047', blurb: 'Deep night with one lit window and fireflies. Yellow means "needs you".'},
+];
+
+<div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem'}}>
+{themes.map((t) => (
+  <div key={t.id} className="card padding--md" style={{display: 'flex', gap: '1rem'}}>
+    <img
+      className="pixel"
+      width={96}
+      height={96}
+      alt={`${t.name} icon`}
+      src={useBaseUrl(t.icon ? `/img/theme-icons/${t.icon}-256.png` : '/img/app-icon/terp-app-icon-1024.png')}
+      style={{flex: 'none', imageRendering: 'pixelated', borderRadius: 12}}
+    />
+    <div>
+      <strong>{t.name}</strong>
+      <div><small>{t.kind} · <code>{t.id}</code></small></div>
+      <div style={{display: 'flex', gap: 6, margin: '6px 0'}}>
+        <span title={t.bg} style={{width: 18, height: 18, background: t.bg, border: '1px solid #8886', borderRadius: 4}} />
+        <span title={t.accent} style={{width: 18, height: 18, background: t.accent, border: '1px solid #8886', borderRadius: 4}} />
+      </div>
+      <small>{t.blurb}</small>
+    </div>
+  </div>
+))}
+</div>
+
+## Switching themes
+
+Open **Settings, Themes**; each theme is previewed with its colours. Seasonal decorations (snow in Winter, fireflies at Night) respect reduced-motion settings.
+
+<img className="screenshot" src={useBaseUrl('/img/screens/App-Themes.png')} alt="Terp theme picker" />
+
+The header mark and window icon can follow the live workspace scene (calm, agent running, needs input) or stay pinned.

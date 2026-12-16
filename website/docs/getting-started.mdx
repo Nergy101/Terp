@@ -1,0 +1,45 @@
+---
+id: getting-started
+title: Getting started
+sidebar_position: 1
+---
+
+import SceneHeader from '@site/src/components/SceneHeader';
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
+<SceneHeader scene="calm">
+Terp is a local-first desktop app (Tauri 2, React and Rust) that unifies your coding swarm: every folder, repo, worktree, session and agent CLI in one place.
+</SceneHeader>
+
+## Three steps
+
+1. [Install Terp](./install.mdx) for macOS, Windows or Linux.
+2. On first launch Terp creates `~/.terp/config.toml` with default roots `~/repos` and `~/code`. Open **Settings** (`Cmd+,` / `Ctrl+,`) to add your own workspace folders.
+3. Pick an agent per folder (`claude`, `vibe`, `codex`, `gemini`, `opencode` or a plain shell) and start work from **Home** or **Focus**.
+
+## The two main views
+
+**Home** is a bento overview: bookmarked projects and folders, running agents, **Needs attention** (dirty, ahead or behind repos), recent activity you can reopen or fork, stale worktrees and quick actions.
+
+<img className="screenshot" src={useBaseUrl('/img/screens/App-Home.png')} alt="Terp Home dashboard" />
+
+**Focus** is a three-pane workbench: a Navigator (roots, projects, worktrees), centre **Plan / Sessions / Diff / Board** tabs and a context panel with git branch, fetch/pull/push/PR, commit and worktrees.
+
+<img className="screenshot" src={useBaseUrl('/img/screens/App-Focus-Night.png')} alt="Terp Focus view in the Night theme" />
+
+## Keyboard
+
+| Shortcut | Action |
+| --- | --- |
+| `Cmd+K` | Command palette: fuzzy search over actions, projects, sessions, worktrees |
+| `?` | Keyboard cheatsheet |
+| `Cmd+T` / `Cmd+W` / `Cmd+1-9` | New, close and switch session tabs |
+| `Cmd+,` | Settings |
+
+On Windows and Linux use `Ctrl` instead of `Cmd`.
+
+## Settings
+
+<img className="screenshot" src={useBaseUrl('/img/screens/App-Settings.png')} alt="Terp Settings" />
+
+Next: learn how [agents and the "needs you" signal](./agents.mdx) work, pick a [theme](./themes.mdx), or see the upcoming [command line](./cli.mdx).
