@@ -472,9 +472,9 @@ export function Home() {
         >
           {rootEntries.length === 0 ? (
             <div className="py-2 flex flex-col items-start gap-2">
-              <p className="text-dim text-[14px]">
+              <EmptyState state="empty" size={48}>
                 No folders yet — add a directory that contains git projects.
-              </p>
+              </EmptyState>
               <AddRootButton />
             </div>
           ) : (

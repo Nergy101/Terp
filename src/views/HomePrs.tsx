@@ -145,7 +145,7 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
       setFocusSessionId(res.session_id);
       setFocusTab("sessions");
       setMode("focus");
-      pushToast(`${res.agent} is working on ${opts.label}…`, "info");
+      pushToast(`${res.agent} is working on ${opts.label}…`, "working");
     } catch (e) {
       pushToast(`Could not start agent: ${String(e)}`, "error");
     } finally {

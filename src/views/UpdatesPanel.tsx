@@ -5,6 +5,7 @@ import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { open } from "@tauri-apps/plugin-shell";
 import { CheckCircle2, Download, ExternalLink, RefreshCw, RotateCw, AlertTriangle } from "@/shell/icons";
+import { TerpState } from "@/shell/TerpState";
 import { ThemedMark } from "@/shell/ThemedMark";
 import pkg from "../../package.json";
 
@@ -185,6 +186,9 @@ export function UpdatesPanel({ active }: { active: boolean }) {
         update &&
         status === "available" && (
           <div className="mt-3 rounded-sm border border-accent/50 bg-accent-soft px-2.5 py-2">
+            <div className="float-right ml-2">
+              <TerpState state="update" size={48} />
+            </div>
             <p className="text-[13px] font-medium text-text">
               New version available: <span className="mono text-accent">v{update.version}</span>
             </p>

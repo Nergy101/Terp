@@ -20,7 +20,7 @@ import { useTerp } from "@/store";
 import { api, type ProjectInfo } from "@/lib/tauri";
 
 export default function App() {
-  const { mode, setMode, setProjects, theme } = useTerp();
+  const { mode, setMode, setProjects, theme, ambientMotion } = useTerp();
   const qc = useQueryClient();
   useAgentAttention();
   useAutoTitles();
@@ -112,7 +112,7 @@ export default function App() {
       <NotificationPanel />
       <NotificationPopups />
       <HintLayer />
-      <Particles theme={theme} />
+      <Particles theme={theme} enabled={ambientMotion} />
     </div>
   );
 }

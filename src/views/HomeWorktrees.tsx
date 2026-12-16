@@ -97,7 +97,7 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
       setFocusSessionId(res.session_id);
       setFocusTab("sessions");
       setMode("focus");
-      pushToast(`${res.agent} is reviewing worktrees in ${g.label}…`, "info");
+      pushToast(`${res.agent} is reviewing worktrees in ${g.label}…`, "working");
     } catch (e) {
       pushToast(`Could not start agent: ${String(e)}`, "error");
     } finally {

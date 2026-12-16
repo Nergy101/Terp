@@ -19,6 +19,8 @@ import { useTerp } from "@/store";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { agentForProject, isAgentCli } from "@/lib/agents";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
+import { EmptyState } from "@/shell/EmptyState";
+import { PendingDots, PendingIcon, usePending } from "@/shell/Pending";
 import { StackLogo } from "@/shell/StackLogo";
 
 const STACK_COLORS = [
@@ -183,7 +185,7 @@ export function HomeOverview({
         setFocusTab("sessions");
         setMode("focus");
         const where = g.label.split("/").pop() || g.label;
-        pushToast(`Cleaning up ${g.items.length} project${g.items.length === 1 ? "" : "s"} in ${where} (one session in the folder root)…`, "info");
+        pushToast(`Cleaning up ${g.items.length} project${g.items.length === 1 ? "" : "s"} in ${where} (one session in the folder root)…`, "working");
       }
     } finally {
       setAgentBusy(null);
@@ -269,15 +271,17 @@ export function HomeOverview({
       .catch((e) => pushToast(`Could not open session: ${String(e)}`, "error"));
   };
 
-  const gitOp = async (path: string, op: "push" | "pull", label: string) => {
-    try {
-      await api.gitOp(path, op);
-      qc.invalidateQueries({ queryKey: ["scan"] });
-      pushToast(`${label} ok`, "ok");
-    } catch (e) {
-      pushToast(`${label} failed: ${String(e)}`, "error");
-    }
-  };
+  const { pending, run } = usePending();
+  const gitOp = (path: string, op: "push" | "pull", label: string) =>
+    run(`${path}:${op}`, async () => {
+      try {
+        await api.gitOp(path, op);
+        qc.invalidateQueries({ queryKey: ["scan"] });
+        pushToast(`${label} ok`, "ok");
+      } catch (e) {
+        pushToast(`${label} failed: ${String(e)}`, "error");
+      }
+    });
 
   const resume = async (cli: string, cwd: string, fork = false) => {
     try {
@@ -323,9 +327,9 @@ export function HomeOverview({
       setMode("focus");
       const where = cwd.split("/").pop() || cwd;
       if (kind === "decide") {
-        pushToast(`${res.agent} is cleaning up ${where}…`, "info");
+        pushToast(`${res.agent} is cleaning up ${where}…`, "working");
       } else if (kind === "worktrees") {
-        pushToast(`${res.agent} is reviewing worktrees in ${where}…`, "info");
+        pushToast(`${res.agent} is reviewing worktrees in ${where}…`, "working");
       }
     } catch (e) {
       pushToast(`Could not start agent: ${String(e)}`, "error");
@@ -393,7 +397,9 @@ export function HomeOverview({
             <div className="h-2.5 w-40 rounded bg-panel2 animate-pulse" />
           </div>
         ) : attention.length === 0 ? (
-          <p className="text-dim text-[14px] py-1">All projects are clean and in sync.</p>
+          <EmptyState state="clean" size={48} className="py-1">
+            All projects are clean and in sync.
+          </EmptyState>
         ) : (
           <>
             <div className="space-y-2">
@@ -451,12 +457,18 @@ export function HomeOverview({
                           </button>
                           {p.ahead > 0 && (
                             <button className={btn} title="git push" onClick={() => gitOp(p.path, "push", "Push")}>
-                              <ArrowUpFromLine size={12} /> Push
+                              <PendingIcon pending={pending === `${p.path}:push`} size={12}>
+                                <ArrowUpFromLine size={12} />
+                              </PendingIcon>{" "}
+                              Push<PendingDots pending={pending === `${p.path}:push`} />
                             </button>
                           )}
                           {p.behind > 0 && (
                             <button className={btn} title="git pull --ff-only" onClick={() => gitOp(p.path, "pull", "Pull")}>
-                              <ArrowDownToLine size={12} /> Pull
+                              <PendingIcon pending={pending === `${p.path}:pull`} size={12}>
+                                <ArrowDownToLine size={12} />
+                              </PendingIcon>{" "}
+                              Pull<PendingDots pending={pending === `${p.path}:pull`} />
                             </button>
                           )}
                           <button

@@ -5,7 +5,7 @@ import { useMemo } from "react";
  * (.terp-snow / .terp-firefly); they hide themselves in other themes and stop for prefers-reduced-motion.
  * Mount once, near the root, inside a positioned container.
  */
-export function Particles({ theme, count = 15 }: { theme: string; count?: number }) {
+export function Particles({ theme, count = 15, enabled = true }: { theme: string; count?: number; enabled?: boolean }) {
   const kind = theme === "winter" ? "terp-snow" : theme === "night" ? "terp-firefly" : null;
   const items = useMemo(
     () =>
@@ -19,7 +19,7 @@ export function Particles({ theme, count = 15 }: { theme: string; count?: number
       })),
     [count, kind],
   );
-  if (!kind) return null;
+  if (!kind || !enabled) return null;
   return (
     <div aria-hidden="true" style={{ position: "fixed", inset: 0, pointerEvents: "none", overflow: "hidden", zIndex: 0 }}>
       {items.map((style, i) => (

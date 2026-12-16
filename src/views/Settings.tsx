@@ -15,7 +15,7 @@ import { useTerp } from "@/store";
 const TRACKERS = ["linear", "azure-devops", "github"];
 
 export function Settings() {
-  const { settingsOpen, setSettingsOpen, theme, setTheme, windowIcon, setWindowIcon, sceneOverride, setSceneOverride } =
+  const { settingsOpen, setSettingsOpen, theme, setTheme, windowIcon, setWindowIcon, sceneOverride, setSceneOverride, ambientMotion, setAmbientMotion } =
     useTerp();
   const qc = useQueryClient();
   const { data: text } = useQuery({
@@ -141,6 +141,11 @@ export function Settings() {
             ))}
             <span className="text-dim">Windows and Linux taskbar; the macOS Dock keeps the app icon.</span>
           </div>
+          <label className="flex items-center gap-2 mt-3 text-[14px] text-muted cursor-pointer">
+            <input type="checkbox" checked={ambientMotion} onChange={(e) => setAmbientMotion(e.target.checked)} />
+            <span>Ambient motion</span>
+            <span className="text-dim">Animated marks, loaders and snow/fireflies. The system's reduced-motion setting always wins.</span>
+          </label>
           <div className="flex items-center gap-2 mt-3 text-[14px] text-muted flex-wrap">
             <span>Scene</span>
             <button

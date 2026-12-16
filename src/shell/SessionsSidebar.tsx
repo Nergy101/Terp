@@ -74,7 +74,9 @@ export function SessionsSidebar() {
         Sessions <span className="normal-case tracking-normal font-normal text-dim">({ranked.length})</span>
       </div>
       {ranked.length === 0 ? (
-        <EmptyState className="px-3 py-3">No sessions running.</EmptyState>
+        <EmptyState state="quiet" size={48} className="px-3 py-3">
+          No sessions running.
+        </EmptyState>
       ) : (
         <ul className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1.5">
           {ranked.map((r) => (

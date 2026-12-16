@@ -1,6 +1,6 @@
 import { GRIDS, ICON_PALETTES, type GridId, type IconPalette, type IconPaletteId } from "./terpData";
 
-function colorFor(pal: IconPalette, ch: string, x: number, y: number): string | null {
+export function colorFor(pal: IconPalette, ch: string, x: number, y: number): string | null {
   if (ch === ".") return null;
   if (pal.mode === "onebit-dark") {
     // white on black: walls/mound solid, roof + water dithered, door/window knocked out

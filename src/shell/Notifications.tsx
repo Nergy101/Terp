@@ -1,5 +1,6 @@
 //! In-app notification centre: top-right popups for new notifications and a bell with the history.
 import { EmptyState } from "@/shell/EmptyState";
+import { TerpState } from "@/shell/TerpState";
 import { useEffect } from "react";
 import { AlarmClock, Bell, Sparkles, BellOff, BellRing, Volume2, VolumeX, X } from "@/shell/icons";
 import { QuestionSummary, QuickReply } from "@/shell/QuickReply";
@@ -33,7 +34,7 @@ function Popup({ n }: { n: AppNotification }) {
       role="alert"
       className="popup-countdown pointer-events-auto relative overflow-hidden w-[340px] rounded-md border border-warn/60 bg-panel shadow-lg shadow-black/40 px-3 py-2.5 flex items-start gap-2.5"
     >
-      <BellRing size={16} className="text-warn shrink-0 mt-0.5" />
+      <TerpState state="finished" size={32} />
       <div className="min-w-0 flex-1">
         <div className="text-[14px] font-medium text-text">{n.title}</div>
         <div className="text-[13px] text-muted truncate">{n.body}</div>

@@ -256,7 +256,7 @@ export function Navigator() {
           </div>
           {projects.length === 0 && (
             <div className="px-2 py-4 flex flex-col items-start gap-2">
-              <EmptyState>No projects found.</EmptyState>
+              <EmptyState state="empty">No projects found.</EmptyState>
               <AddRootButton />
             </div>
           )}

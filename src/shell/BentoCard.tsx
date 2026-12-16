@@ -1,9 +1,15 @@
 //! Bento card wrapper for Home.
 import type { ReactNode } from "react";
-import { LoaderCircle } from "@/shell/icons";
+import { TerpLoader } from "@/shell/TerpLoader";
 
+/** The windmill with turning sails. It is at least 16 px (pixel art), so small spinners get a negative margin that keeps their layout footprint at `size`. */
 export function Spinner({ size = 12, className = "" }: { size?: number; className?: string }) {
-  return <LoaderCircle size={size} className={`animate-spin text-accent shrink-0 ${className}`} />;
+  const pad = Math.max(0, 16 - size) / 2;
+  return (
+    <span className={`inline-flex shrink-0 ${className}`} style={{ margin: -pad }}>
+      <TerpLoader size={Math.max(16, size)} />
+    </span>
+  );
 }
 
 export function BentoCard({

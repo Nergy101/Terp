@@ -1,0 +1,52 @@
+/* Terp mark + state + loader animations. Whole-pixel steps; all off for prefers-reduced-motion. */
+
+.tk-wave{animation:tk-wave 1.2s steps(4) infinite}
+.tk-tide{animation:tk-tide 3.6s step-end infinite}
+.tk-win{animation:tk-win 1.4s step-end infinite}
+.tk-lightup{animation:tk-lightup 3.2s step-end infinite}
+.tk-spark{animation:tk-spark 3.2s step-end infinite}
+.tk-tw{animation:tk-tw 1.8s step-end infinite}
+.tk-sa{animation:tk-sa .5s step-end infinite}
+.tk-sb{animation:tk-sb .5s step-end infinite}
+.tk-rain{animation:tk-rain .45s steps(2) infinite}
+.tk-bolt{animation:tk-bolt 2.6s step-end infinite}
+.tk-boat{animation:tk-boat 4s steps(8) infinite}
+.tk-flag{animation:tk-flag .8s step-end infinite}
+.tk-sun{animation:tk-sun 2.4s step-end infinite}
+@keyframes tk-wave{to{transform:translateX(calc(-1 * var(--p)))}}
+@keyframes tk-tide{0%{transform:translateY(0)}50%{transform:translateY(calc(-1 * var(--c)))}}
+@keyframes tk-win{0%{opacity:1}50%{opacity:0}}
+@keyframes tk-lightup{0%{opacity:0}35%{opacity:1}100%{opacity:1}}
+@keyframes tk-spark{0%{opacity:0}35%{opacity:1}55%{opacity:0}}
+@keyframes tk-tw{0%{opacity:1}40%{opacity:.25}70%{opacity:1}}
+@keyframes tk-sa{0%{opacity:1}50%{opacity:0}}
+@keyframes tk-sb{0%{opacity:0}50%{opacity:1}}
+@keyframes tk-rain{to{transform:translateY(calc(2 * var(--c)))}}
+@keyframes tk-bolt{0%{opacity:0}70%{opacity:1}76%{opacity:0}82%{opacity:1}86%{opacity:0}}
+@keyframes tk-boat{0%{transform:translateX(calc(4 * var(--c)))}100%{transform:translateX(0)}}
+@keyframes tk-flag{0%{transform:translateX(0)}50%{transform:translateX(calc(var(--c) / 6))}}
+@keyframes tk-sun{0%{opacity:1}50%{opacity:.75}}
+@media (prefers-reduced-motion: reduce){[class^="tk-"],[class*=" tk-"]{animation:none!important}}
+
+/* ---- loaders ---- */
+.ld-splash{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ld-label{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:13px;color:rgb(var(--muted-rgb))}
+.ld-bar{width:260px;max-width:100%;height:12px;border:1px solid var(--border-strong);border-radius:3px;padding:2px;background:var(--input-bg)}
+.ld-fill{height:100%;background:repeating-linear-gradient(90deg,var(--accent) 0 10px,transparent 10px 13px);animation:ld-fill 2.4s steps(10) infinite}
+.ld-bar--onebit{border:2px solid var(--text);border-radius:0;height:18px}
+.ld-pole{height:100%;background:repeating-linear-gradient(45deg,var(--text) 0 4px,var(--bg) 4px 8px);background-size:11.3px 11.3px;animation:ld-pole .6s linear infinite}
+.ld-handheld{display:flex;flex-direction:column;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--text)}
+.ld-bar--handheld{border:none;border-radius:0;box-shadow:var(--pixel-frame)}
+.ld-tiles{display:flex;gap:6px;perspective:200px}
+.ld-tile{width:30px;height:30px;background:#fff;box-shadow:var(--delft-rim)}
+.ld-bob{animation:ld-bob 1.8s step-end infinite}
+.ld-flip{animation:ld-flip 1.6s ease-in-out infinite}
+.ld-blink,.ld-dot{animation:ld-dot 1s step-end infinite}
+.ld-pulse{animation:ld-pulse 1.4s ease-in-out infinite}
+@keyframes ld-fill{from{width:0}to{width:100%}}
+@keyframes ld-pole{to{background-position:11.3px 0}}
+@keyframes ld-flip{0%,60%,100%{transform:rotateY(0)}30%{transform:rotateY(180deg)}}
+@keyframes ld-bob{0%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes ld-dot{0%{opacity:1}50%{opacity:0}}
+@keyframes ld-pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion: reduce){[class^="ld-"],[class*=" ld-"]{animation:none!important}}

@@ -4,7 +4,8 @@ import type { ProjectInfo, SavedSession } from "@/lib/tauri";
 import { THEMES, type ThemeId, type SceneId } from "@/brand/terpData";
 import { SCENE_CHOICES } from "@/brand/scene";
 
-export type ToastKind = "info" | "ok" | "error";
+/** "working" = background work was started (worktree, PR, agent): shows the windmill. */
+export type ToastKind = "info" | "ok" | "error" | "working";
 export interface Toast {
   id: number;
   kind: ToastKind;
@@ -140,6 +141,17 @@ function initialWindowIcon(): WindowIconStyle {
   }
 }
 
+/** Ambient motion: animated marks/loaders and theme particles. Off freezes them (prefers-reduced-motion does too). */
+const AMBIENT_KEY = "terp.ambientMotion";
+
+function initialAmbientMotion(): boolean {
+  try {
+    return localStorage.getItem(AMBIENT_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 /** Pinned brand scene for the header lockup / window icon; null = follow workspace status. */
 function initialSceneOverride(): SceneId | null {
   const p = loadPersistedUi().sceneOverride;
@@ -147,6 +159,8 @@ function initialSceneOverride(): SceneId | null {
 }
 
 interface TerpState {
+  ambientMotion: boolean;
+  setAmbientMotion: (on: boolean) => void;
   windowIcon: WindowIconStyle;
   setWindowIcon: (s: WindowIconStyle) => void;
   theme: Theme;
@@ -261,6 +275,15 @@ interface TerpState {
 const persistedUi = loadPersistedUi();
 
 export const useTerp = create<TerpState>((set, get) => ({
+  ambientMotion: initialAmbientMotion(),
+  setAmbientMotion: (ambientMotion) => {
+    try {
+      localStorage.setItem(AMBIENT_KEY, ambientMotion ? "on" : "off");
+    } catch {
+      /* ignore */
+    }
+    set({ ambientMotion });
+  },
   windowIcon: initialWindowIcon(),
   setWindowIcon: (windowIcon) => {
     try {

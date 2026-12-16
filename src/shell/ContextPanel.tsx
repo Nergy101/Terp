@@ -1,4 +1,5 @@
 //! Right context panel — project, sessions inspector, git actions, worktrees.
+import { PendingDots, PendingIcon, usePending } from "@/shell/Pending";
 import { fileManagerName } from "@/lib/platform";
 import { timeAgo } from "@/lib/time";
 import { useEffect, useState } from "react";
@@ -79,6 +80,7 @@ export function ContextPanel() {
   const qc = useQueryClient();
   const [newBranch, setNewBranch] = useState("");
   const [busy, setBusy] = useState(false);
+  const { pending, run } = usePending();
   const [commitMsg, setCommitMsg] = useState("");
   const [branchSel, setBranchSel] = useState("");
 
@@ -206,40 +208,44 @@ export function ContextPanel() {
     projects.map((x) => x.path),
   );
 
-  const git = async (op: "fetch" | "pull" | "push", label: string) => {
-    try {
-      const out = await api.gitOp(p.path, op);
-      qc.invalidateQueries({ queryKey: ["scan"] });
-      qc.invalidateQueries({ queryKey: ["diff", p.path] });
-      qc.invalidateQueries({ queryKey: ["branches", p.path] });
-      pushToast(out ? out.split("\n").slice(-1)[0] : `${label} ok`, "ok");
-    } catch (e) {
-      pushToast(`${label} failed: ${String(e)}`, "error");
-    }
-  };
+  const git = (op: "fetch" | "pull" | "push", label: string) =>
+    run(op, async () => {
+      try {
+        const out = await api.gitOp(p.path, op);
+        qc.invalidateQueries({ queryKey: ["scan"] });
+        qc.invalidateQueries({ queryKey: ["diff", p.path] });
+        qc.invalidateQueries({ queryKey: ["branches", p.path] });
+        pushToast(out ? out.split("\n").slice(-1)[0] : `${label} ok`, "ok");
+      } catch (e) {
+        pushToast(`${label} failed: ${String(e)}`, "error");
+      }
+    });
 
-  const commit = async () => {
+  const commit = () => {
     const msg = commitMsg.trim();
     if (!msg) return;
-    try {
-      await api.gitCommitAll(p.path, msg);
-      setCommitMsg("");
-      qc.invalidateQueries({ queryKey: ["scan"] });
-      qc.invalidateQueries({ queryKey: ["diff", p.path] });
-      pushToast(`Committed: ${msg.split("\n")[0]}`, "ok");
-    } catch (e) {
-      pushToast(`Commit failed: ${String(e)}`, "error");
-    }
+    return run("commit", async () => {
+      try {
+        await api.gitCommitAll(p.path, msg);
+        setCommitMsg("");
+        qc.invalidateQueries({ queryKey: ["scan"] });
+        qc.invalidateQueries({ queryKey: ["diff", p.path] });
+        pushToast(`Committed: ${msg.split("\n")[0]}`, "ok");
+      } catch (e) {
+        pushToast(`Commit failed: ${String(e)}`, "error");
+      }
+    });
   };
 
-  const openPr = async () => {
-    try {
-      const url = await api.gitCreatePr(p.path);
-      pushToast(url ? `PR: ${url.split("\n").pop()}` : "PR created", "ok");
-    } catch (e) {
-      pushToast(`Create PR failed: ${String(e)}`, "error");
-    }
-  };
+  const openPr = () =>
+    run("pr", async () => {
+      try {
+        const url = await api.gitCreatePr(p.path);
+        pushToast(url ? `PR: ${url.split("\n").pop()}` : "PR created", "ok");
+      } catch (e) {
+        pushToast(`Create PR failed: ${String(e)}`, "error");
+      }
+    });
 
   const switchBranch = async () => {
     const target = branchSel.trim();
@@ -385,28 +391,44 @@ export function ContextPanel() {
             onClick={() => git("fetch", "Fetch")}
             title="git fetch --prune"
           >
-            <RefreshCw size={10} /> Fetch
+            <PendingIcon pending={pending === "fetch"} size={10}>
+              <RefreshCw size={10} />
+            </PendingIcon>{" "}
+            Fetch
+            <PendingDots pending={pending === "fetch"} />
           </button>
           <button
             className="btn-ghost !py-0.5 !px-1.5 text-[12px] inline-flex items-center gap-1"
             onClick={() => git("pull", "Pull")}
             title="git pull --ff-only"
           >
-            <ArrowDownToLine size={10} /> Pull
+            <PendingIcon pending={pending === "pull"} size={10}>
+              <ArrowDownToLine size={10} />
+            </PendingIcon>{" "}
+            Pull
+            <PendingDots pending={pending === "pull"} />
           </button>
           <button
             className="btn-ghost !py-0.5 !px-1.5 text-[12px] inline-flex items-center gap-1"
             onClick={() => git("push", "Push")}
             title="git push"
           >
-            <ArrowUpFromLine size={10} /> Push
+            <PendingIcon pending={pending === "push"} size={10}>
+              <ArrowUpFromLine size={10} />
+            </PendingIcon>{" "}
+            Push
+            <PendingDots pending={pending === "push"} />
           </button>
           <button
             className="btn-ghost !py-0.5 !px-1.5 text-[12px] inline-flex items-center gap-1 ml-auto"
             onClick={openPr}
             title="Create a pull request with gh pr create --fill"
           >
-            <GitPullRequest size={10} /> PR
+            <PendingIcon pending={pending === "pr"} size={10}>
+              <GitPullRequest size={10} />
+            </PendingIcon>{" "}
+            PR
+            <PendingDots pending={pending === "pr"} />
           </button>
         </div>
         {/* Commit */}
@@ -426,7 +448,11 @@ export function ContextPanel() {
             onClick={commit}
             title="git add -A && git commit -m"
           >
-            <GitCommitHorizontal size={11} /> Commit
+            <PendingIcon pending={pending === "commit"} size={11}>
+              <GitCommitHorizontal size={11} />
+            </PendingIcon>{" "}
+            Commit
+            <PendingDots pending={pending === "commit"} />
           </button>
         </div>
       </div>

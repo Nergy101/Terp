@@ -1,6 +1,7 @@
 //! React error boundary — catches render crashes in any view and shows a
 //! recoverable fallback (plus an error toast) instead of a blank window.
 import { Component, type ReactNode } from "react";
+import { TerpState } from "@/shell/TerpState";
 import { useTerp } from "@/store";
 
 interface Props {
@@ -27,6 +28,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.error) {
       return (
         <div className="h-full w-full flex flex-col items-center justify-center gap-2 p-6 text-center">
+          <TerpState state="storm" size={96} />
           <div className="text-danger text-[15px] font-medium">Something went wrong rendering this view.</div>
           <div className="text-dim text-[13px] max-w-[480px] break-words">{this.state.error.message}</div>
           <button
