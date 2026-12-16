@@ -204,7 +204,7 @@ interface TerpState {
   setSettingsOpen: (open: boolean) => void;
 
   // Focus pane tab
-  focusTab: "plan" | "sessions" | "diff" | "board";
+  focusTab: "settings" | "plan" | "sessions" | "diff" | "board";
   setFocusTab: (t: TerpState["focusTab"]) => void;
 
   // Bookmarks (project paths)

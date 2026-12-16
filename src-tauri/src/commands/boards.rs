@@ -190,16 +190,13 @@ pub async fn fetch_ticket(
     let root_key = root_key
         .filter(|k| cfg.roots.contains_key(k))
         .or_else(|| root_key_for(&repo_path));
-    let tracker_str = root_key
+    let root = config::effective_root(&cfg, root_key.as_deref(), &repo_path);
+    let tracker_str = root
         .as_ref()
-        .and_then(|k| cfg.roots.get(k))
         .and_then(|r| r.tracker.clone())
         .unwrap_or_else(|| "github".to_string());
     let kind: adapters::TrackerKind = tracker_str.parse().map_err(|e: String| e)?;
-    let team = root_key
-        .as_ref()
-        .and_then(|k| cfg.roots.get(k))
-        .and_then(|r| r.team.clone());
+    let team = root.as_ref().and_then(|r| r.team.clone());
     let repo = std::path::PathBuf::from(&repo_path);
     let id = number.clone();
     let team2 = team.clone();

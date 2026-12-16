@@ -40,6 +40,11 @@ const handlers: Record<string, Handler> = {
   all_worktrees: () => WORKTREES,
   list_all_prs: () => PRS,
   get_config: () => CONFIG,
+  set_project_override: (a) => {
+    const { path, tracker, agent, args } = a as { path: string; tracker: string | null; agent: string | null; args: string | null };
+    CONFIG.projects = { ...(CONFIG.projects ?? {}), [path]: { tracker, agent, args } };
+    return null;
+  },
   get_config_text: () => CONFIG_TEXT,
   get_bookmarks: () => BOOKMARKS,
   list_presets: () => [],

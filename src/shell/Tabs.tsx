@@ -1,7 +1,8 @@
-//! Center tabs for Focus: Plan / Sessions / Diff / Board.
+//! Center tabs for Focus: Settings / Plan / Sessions / Diff / Board.
 import { useTerp } from "@/store";
 
 const TABS = [
+  { id: "settings", label: "Settings" },
   { id: "plan", label: "Plan" },
   { id: "sessions", label: "Sessions" },
   { id: "diff", label: "Diff" },

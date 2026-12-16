@@ -102,6 +102,29 @@ pub async fn set_root(
     Ok(())
 }
 
+/// Set (or, with all three empty, clear) a project's own tracker / agent / args, deviating from its root.
+#[tauri::command]
+pub async fn set_project_override(
+    path: String,
+    tracker: Option<String>,
+    agent: Option<String>,
+    args: Option<String>,
+) -> Result<(), String> {
+    let clean = |s: Option<String>| s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+    let over = config::ProjectOverride {
+        tracker: clean(tracker),
+        agent: clean(agent),
+        args: clean(args),
+    };
+    let mut cfg = config::load_config().map_err(|e| e.to_string())?;
+    if over.is_empty() {
+        cfg.projects.remove(&path);
+    } else {
+        cfg.projects.insert(path, over);
+    }
+    config::save_config(&cfg).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn remove_root(path: String) -> Result<(), String> {
     let key = normalize_root_key(&path);

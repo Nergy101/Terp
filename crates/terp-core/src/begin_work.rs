@@ -72,7 +72,8 @@ pub fn run(repo_path: &str, number: &str) -> Result<BeginWorkResult> {
                 .unwrap_or(false)
         })
         .cloned();
-    let ticket_title = fetch_ticket_title(&cfg, root_key.as_deref(), number).unwrap_or(None);
+    let ticket_title =
+        fetch_ticket_title(&cfg, root_key.as_deref(), repo_path, number).unwrap_or(None);
 
     let branch = branch_name(number, ticket_title.as_deref().unwrap_or(number));
 
@@ -129,11 +130,13 @@ pub fn run(repo_path: &str, number: &str) -> Result<BeginWorkResult> {
 fn fetch_ticket_title(
     cfg: &crate::config::TerpConfig,
     root_key: Option<&str>,
+    project_path: &str,
     number: &str,
 ) -> Result<Option<String>> {
     // Use the root's configured tracker first; fall back to GitHub `gh` for
     // plain numeric ids (zero-config).
-    let kind = root_key.and_then(|k| crate::adapters::tracker::tracker_for_root(cfg, k));
+    let kind =
+        root_key.and_then(|k| crate::adapters::tracker::tracker_for_root(cfg, k, project_path));
     let repo = cfg
         .roots
         .get(root_key.unwrap_or(""))

@@ -193,8 +193,17 @@ export interface Integrations {
   swrm: boolean;
 }
 
+/** A project's own settings; `null` means "follow the root". */
+export interface ProjectOverride {
+  tracker: string | null;
+  agent: string | null;
+  args: string | null;
+}
+
 export interface TerpConfig {
   roots: Record<string, RootConfig>;
+  /** Per-project deviations from the root, keyed by the project's absolute path. */
+  projects?: Record<string, ProjectOverride>;
   integrations: Integrations;
   trackers: TrackersConfig;
   /** Default CLI mode / permission policy per coding agent (e.g. vibe → smart-approve). */
@@ -326,6 +335,8 @@ export const api = {
     invoke<void>("remove_agent_mode", { agent, name }),
   setRoot: (path: string, tracker: string | null, agent: string | null, args?: string | null) =>
     invoke<void>("set_root", { path, tracker, agent, args: args ?? null }),
+  setProjectOverride: (path: string, over: ProjectOverride) =>
+    invoke<void>("set_project_override", { path, ...over }),
   removeRoot: (path: string) => invoke<void>("remove_root", { path }),
   listBoards: () => invoke<SwrmBoard[]>("list_boards"),
   fetchTicket: (repoPath: string, number: string, rootKey?: string) =>

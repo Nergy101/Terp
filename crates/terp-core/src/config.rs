@@ -8,6 +8,10 @@ use std::path::{Path, PathBuf};
 pub struct TerpConfig {
     #[serde(default)]
     pub roots: HashMap<String, RootConfig>,
+    /// Per-project deviations from the root's tracker / agent / args, keyed by the project's absolute path:
+    /// `[projects."/Users/me/code/api"] tracker = "linear"`. Anything left out falls back to the root.
+    #[serde(default)]
+    pub projects: HashMap<String, ProjectOverride>,
     /// Optional integrations — all off by default.
     #[serde(default)]
     pub integrations: Integrations,
@@ -70,6 +74,44 @@ pub struct RootConfig {
     /// extra CLI args passed to the planning agent, e.g. "--model opus"
     #[serde(default)]
     pub args: Option<String>,
+}
+
+/// A project's own tracker / agent / args; each is `None` when the project follows its root.
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq)]
+pub struct ProjectOverride {
+    pub tracker: Option<String>,
+    pub agent: Option<String>,
+    pub args: Option<String>,
+}
+
+impl ProjectOverride {
+    pub fn is_empty(&self) -> bool {
+        self.tracker.is_none() && self.agent.is_none() && self.args.is_none()
+    }
+}
+
+/// The root's settings for a path inside it, with the project's own overrides laid over them.
+/// `None` when the path is in no configured root and has no override.
+pub fn effective_root(cfg: &TerpConfig, root_key: Option<&str>, path: &str) -> Option<RootConfig> {
+    let base = root_key.and_then(|k| cfg.roots.get(k)).cloned();
+    let Some(over) = project_override(cfg, path) else {
+        return base;
+    };
+    let mut merged = base.unwrap_or_default();
+    merged.tracker = over.tracker.clone().or(merged.tracker);
+    merged.agent = over.agent.clone().or(merged.agent);
+    merged.args = over.args.clone().or(merged.args);
+    Some(merged)
+}
+
+/// The override of the project that contains `path` (the deepest one wins).
+fn project_override<'a>(cfg: &'a TerpConfig, path: &str) -> Option<&'a ProjectOverride> {
+    let target = Path::new(path);
+    cfg.projects
+        .iter()
+        .filter(|(project, _)| target.starts_with(project))
+        .max_by_key(|(project, _)| project.len())
+        .map(|(_, over)| over)
 }
 
 pub fn terp_dir() -> Result<PathBuf> {
@@ -162,6 +204,7 @@ pub fn default_config() -> TerpConfig {
     );
     TerpConfig {
         roots,
+        projects: HashMap::new(),
         integrations: Integrations::default(),
         trackers: Trackers::default(),
         agent_modes: default_agent_modes(),
@@ -426,5 +469,95 @@ mod mode_tests {
         );
         assert!(agent_mode_args(&cfg, "claude", None).is_empty());
         assert!(agent_mode_args(&cfg, "zsh", Some("smart-approve")).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod project_override_tests {
+    use super::*;
+
+    fn cfg() -> TerpConfig {
+        let mut cfg = TerpConfig::default();
+        cfg.roots.insert(
+            "~/code".into(),
+            RootConfig {
+                tracker: Some("github".into()),
+                agent: Some("claude".into()),
+                team: Some("NER".into()),
+                args: Some("--model opus".into()),
+            },
+        );
+        cfg
+    }
+
+    #[test]
+    fn a_project_without_an_override_follows_its_root() {
+        let got = effective_root(&cfg(), Some("~/code"), "/x/api").unwrap();
+        assert_eq!(got.tracker.as_deref(), Some("github"));
+        assert_eq!(got.agent.as_deref(), Some("claude"));
+    }
+
+    #[test]
+    fn an_override_replaces_only_what_it_sets() {
+        let mut cfg = cfg();
+        cfg.projects.insert(
+            "/x/api".into(),
+            ProjectOverride {
+                tracker: Some("linear".into()),
+                ..ProjectOverride::default()
+            },
+        );
+        let got = effective_root(&cfg, Some("~/code"), "/x/api").unwrap();
+        assert_eq!(got.tracker.as_deref(), Some("linear"));
+        assert_eq!(got.agent.as_deref(), Some("claude"));
+        assert_eq!(got.team.as_deref(), Some("NER"));
+        assert_eq!(got.args.as_deref(), Some("--model opus"));
+    }
+
+    #[test]
+    fn the_override_covers_the_project_directory_and_not_its_neighbours() {
+        let mut cfg = cfg();
+        cfg.projects.insert(
+            "/x/api".into(),
+            ProjectOverride {
+                agent: Some("vibe".into()),
+                ..ProjectOverride::default()
+            },
+        );
+        let inside = effective_root(&cfg, Some("~/code"), "/x/api/src").unwrap();
+        let sibling = effective_root(&cfg, Some("~/code"), "/x/api-docs").unwrap();
+        assert_eq!(inside.agent.as_deref(), Some("vibe"));
+        assert_eq!(sibling.agent.as_deref(), Some("claude"));
+    }
+
+    #[test]
+    fn an_override_works_for_a_project_outside_every_root() {
+        let mut cfg = cfg();
+        cfg.projects.insert(
+            "/elsewhere".into(),
+            ProjectOverride {
+                agent: Some("vibe".into()),
+                ..ProjectOverride::default()
+            },
+        );
+        let got = effective_root(&cfg, None, "/elsewhere").unwrap();
+        assert_eq!(got.agent.as_deref(), Some("vibe"));
+        assert!(effective_root(&cfg, None, "/nowhere").is_none());
+    }
+
+    #[test]
+    fn overrides_survive_a_round_trip_through_toml() {
+        let mut cfg = cfg();
+        cfg.projects.insert(
+            "/x/api".into(),
+            ProjectOverride {
+                tracker: Some("linear".into()),
+                agent: None,
+                args: Some("--fast".into()),
+            },
+        );
+        let text = toml::to_string(&cfg).unwrap();
+        let back: TerpConfig = toml::from_str(&text).unwrap();
+        assert_eq!(back.projects.get("/x/api"), cfg.projects.get("/x/api"));
     }
 }

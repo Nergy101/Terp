@@ -194,6 +194,7 @@ pub fn run() {
             commands::settings::save_config_text,
             commands::settings::get_config,
             commands::settings::set_root,
+            commands::settings::set_project_override,
             commands::settings::remove_root,
             commands::paths::complete_path,
             commands::boards::list_boards,

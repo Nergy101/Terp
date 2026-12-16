@@ -514,8 +514,8 @@ fn load_policy(db: &Db) -> AlertPolicy {
 /// The agent that writes summaries: the one configured for the session's folder, else the session's own.
 fn summary_agent_for(session: &AgentSession) -> String {
     let configured = crate::config::load_config().ok().and_then(|cfg| {
-        root_key_for(&session.cwd)
-            .and_then(|key| cfg.roots.get(&key).and_then(|root| root.agent.clone()))
+        crate::config::effective_root(&cfg, root_key_for(&session.cwd).as_deref(), &session.cwd)
+            .and_then(|root| root.agent)
     });
     configured.unwrap_or_else(|| {
         if is_agent_cli(&session.cli) {

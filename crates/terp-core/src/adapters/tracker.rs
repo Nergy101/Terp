@@ -55,11 +55,15 @@ pub trait Tracker: Send + Sync {
     async fn my_issues(&self) -> Result<Vec<Issue>>;
 }
 
-/// Resolve the tracker kind for a given workspace root from config.
-pub fn tracker_for_root(cfg: &crate::config::TerpConfig, root_key: &str) -> Option<TrackerKind> {
-    cfg.roots
-        .get(root_key)
-        .and_then(|r| r.tracker.as_deref())
+/// Resolve the tracker kind for a project from config: its own override, else its workspace root's.
+pub fn tracker_for_root(
+    cfg: &crate::config::TerpConfig,
+    root_key: &str,
+    project_path: &str,
+) -> Option<TrackerKind> {
+    crate::config::effective_root(cfg, Some(root_key), project_path)?
+        .tracker
+        .as_deref()
         .and_then(|t| t.parse().ok())
 }
 

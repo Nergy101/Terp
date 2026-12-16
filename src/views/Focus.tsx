@@ -5,6 +5,7 @@ import { ResizeHandle } from "@/shell/ResizeHandle";
 import { Tabs } from "@/shell/Tabs";
 import { ContextPanel } from "@/shell/ContextPanel";
 import { Plan } from "@/views/Plan";
+import { ProjectSettings } from "@/views/ProjectSettings";
 import { Sessions } from "@/views/Sessions";
 import { Diff } from "@/views/Diff";
 import { Board } from "@/views/Board";
@@ -16,7 +17,11 @@ function CenterPane() {
   return (
     <div className="h-full flex flex-col bg-bg min-w-0">
       <Tabs />
-      {focusTab === "sessions" ? (
+      {focusTab === "settings" ? (
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 text-[14px]">
+          <ProjectSettings />
+        </div>
+      ) : focusTab === "sessions" ? (
         <div className="flex-1 min-h-0 overflow-hidden">
           <Sessions />
         </div>

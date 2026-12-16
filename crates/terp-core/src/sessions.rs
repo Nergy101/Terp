@@ -43,9 +43,9 @@ pub fn agent_task(
     let root_key = root_key
         .filter(|k| cfg.roots.contains_key(k))
         .or_else(|| root_key_for(&cwd));
-    let agent = root_key
+    let root = config::effective_root(&cfg, root_key.as_deref(), &cwd);
+    let agent = root
         .as_ref()
-        .and_then(|k| cfg.roots.get(k))
         .and_then(|r| r.agent.clone())
         .unwrap_or_else(|| "claude".to_string());
 
@@ -143,9 +143,8 @@ pub fn agent_task(
         }
     }
 
-    let extra: Vec<String> = root_key
+    let extra: Vec<String> = root
         .as_ref()
-        .and_then(|k| cfg.roots.get(k))
         .and_then(|r| r.args.clone())
         .map(|a| a.split_whitespace().map(|s| s.to_string()).collect())
         .unwrap_or_default();
@@ -199,7 +198,7 @@ pub fn run_agent_prompt(
         return Err("the prompt is empty".to_string());
     }
     let cfg = config::load_config().map_err(|e| e.to_string())?;
-    let root = root_key_for(&cwd).and_then(|k| cfg.roots.get(&k).cloned());
+    let root = config::effective_root(&cfg, root_key_for(&cwd).as_deref(), &cwd);
     let folder_agent = root.as_ref().and_then(|r| r.agent.clone());
     let agent = agent
         .filter(|a| !a.trim().is_empty())
@@ -257,18 +256,17 @@ pub fn plan_work(
     let root_key = root_key
         .filter(|k| cfg.roots.contains_key(k))
         .or_else(|| root_key_for(&repo_path));
-    let agent = root_key
+    let root = config::effective_root(&cfg, root_key.as_deref(), &repo_path);
+    let agent = root
         .as_ref()
-        .and_then(|k| cfg.roots.get(k))
         .and_then(|r| r.agent.clone())
         .unwrap_or_else(|| "claude".to_string());
 
     let full_prompt = planning_prompt(&repo_path, &prompt, ticket.as_deref());
     // Interactive agent CLIs take the initial prompt as a positional arg.
     // Per-folder extra CLI args (e.g. `--model opus`) go before the prompt.
-    let extra: Vec<String> = root_key
+    let extra: Vec<String> = root
         .as_ref()
-        .and_then(|k| cfg.roots.get(k))
         .and_then(|r| r.args.clone())
         .map(|a| a.split_whitespace().map(|s| s.to_string()).collect())
         .unwrap_or_default();
