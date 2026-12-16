@@ -4,6 +4,8 @@
 .lead { margin: 0; max-width: 680px; font-size: 19px; line-height: 1.55; color: #a1b4c4; }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
 .primary { background: #f97316; color: #0b1f2a; font-weight: 700; padding: 13px 22px; border-radius: 10px; text-decoration: none; font-size: 16px; }
+.primary { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
+.primaryMeta { font-size: 12px; font-weight: 500; opacity: 0.75; }
 .primary:hover { color: #0b1f2a; text-decoration: none; background: #fb8a3c; }
 .secondary { border: 1px solid #3a5568; color: #f7f5ef; font-weight: 500; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-size: 16px; }
 .secondary:hover { color: #f7f5ef; text-decoration: none; border-color: #f97316; }

@@ -1,9 +1,12 @@
 import React from 'react';
 import Link from '@docusaurus/Link';
+import {ARCH_LABEL, OS_LABEL, megabytes, useDownload} from '../Download/useDownload';
 import {heroSceneSvg} from './scene';
 import styles from './styles.module.css';
 
 export default function Hero(): React.JSX.Element {
+  const {os, arch, version, files} = useDownload();
+  const {kind, asset} = files[0];
   return (
     <div className={styles.root}>
       <header className={styles.header}>
@@ -13,7 +16,15 @@ export default function Hero(): React.JSX.Element {
           one calm place, and it tells you when an agent needs you.
         </p>
         <div className={styles.cta}>
-          <Link className={styles.primary} to="/docs/install">Download Terp</Link>
+          {asset ? (
+            <a className={styles.primary} href={asset.browser_download_url}>
+              Download for {OS_LABEL[os]} · {ARCH_LABEL[os][arch]}
+              <small className={styles.primaryMeta}>{version} · {kind.label} · {megabytes(asset.size)}</small>
+            </a>
+          ) : (
+            <Link className={styles.primary} to="/docs/install">Download Terp</Link>
+          )}
+          <Link className={styles.secondary} to="/docs/install">Other platforms</Link>
           <Link className={styles.secondary} href="https://github.com/Nergy101/Terp">View on GitHub</Link>
         </div>
         <span className={styles.note}>macOS, Windows and Linux · free and open source</span>
