@@ -1,11 +1,11 @@
-//! A project as a small card: agent button, name, bookmark, sync state and git-host logo on top;
-//! the stack logos and branch below.
+//! A project as a small card: the agent as a big tile on the left, then name, bookmark, sync state and
+//! git-host logo on top; the stack logos and branch below.
 import { Bookmark, GitBranch, Split } from "@/shell/icons";
 import type { ProjectInfo } from "@/lib/tauri";
 import { hostPageUrl, parseGitRemote } from "@/lib/gitHost";
 import { open } from "@tauri-apps/plugin-shell";
 import { projectHint } from "@/lib/projectHint";
-import { AgentLogo } from "@/shell/AgentLogo";
+import { AgentTile } from "@/shell/AgentTile";
 import { GitHostLogo } from "@/shell/GitHostLogo";
 import { projectStacks } from "@/lib/stackIcons";
 import { StackLogos } from "@/shell/StackLogo";
@@ -107,57 +107,47 @@ export function ProjectRow({
   return (
     <div className="flex items-stretch group min-w-0">
       <button
-        className="group/name flex flex-col justify-center gap-1.5 flex-1 min-w-0 min-h-[64px] text-left px-3 py-2 rounded-md bg-panel2/30 border border-border/70 hover:bg-panel2 hover:border-border-strong hover:shadow-sm transition-colors"
+        className="group/name flex items-stretch flex-1 min-w-0 min-h-[64px] text-left overflow-hidden rounded-md bg-panel2/30 border border-border/70 hover:bg-panel2 hover:border-border-strong hover:shadow-sm transition-colors"
         title={projectHint(p, agent, Boolean(onStartAgent))}
         onClick={onOpen}
       >
-        <span className="flex items-center gap-2.5 min-w-0">
-          {onStartAgent ? (
+        <AgentTile
+          agent={agent}
+          title={`New ${agent ?? "agent"} session in ${p.name} — click to start it now`}
+          onStart={onStartAgent}
+        />
+        <span className="flex flex-col justify-center gap-1.5 flex-1 min-w-0 px-3 py-2">
+          <span className="flex items-center gap-2.5 min-w-0">
+            {/* The name opens the project's sessions — underline it on hover so it's clear the name and the agent tile are separate. */}
             <span
               role="button"
               tabIndex={-1}
-              className="shrink-0 inline-flex items-center justify-center p-1 rounded-md bg-accent-soft border border-accent/40 text-accent hover:bg-accent hover:text-bg hover:border-accent active:translate-y-px transition-colors cursor-pointer"
-              title={`New ${agent ?? "agent"} session in ${p.name} — click to start it now`}
+              className="text-[14.5px] text-text2 truncate group-hover/name:underline underline-offset-2 decoration-accent/70 cursor-pointer"
+              title={`Open ${p.name}'s sessions`}
               onClick={(e) => {
                 e.stopPropagation();
-                onStartAgent();
+                onOpenSessions();
               }}
             >
-              <AgentLogo agent={agent} size={14} className="shrink-0" />
+              {p.name}
             </span>
-          ) : (
-            <AgentLogo agent={agent} size={16} className="shrink-0" />
-          )}
-          {/* The name is its own click target (opens the project) — underline it on hover so it's
-              clear the name and the agent button are separate. */}
-          <span
-            role="button"
-            tabIndex={-1}
-            className="text-[14.5px] text-text2 truncate group-hover/name:underline underline-offset-2 decoration-accent/70 cursor-pointer"
-            title={`Open ${p.name}'s sessions`}
-            onClick={(e) => {
-              e.stopPropagation();
-              onOpenSessions();
-            }}
-          >
-            {p.name}
-          </span>
-          {p.is_worktree && (
-            <span title="Git worktree — a linked checkout of another repository" className="shrink-0 inline-flex text-accent">
-              <Split size={13} />
+            <BookmarkToggle bookmarked={bookmarked} onToggle={onToggleBookmark} />
+            {p.is_worktree && (
+              <span title="Git worktree — a linked checkout of another repository" className="shrink-0 inline-flex text-accent">
+                <Split size={13} />
+              </span>
+            )}
+            <span className="ml-auto flex items-center gap-2 shrink-0">
+              <SyncBadges p={p} />
+              <HostLogo remoteUrl={p.remote} branch={p.branch} />
             </span>
-          )}
-          <BookmarkToggle bookmarked={bookmarked} onToggle={onToggleBookmark} />
-          <span className="ml-auto flex items-center gap-2 shrink-0">
-            <SyncBadges p={p} />
-            <HostLogo remoteUrl={p.remote} branch={p.branch} />
           </span>
-        </span>
-        <span className="flex items-center gap-2 min-w-0">
-          <StackLogos stacks={projectStacks(p)} size={16} />
-          <span className="mono text-[12px] text-faint truncate flex items-center gap-1 ml-auto shrink-0 max-w-[45%]">
-            <GitBranch size={12} className="shrink-0" />
-            <span className="truncate">{p.branch ?? "—"}</span>
+          <span className="flex items-center gap-2 min-w-0">
+            <StackLogos stacks={projectStacks(p)} size={16} />
+            <span className="mono text-[12px] text-faint truncate flex items-center gap-1 ml-auto shrink-0 max-w-[45%]">
+              <GitBranch size={12} className="shrink-0" />
+              <span className="truncate">{p.branch ?? "—"}</span>
+            </span>
           </span>
         </span>
       </button>

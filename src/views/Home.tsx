@@ -14,6 +14,7 @@ import { HomeOverview } from "@/views/HomeOverview";
 import { HomeQuickActions } from "@/views/HomeQuickActions";
 import { HomeLoading } from "@/views/HomeLoading";
 import { openProject } from "@/lib/openProject";
+import { AgentTile } from "@/shell/AgentTile";
 import { HomeWorktrees } from "@/views/HomeWorktrees";
 import { HomePrs } from "@/views/HomePrs";
 import { AgentLogo } from "@/shell/AgentLogo";
@@ -408,31 +409,23 @@ export function Home() {
                       return (
                         <button
                           key={abs}
-                          className="group/name flex flex-col justify-center gap-1.5 min-w-0 min-h-[64px] text-left px-3 py-2 rounded-md bg-panel2/30 border border-border/70 hover:bg-panel2 hover:border-border-strong hover:shadow-sm transition-colors"
+                          className="group/name flex items-stretch min-w-0 min-h-[64px] text-left overflow-hidden rounded-md bg-panel2/30 border border-border/70 hover:bg-panel2 hover:border-border-strong hover:shadow-sm transition-colors"
                           title={`Open a shell session in ${abs}`}
                           onClick={() => openRootSession(abs)}
                         >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            {/* Agent chip: starts a new agent session in the folder root */}
-                            <span
-                              role="button"
-                              tabIndex={-1}
-                              className="shrink-0 inline-flex items-center justify-center p-1 rounded-md bg-accent-soft border border-accent/40 text-accent hover:bg-accent hover:text-bg hover:border-accent active:translate-y-px transition-colors cursor-pointer"
-                              title={`New ${agentForRoot(cfg, abs)} session in ${label} — click to start it now`}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                startAgentSession(abs, agentForRoot(cfg, abs));
-                              }}
-                            >
-                              <AgentLogo agent={cfg ? agentForRoot(cfg, abs) : null} size={14} className="shrink-0" />
+                          <AgentTile
+                            agent={cfg ? agentForRoot(cfg, abs) : null}
+                            title={`New ${agentForRoot(cfg, abs)} session in ${label} — click to start it now`}
+                            onStart={() => startAgentSession(abs, agentForRoot(cfg, abs))}
+                          />
+                          <span className="flex flex-col justify-center gap-1.5 flex-1 min-w-0 px-3 py-2">
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <span className="mono text-[14.5px] text-text2 truncate group-hover/name:underline underline-offset-2 decoration-accent/70">
+                                {label}
+                              </span>
+                              <BookmarkToggle what="folder" bookmarked onToggle={() => onToggleBookmark(abs)} />
                             </span>
-                            <span className="mono text-[14.5px] text-text2 truncate group-hover/name:underline underline-offset-2 decoration-accent/70">
-                              {label}
-                            </span>
-                            <BookmarkToggle what="folder" bookmarked onToggle={() => onToggleBookmark(abs)} />
-                          </span>
-                          <span className="text-[12px] text-faint">
-                            Folder · {countsLabel}
+                            <span className="text-[12px] text-faint">Folder · {countsLabel}</span>
                           </span>
                         </button>
                       );
