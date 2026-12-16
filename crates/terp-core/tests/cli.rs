@@ -122,6 +122,19 @@ fn ls_all_reads_the_session_history_read_only() {
 }
 
 #[test]
+fn list_is_an_alias_for_ls() {
+    let home = tempfile::tempdir().unwrap();
+    let db = Db::open_at(&terp_dir(&home).join("terp.db")).unwrap();
+    db.set_kv("session_history", "[]").unwrap();
+    drop(db);
+
+    let out = terp(&home).args(["list", "--json"]).output().unwrap();
+    assert!(out.status.success());
+    let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert!(json["sessions"].as_array().unwrap().is_empty());
+}
+
+#[test]
 fn completions_cover_the_shells() {
     let home = tempfile::tempdir().unwrap();
     for shell in ["zsh", "bash", "fish", "powershell"] {

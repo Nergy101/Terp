@@ -52,6 +52,7 @@ enum Command {
         watch: bool,
     },
     /// List sessions
+    #[command(visible_alias = "list")]
     Ls {
         /// Include past sessions
         #[arg(long)]
