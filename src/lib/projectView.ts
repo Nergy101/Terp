@@ -1,6 +1,7 @@
 //! Filtering and ordering of project lists (the filter box in Folders and Bookmarked).
 import { sortByLastChange } from "@/lib/projectSort";
-import type { ProjectInfo } from "@/lib/tauri";
+import { agentForProject, rootIndexForRoot } from "@/lib/agents";
+import type { ProjectInfo, TerpConfig } from "@/lib/tauri";
 
 export type ProjectSortMode = "recent" | "name";
 
@@ -39,4 +40,17 @@ export function matchesView(p: Viewable, view: ProjectView): boolean {
 export function arrangeProjects<T extends Viewable>(list: T[], view: ProjectView): T[] {
   const kept = list.filter((p) => matchesView(p, view));
   return view.sort === "name" ? [...kept].sort((a, b) => a.name.localeCompare(b.name)) : sortByLastChange(kept);
+}
+
+/** Bookmarks in a stable order: folder (as listed in Settings), then agent name, then project name. */
+export function sortBookmarked<T extends { name: string; path: string; root: string }>(
+  list: T[],
+  cfg: TerpConfig | undefined,
+): T[] {
+  return [...list].sort(
+    (a, b) =>
+      rootIndexForRoot(cfg, a.root) - rootIndexForRoot(cfg, b.root) ||
+      agentForProject(cfg, a).localeCompare(agentForProject(cfg, b)) ||
+      a.name.localeCompare(b.name),
+  );
 }

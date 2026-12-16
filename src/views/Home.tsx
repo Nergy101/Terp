@@ -17,7 +17,7 @@ import { HomeWorktrees } from "@/views/HomeWorktrees";
 import { HomePrs } from "@/views/HomePrs";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { describeCounts } from "@/lib/projectCounts";
-import { arrangeProjects, DEFAULT_PROJECT_VIEW, isFiltering, matchesView, type ProjectView } from "@/lib/projectView";
+import { arrangeProjects, DEFAULT_PROJECT_VIEW, isFiltering, matchesView, type ProjectView, sortBookmarked } from "@/lib/projectView";
 import { ProjectFilterBar } from "@/views/HomeProjectFilter";
 import { BookmarkToggle, ProjectRow } from "@/views/HomeProjectRow";
 import { HomeSessionRow, SessionCounts } from "@/views/HomeSessionRow";
@@ -163,10 +163,13 @@ export function Home() {
     persistBookmarks(next);
   };
 
-  const bookmarked = bookmarks
-    .map((path) => projects.find((p) => p.path === path))
-    // A pinned worktree stays visible: pinning it was an explicit choice.
-    .filter((p): p is ProjectInfo => !!p && matchesView(p, { ...projectView, showWorktrees: true }));
+  const bookmarked = sortBookmarked(
+    bookmarks
+      .map((path) => projects.find((p) => p.path === path))
+      // A pinned worktree stays visible: pinning it was an explicit choice.
+      .filter((p): p is ProjectInfo => !!p && matchesView(p, { ...projectView, showWorktrees: true })),
+    cfg,
+  );
   // Bookmarked folder roots.
   const bookmarkedRoots = bookmarks.filter(
     (path) => projects.some((p) => p.root === path) && !projects.some((p) => p.path === path),

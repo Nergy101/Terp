@@ -86,12 +86,20 @@ export function agentForRoot(cfg: TerpConfig | undefined, rootAbs: string): stri
   return rootEntryForRoot(cfg, rootAbs)?.[1].agent ?? "claude";
 }
 
-/** Configured agent CLI for a project (via its `root` field). */
+/** Configured agent CLI for a project: its own override, else its root's (defaults to `claude`). */
 export function agentForProject(
   cfg: TerpConfig | undefined,
-  project: { root: string },
+  project: { root: string; path?: string },
 ): string {
-  return agentForRoot(cfg, project.root);
+  const own = project.path ? cfg?.projects?.[project.path]?.agent : null;
+  return own ?? agentForRoot(cfg, project.root);
+}
+
+/** Position of an absolute root dir in the Settings list of folders (unknown roots sort last). */
+export function rootIndexForRoot(cfg: TerpConfig | undefined, rootAbs: string): number {
+  const entry = rootEntryForRoot(cfg, rootAbs);
+  const index = entry ? Object.keys(cfg!.roots).indexOf(entry[0]) : -1;
+  return index === -1 ? Number.MAX_SAFE_INTEGER : index;
 }
 
 /**

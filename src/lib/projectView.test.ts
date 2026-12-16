@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangeProjects, DEFAULT_PROJECT_VIEW, isFiltering, matchesView } from "@/lib/projectView";
+import { sortBookmarked, arrangeProjects, DEFAULT_PROJECT_VIEW, isFiltering, matchesView } from "@/lib/projectView";
 
 const p = (name: string, extra: Partial<Parameters<typeof matchesView>[0]> = {}) => ({
   name,
@@ -50,5 +50,21 @@ describe("project view", () => {
 
   it("does not count the worktree checkbox as an active filter", () => {
     expect(isFiltering({ ...DEFAULT_PROJECT_VIEW, showWorktrees: true })).toBe(false);
+  });
+});
+
+describe("sortBookmarked", () => {
+  const cfg = {
+    roots: {
+      "~/repos": { tracker: null, agent: "vibe", team: null, args: null },
+      "~/code": { tracker: null, agent: "claude", team: null, args: null },
+    },
+    projects: { "/h/code/zed": { tracker: null, agent: "aider", args: null } },
+  } as unknown as Parameters<typeof sortBookmarked>[1];
+  const b = (name: string, root: string) => ({ name, path: `${root}/${name}`, root });
+
+  it("orders by folder as listed in Settings, then agent, then project name", () => {
+    const list = [b("beta", "/h/code"), b("zed", "/h/code"), b("alpha", "/h/code"), b("omega", "/h/repos")];
+    expect(sortBookmarked(list, cfg).map((x) => x.name)).toEqual(["omega", "zed", "alpha", "beta"]);
   });
 });
