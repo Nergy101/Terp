@@ -4,7 +4,26 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-16
+
+### Added
+
+- Each project has a **Settings** tab (the first tab) to use its own ticket tracker, coding agent and extra CLI args instead of its folder's.
+- Project and folder cards have a tall agent tile on the left; clicking a card opens its Settings tab, clicking the project name opens its Sessions.
+- Bookmarks are sorted by folder (as listed in Settings), then agent, then project name.
+- Folders hide git worktrees unless the **Worktrees** checkbox is on.
+- Settings has its own **CLI** section under Updates, always visible; the Settings dialog is wider with the config.toml preview on the right.
+- The website's hero is animated again, its screenshots follow the light/dark mode, and they zoom on click.
+
+### Changed
+
+- Recent activity shows 4 rows per page.
+
+### Fixed
+
+- Agent icons no longer turn white in light themes or after opening the agent picker.
+- Adding, editing or removing a workspace root now updates the app at once.
+- Windows builds compile again (the foreground-process probe is Unix-only).
 
 ## [0.1.0] - 2026-12-16
 
