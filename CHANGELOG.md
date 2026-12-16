@@ -4,6 +4,12 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Release downloads are named OS first (`terp-<version>-macos-aarch64.dmg`, `terp-<version>-macos-aarch64-cli.tar.gz`), so each OS's files sit together on the releases page.
+
 ## [0.1.2] - 2026-12-16
 
 ### Changed

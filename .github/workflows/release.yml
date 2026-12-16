@@ -269,16 +269,16 @@ jobs:
           find artifacts/terp-*-aarch64-linux -name '*.deb' \
             -exec cp {} "dist/terp-${VERSION}-linux-aarch64.deb" \; 2>/dev/null || true
 
-          # The standalone command-line tool: terp-<version>-cli-<os>-<arch>.tar.gz (.zip on Windows)
+          # The standalone command-line tool: terp-<version>-<os>-<arch>-cli.tar.gz (.zip on Windows)
           for pair in \
             "aarch64-apple-darwin:macos-aarch64:tar.gz" "x86_64-apple-darwin:macos-x86_64:tar.gz" \
             "x86_64-unknown-linux-gnu:linux-x86_64:tar.gz" "aarch64-unknown-linux-gnu:linux-aarch64:tar.gz" \
             "x86_64-pc-windows-msvc:windows-x86_64:zip" "aarch64-pc-windows-msvc:windows-aarch64:zip"; do
             IFS=: read -r triple name ext <<< "$pair"
             find artifacts -name "terp-cli-${triple}.${ext}" \
-              -exec cp {} "dist/terp-${VERSION}-cli-${name}.${ext}" \; 2>/dev/null || true
-            if [ ! -f "dist/terp-${VERSION}-cli-${name}.${ext}" ]; then
-              echo "::error::missing CLI: terp-${VERSION}-cli-${name}.${ext}"
+              -exec cp {} "dist/terp-${VERSION}-${name}-cli.${ext}" \; 2>/dev/null || true
+            if [ ! -f "dist/terp-${VERSION}-${name}-cli.${ext}" ]; then
+              echo "::error::missing CLI: terp-${VERSION}-${name}-cli.${ext}"
               ls -la dist
               exit 1
             fi
