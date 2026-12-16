@@ -105,7 +105,7 @@ export function HomeOverview({
     } = useTerp();
   const qc = useQueryClient();
   const [agentBusy, setAgentBusy] = useState<string | null>(null);
-  // Recent activity pagination: 10 per page.
+  // Recent activity pagination: 4 per page, so the card matches the Stacks card beside it.
   const [histPage, setHistPage] = useState(1);
 
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
@@ -549,7 +549,7 @@ export function HomeOverview({
           </p>
         ) : (
           (() => {
-            const PER_PAGE = 10;
+            const PER_PAGE = 4;
             const pageCount = Math.max(1, Math.ceil(history.length / PER_PAGE));
             const page = Math.min(Math.max(1, histPage), pageCount);
             const pageItems = history.slice((page - 1) * PER_PAGE, page * PER_PAGE);
