@@ -35,7 +35,34 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "createUpdaterArtifacts": true
+    "createUpdaterArtifacts": true,
+    "macOS": {
+      "dmg": {
+        "background": "installer/macos/dmg-background.png",
+        "windowSize": {
+          "width": 660,
+          "height": 400
+        },
+        "appPosition": {
+          "x": 180,
+          "y": 170
+        },
+        "applicationFolderPosition": {
+          "x": 480,
+          "y": 170
+        }
+      }
+    },
+    "windows": {
+      "nsis": {
+        "headerImage": "installer/windows/nsis-header.bmp",
+        "sidebarImage": "installer/windows/nsis-sidebar.bmp"
+      },
+      "wix": {
+        "bannerPath": "installer/windows/wix-banner.bmp",
+        "dialogImagePath": "installer/windows/wix-dialog.bmp"
+      }
+    }
   },
   "plugins": {
     "updater": {
