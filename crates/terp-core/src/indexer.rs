@@ -30,7 +30,10 @@ pub fn scan_roots() -> Result<ScanResult> {
         .filter_map(|key| expand_root(key).map(|path| (key, path)))
         .collect();
     roots.sort_by(|(ka, a), (kb, b)| {
-        b.components().count().cmp(&a.components().count()).then_with(|| ka.cmp(kb))
+        b.components()
+            .count()
+            .cmp(&a.components().count())
+            .then_with(|| ka.cmp(kb))
     });
     let mut claimed: HashSet<PathBuf> = HashSet::new();
     for (key, root_path) in roots {

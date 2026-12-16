@@ -47,7 +47,7 @@ export function AnimatedMark({ grid, palette = "default", bg, size = 32, animate
   const R = (x: number, y: number, c: string, key: string, cls?: string, style?: CSSProperties) => (
     <rect key={key} className={cls} style={style} x={x * cs} y={y * cs} width={cs + 0.04} height={cs + 0.04} fill={c} />
   );
-  const stat: ReactElement[] = [], water: ReactElement[] = [], top: ReactElement[] = [];
+  const stat: ReactElement[] = [], water: ReactElement[] = [], seabed: ReactElement[] = [], top: ReactElement[] = [];
   const rain: ReactElement[] = [], bolt: ReactElement[] = [], sailA: ReactElement[] = [], flag: ReactElement[] = [];
   const isWater = (row: string) => row.length > 0 && [...row].every((c) => c === "b" || c === "B");
   let star = 0;
@@ -56,6 +56,14 @@ export function AnimatedMark({ grid, palette = "default", bg, size = 32, animate
       for (let x = 0; x < n + 4; x++) {
         const c = colorFor(pal, row[x % n], x, y);
         if (c) water.push(R(x, y, c, `w${x}-${y}`));
+      }
+      // The lowest water row stays blue while the tide lifts the surface: a fixed copy of it sits underneath,
+      // so the water rises by a row instead of the whole body sliding up and leaving a gap below.
+      if (!isWater(grid[y + 1] ?? "")) {
+        for (let x = 0; x < n; x++) {
+          const c = colorFor(pal, row[x], x, y);
+          if (c) seabed.push(R(x, y, c, `sb-${x}`));
+        }
       }
       return;
     }
@@ -111,6 +119,7 @@ export function AnimatedMark({ grid, palette = "default", bg, size = 32, animate
           </>
         )}
         {top}
+        {animate && seabed}
         <g className={animate ? "tk-tide" : undefined} style={cvar}>
           <g className={animate ? "tk-wave" : undefined} style={{ ["--p" as string]: `${4 * cs}px` } as CSSProperties}>{water}</g>
         </g>

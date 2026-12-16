@@ -39,7 +39,7 @@
     "createUpdaterArtifacts": true,
     "macOS": {
       "dmg": {
-        "background": "installer/macos/dmg-background.png",
+        "background": "installer/macos/dmg-background.tiff",
         "windowSize": {
           "width": 660,
           "height": 400

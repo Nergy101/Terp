@@ -18,7 +18,6 @@ import { AgentTile } from "@/shell/AgentTile";
 import { HomeWorktrees } from "@/views/HomeWorktrees";
 import { HomePrs } from "@/views/HomePrs";
 import { AgentLogo } from "@/shell/AgentLogo";
-import { AgentTile } from "@/shell/AgentTile";
 import { describeCounts } from "@/lib/projectCounts";
 import { arrangeProjects, DEFAULT_PROJECT_VIEW, isFiltering, matchesView, type ProjectView, sortBookmarked } from "@/lib/projectView";
 import { ProjectFilterBar } from "@/views/HomeProjectFilter";
