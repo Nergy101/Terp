@@ -13,5 +13,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     include: ["src/**/*.test.{ts,tsx}"],
+    // themes.css is read as text by swatches.test.ts; vitest would otherwise blank it out.
+    css: { include: [/themes\.css/] },
   },
 });
