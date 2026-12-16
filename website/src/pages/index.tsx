@@ -25,7 +25,7 @@ export default function Home(): React.JSX.Element {
             width={640}
             sources={{light: useBaseUrl('/img/readme/banner-light.png'), dark: useBaseUrl('/img/readme/banner-dark.png')}}
             className="pixel"
-            style={{maxWidth: '100%', height: 'auto'}}
+            style={{maxWidth: '100%', height: 'auto', borderRadius: 16}}
           />
         </div>
         <div className="row">
