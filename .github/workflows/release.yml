@@ -174,7 +174,11 @@ jobs:
 
       - name: Build Tauri app
         shell: bash
-        run: npm run tauri build -- --target ${{ matrix.target }} --config src-tauri/tauri.bundle.conf.json
+        # On macOS the CI variable must be unset: with it set, Tauri skips the
+        # Finder step that applies the DMG's background art and icon layout.
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then unset CI; fi
+          npm run tauri build -- --target ${{ matrix.target }} --config src-tauri/tauri.bundle.conf.json
         env:
           CI: true
           # No Apple Developer certificate: ad-hoc sign so macOS runs the bundle

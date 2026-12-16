@@ -1,0 +1,83 @@
+.card {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 34rem;
+  margin: 1.5rem 0 2rem;
+  padding: 1.25rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 14px;
+  background: var(--ifm-background-surface-color);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.chip:hover {
+  border-color: var(--ifm-color-primary);
+}
+.chip[aria-pressed='true'] {
+  border-color: var(--ifm-color-primary);
+  background: var(--ifm-color-primary-contrast-background);
+  color: var(--ifm-color-primary-darkest);
+}
+[data-theme='dark'] .chip[aria-pressed='true'] {
+  color: var(--ifm-color-primary-lightest);
+}
+.sub {
+  font-size: 0.7rem;
+  font-weight: 400;
+  opacity: 0.7;
+}
+.cta {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.9rem 1.2rem;
+  border-radius: 12px;
+  background: var(--ifm-color-primary);
+  color: #fff;
+  text-decoration: none;
+  transition: transform 0.15s, filter 0.15s;
+}
+.cta:hover {
+  color: #fff;
+  text-decoration: none;
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.ctaTitle {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.ctaTitle small {
+  margin: 0 0.15rem;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.ctaSub {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+.note,
+.more {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ifm-color-emphasis-700);
+}
+.more a + a::before {
+  content: ' · ';
+}

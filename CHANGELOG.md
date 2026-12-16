@@ -8,6 +8,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The website's Download page has an OS and architecture picker that detects your machine and links straight to the right installer.
 - Release downloads are named OS first (`terp-<version>-macos-aarch64.dmg`, `terp-<version>-macos-aarch64-cli.tar.gz`), so each OS's files sit together on the releases page.
 
 ## [0.1.2] - 2026-12-16
