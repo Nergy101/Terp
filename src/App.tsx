@@ -15,7 +15,6 @@ import { Particles } from "@/brand";
 import { NotificationPanel, NotificationPopups } from "@/shell/Notifications";
 import { useAutoTitles } from "@/shell/useAutoTitles";
 import { useAgentAttention } from "@/shell/useAgentAttention";
-import { useTrayStatus } from "@/shell/useTrayStatus";
 import { useSessionPersistence } from "@/shell/useSessionPersistence";
 import { useTerp } from "@/store";
 import { api, type ProjectInfo } from "@/lib/tauri";
@@ -24,7 +23,6 @@ export default function App() {
   const { mode, setMode, setProjects, theme, ambientMotion } = useTerp();
   const qc = useQueryClient();
   useAgentAttention();
-  useTrayStatus();
   useAutoTitles();
   useSessionPersistence();
 

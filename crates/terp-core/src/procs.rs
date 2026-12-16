@@ -179,6 +179,10 @@ pub fn resolve_command(cli: &str) -> String {
     }
 }
 
+/// Size every PTY (and its virtual screen) starts with, until the UI resizes it.
+const PTY_ROWS: u16 = 40;
+const PTY_COLS: u16 = 120;
+
 pub struct Procs {
     sessions: Mutex<HashMap<u64, SessionHandle>>,
 }
@@ -201,6 +205,9 @@ struct SessionHandle {
     /// Updated by the output reader thread on every chunk (unix ms).
     last_output_at: Arc<AtomicI64>,
     conversation_id: Option<String>,
+    /// What the terminal shows right now, kept by feeding every output chunk through a virtual terminal.
+    /// "Needs you" detection reads it instead of the UI's xterm.
+    screen: Arc<Mutex<vt100::Parser>>,
     /// Last look at what runs in the foreground of a shell session (see [`SessionHandle::running_agent`]).
     foreground_probe: Mutex<ForegroundProbe>,
 }
@@ -312,8 +319,8 @@ impl Procs {
 
         let pair = portable_pty::native_pty_system()
             .openpty(PtySize {
-                rows: 40,
-                cols: 120,
+                rows: PTY_ROWS,
+                cols: PTY_COLS,
                 pixel_width: 0,
                 pixel_height: 0,
             })
@@ -331,6 +338,7 @@ impl Procs {
         let status = Arc::new(Mutex::new(SessionStatus::Running));
         let out = Arc::new(Mutex::new(OutputBuffer::default()));
         let last_output_at = Arc::new(AtomicI64::new(chrono::Utc::now().timestamp_millis()));
+        let screen = Arc::new(Mutex::new(vt100::Parser::new(PTY_ROWS, PTY_COLS, 0)));
         {
             use base64::Engine as _;
             let mut reader = master.try_clone_reader().context("clone pty reader")?;
@@ -338,6 +346,7 @@ impl Procs {
             let status = status.clone();
             let out = out.clone();
             let last_output_at = last_output_at.clone();
+            let screen = screen.clone();
             std::thread::spawn(move || {
                 let mut visible_output = crate::activity::VisibleOutput::default();
                 let mut buf = [0u8; 8192];
@@ -353,6 +362,7 @@ impl Procs {
                                     Ordering::Relaxed,
                                 );
                             }
+                            screen.lock().unwrap().process(&bytes);
                             let seq = out.lock().unwrap().push(bytes.clone());
                             let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
                             // `{seq, b64}`: seq lets a re-attaching terminal skip
@@ -382,6 +392,7 @@ impl Procs {
             started_at,
             goal,
             last_output_at,
+            screen,
             conversation_id: None,
             foreground_probe: Mutex::new(ForegroundProbe::default()),
         };
@@ -407,6 +418,20 @@ impl Procs {
             last_seq: buf.last_seq,
             chunks,
         })
+    }
+
+    /// The text on a session's screen right now, one entry per row (trailing blanks trimmed); None when unknown.
+    pub fn screen_lines(&self, id: u64) -> Option<Vec<String>> {
+        let sessions = self.sessions.lock().unwrap();
+        let h = sessions.get(&id)?;
+        let parser = h.screen.lock().unwrap();
+        Some(
+            parser
+                .screen()
+                .rows(0, parser.screen().size().1)
+                .map(|row| row.trim_end().to_string())
+                .collect(),
+        )
     }
 
     /// Rename a session's goal (user-edited tab title).
@@ -443,6 +468,7 @@ impl Procs {
                 pixel_width: 0,
                 pixel_height: 0,
             })?;
+            h.screen.lock().unwrap().set_size(rows, cols);
         }
         Ok(())
     }

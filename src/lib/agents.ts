@@ -150,7 +150,7 @@ export type AgentState = "working" | "idle" | "needs-attention";
 
 /** Output within this window means the agent is busy. */
 export const WORKING_WINDOW_MS = 5_000;
-/** Silence this long after output means the agent stopped and waits for you. */
+/** Silence this long after output means the agent stopped and waits for you. Keep equal to `QUIET_BEFORE_ATTENTION_MS` in terp-core's attention.rs, which decides the actual "needs you". */
 export const QUIET_BEFORE_ATTENTION_MS = 12_000;
 
 /** Needs-attention is a flag the watcher raises (and clears once seen); the rest follows output recency. */

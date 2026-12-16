@@ -279,8 +279,15 @@ export const api = {
     trackBusy(invoke<string>("create_worktree", { path, branch })),
   removeWorktree: (path: string, branch: string) =>
     trackBusy(invoke<void>("remove_worktree", { path, branch })),
-  /** Tell the tray / Windows taskbar how many agents need the user. */
-  reportAttention: (count: number) => invoke<void>("report_attention", { count }),
+  /** Which terminal the user is looking at (null = none); the backend never raises for it. */
+  setWatchedSession: (id: number | null, windowFocused: boolean) => invoke<void>("set_watched_session", { id, windowFocused }),
+  /** Ids of the sessions that need the user right now (decided in the backend). */
+  listAttention: () => invoke<number[]>("list_attention"),
+  dismissAttention: (id: number) => invoke<void>("dismiss_attention", { id }),
+  /** Do-not-disturb and AI-summary settings live in the backend so they hold with the window hidden. */
+  setAlertPolicy: (doNotDisturb: boolean, aiSummaries: boolean) =>
+    invoke<void>("set_alert_policy", { doNotDisturb, aiSummaries }),
+  snoozeSession: (id: number, untilMs: number) => invoke<void>("snooze_session", { id, untilMs }),
   listSessions: () => invoke<AgentSession[]>("list_sessions"),
   spawnAgent: (cli: string, cwd: string, args: string[], goal?: string) =>
     invoke<number>("spawn_agent", { cli, cwd, args, goal: goal ?? null }),

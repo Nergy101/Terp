@@ -270,6 +270,8 @@ interface TerpState {
   /** Sessions (running agent CLIs) that went quiet while you weren't looking. */
   attentionSessionIds: Record<number, true>;
   setSessionAttention: (id: number, on: boolean) => void;
+  /** Replace the whole set (the backend decides who needs you). */
+  setAttentionIds: (ids: readonly number[]) => void;
 }
 
 const persistedUi = loadPersistedUi();
@@ -435,6 +437,7 @@ export const useTerp = create<TerpState>((set, get) => ({
       else delete next[id];
       return { attentionSessionIds: next };
     }),
+  setAttentionIds: (ids) => set({ attentionSessionIds: Object.fromEntries(ids.map((id) => [id, true as const])) }),
 }));
 
 // Persist selected UI state (mode, focus tab, nav, bookmarks) across restarts.

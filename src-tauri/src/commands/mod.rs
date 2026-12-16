@@ -6,15 +6,15 @@
 //! - [`settings`] — config, roots, bookmarks, agent modes, presets, external apps
 //! - [`boards`] — swrm boards, worktree overview, PRs, tickets, begin-work
 //! - [`paths`] — path completion for text inputs
-//! - [`common`] — helpers shared across command modules
+//! - [`attention`] — "needs you": watched session, alert policy, snooze
 
 pub mod agents;
+pub mod attention;
 pub mod boards;
 pub mod paths;
 pub mod projects;
 pub mod sessions;
 pub mod settings;
-pub mod tray;
 
 /// Managed Tauri state shared by all command handlers: the same core the CLI uses.
 pub type AppState = terp_core::Core;

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 pub mod activity;
 pub mod adapters;
+pub mod attention;
 pub mod begin_work;
 pub mod common;
 pub mod config;
@@ -29,6 +30,8 @@ pub struct Core {
     pub db: Arc<db::Db>,
     pub procs: procs::SharedProcs,
     pub sink: Arc<dyn EventSink>,
+    /// Decides which agent sessions need the user; shared so every frontend sees the same answer.
+    pub attention: Arc<attention::Attention>,
 }
 
 /// Debug helper for `examples/scan.rs`.

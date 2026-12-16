@@ -188,3 +188,31 @@ async fn shell_running_an_agent_becomes_that_agent() {
     procs.kill(id).ok();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[tokio::test]
+async fn virtual_screen_tracks_output() {
+    let procs = Arc::new(Procs::new());
+    let cwd = std::env::temp_dir().to_string_lossy().to_string();
+    let id = procs
+        .spawn_with_goal(
+            Arc::new(NoopSink),
+            "sh",
+            &cwd,
+            &["-c".to_string(), "echo screen-marker; cat".to_string()],
+            None,
+        )
+        .expect("spawn session");
+
+    let mut seen = false;
+    for _ in 0..50 {
+        let lines = procs.screen_lines(id).expect("screen of a live session");
+        if lines.iter().any(|l| l.contains("screen-marker")) {
+            seen = true;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert!(seen, "the marker should appear on the virtual screen");
+    assert!(procs.screen_lines(u64::MAX).is_none());
+    let _ = procs.kill(id);
+}
