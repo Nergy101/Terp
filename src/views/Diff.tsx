@@ -7,6 +7,7 @@ import { FileDiff as FileDiffIcon, GitCompare, RefreshCw } from "@/shell/icons";
 import { api, type DiffFile } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { Spinner } from "@/shell/BentoCard";
+import { EmptyState } from "@/shell/EmptyState";
 
 const STATUS_META: Record<string, { letter: string; cls: string; label: string }> = {
   added: { letter: "A", cls: "text-ok", label: "added" },
@@ -94,10 +95,12 @@ export function Diff() {
 
   if (!selectedProject) {
     return (
-      <div className="h-full flex items-center justify-center text-dim text-[14px] p-4">
-        {selectedRoot
-          ? "This is a folder root — pick a project in the sidebar to see its diff."
-          : "Select a project to see its diff."}
+      <div className="h-full flex items-center justify-center p-4">
+        <EmptyState>
+          {selectedRoot
+            ? "This is a folder root — pick a project in the sidebar to see its diff."
+            : "Select a project to see its diff."}
+        </EmptyState>
       </div>
     );
   }
@@ -148,9 +151,11 @@ export function Diff() {
       ) : error ? (
         <div className="p-3 text-danger text-[13.5px]">{String(error)}</div>
       ) : files.length === 0 ? (
-        <div className="flex-1 flex items-center justify-center text-dim text-[14px]">
-          No changes{diff?.base && diff.base !== "HEAD" ? ` against ${diff.base}` : ""} — working
-          tree is clean.
+        <div className="flex-1 flex items-center justify-center p-4">
+          <EmptyState>
+            No changes{diff?.base && diff.base !== "HEAD" ? ` against ${diff.base}` : ""} — working
+            tree is clean.
+          </EmptyState>
         </div>
       ) : (
         <div className="flex-1 min-h-0 grid grid-cols-1 min-[700px]:grid-cols-[minmax(180px,260px)_minmax(0,1fr)]">

@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderPlus, X } from "@/shell/icons";
-import { TerpMark, THEMES, THEME_ICON } from "@/brand";
+import { TerpMark, THEMES, THEME_ICON, SCENE_CHOICES } from "@/brand";
+import { THEME_SWATCH } from "@/theme/swatches";
 import { api } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { UpdatesPanel } from "@/views/UpdatesPanel";
@@ -14,7 +15,8 @@ import { useTerp } from "@/store";
 const TRACKERS = ["linear", "azure-devops", "github"];
 
 export function Settings() {
-  const { settingsOpen, setSettingsOpen, theme, setTheme, windowIcon, setWindowIcon } = useTerp();
+  const { settingsOpen, setSettingsOpen, theme, setTheme, windowIcon, setWindowIcon, sceneOverride, setSceneOverride } =
+    useTerp();
   const qc = useQueryClient();
   const { data: text } = useQuery({
     queryKey: ["configText"],
@@ -91,6 +93,7 @@ export function Settings() {
           <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
             {THEMES.map((t) => {
               const icon = THEME_ICON[t.id];
+              const sw = THEME_SWATCH[t.id];
               return (
                 <button
                   key={t.id}
@@ -107,6 +110,15 @@ export function Settings() {
                   <span className="min-w-0">
                     <span className="block text-[15px] font-medium truncate">{t.name}</span>
                     <span className="block text-[12.5px] text-dim">{t.mode}</span>
+                    <span className="mt-1 flex items-center gap-1" aria-hidden>
+                      {[sw.bg, sw.panel, sw.accent].map((c) => (
+                        <span
+                          key={c}
+                          className="w-2.5 h-2.5 rounded-full border border-black/20 dark:border-white/20"
+                          style={{ background: c }}
+                        />
+                      ))}
+                    </span>
                   </span>
                 </button>
               );
@@ -128,6 +140,40 @@ export function Settings() {
               </button>
             ))}
             <span className="text-dim">Windows and Linux taskbar; the macOS Dock keeps the app icon.</span>
+          </div>
+          <div className="flex items-center gap-2 mt-3 text-[14px] text-muted flex-wrap">
+            <span>Scene</span>
+            <button
+              aria-pressed={sceneOverride === null}
+              className={`px-2.5 py-1 rounded-sm border text-[14px] transition-colors ${
+                sceneOverride === null ? "border-accent/50 bg-accent-soft text-accent" : "border-border hover:border-border-strong"
+              }`}
+              onClick={() => setSceneOverride(null)}
+              title="The header mark and window icon follow your workspace status"
+            >
+              Follows status
+            </button>
+            {SCENE_CHOICES.map((s) => (
+              <button
+                key={s.id}
+                aria-pressed={sceneOverride === s.id}
+                title={s.note}
+                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-sm border text-[14px] transition-colors ${
+                  sceneOverride === s.id ? "border-accent/50 bg-accent-soft text-accent" : "border-border hover:border-border-strong"
+                }`}
+                onClick={() => setSceneOverride(s.id)}
+              >
+                <TerpMark
+                  palette={THEME_ICON[theme].palette}
+                  scene={s.id}
+                  padding={THEME_ICON[theme].padding}
+                  size={20}
+                  title={s.name}
+                />
+                {s.name}
+              </button>
+            ))}
+            <span className="text-dim">Pinned scene for the header mark and window icon — “Follows status” uses the live one.</span>
           </div>
         </div>
 

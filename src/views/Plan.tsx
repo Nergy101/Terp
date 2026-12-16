@@ -12,6 +12,7 @@ import { PathSuggestions } from "@/shell/PathSuggestions";
 import { usePathCompletion } from "@/shell/usePathCompletion";
 import { useTerp } from "@/store";
 import { AgentLogo } from "@/shell/AgentLogo";
+import { EmptyState } from "@/shell/EmptyState";
 
 type Mode = "ticket" | "prompt";
 
@@ -66,12 +67,12 @@ export function Plan() {
 
   if (!selectedProject) {
     return (
-      <div className="text-muted">
-        <p className="mb-2">
+      <div className="p-4">
+        <EmptyState>
           {selectedRoot
             ? "This is a folder root — pick a project in the sidebar to start planning, or open Sessions for agents running in this folder."
             : "Select a project to start planning. Press ⌘K to jump to one."}
-        </p>
+        </EmptyState>
       </div>
     );
   }

@@ -1,7 +1,8 @@
 //! Global UI state — zustand.
 import { create } from "zustand";
 import type { ProjectInfo, SavedSession } from "@/lib/tauri";
-import { THEMES, type ThemeId } from "@/brand/terpData";
+import { THEMES, type ThemeId, type SceneId } from "@/brand/terpData";
+import { SCENE_CHOICES } from "@/brand/scene";
 
 export type ToastKind = "info" | "ok" | "error";
 export interface Toast {
@@ -67,6 +68,7 @@ interface PersistedUi {
   soundOn?: boolean;
   aiSummaries?: boolean;
   bookmarks?: string[];
+  sceneOverride?: SceneId | null;
 }
 
 function loadPersistedUi(): PersistedUi {
@@ -89,6 +91,7 @@ function persistUi(st: TerpState) {
       soundOn: st.soundOn,
       aiSummaries: st.aiSummaries,
       bookmarks: st.bookmarks,
+      sceneOverride: st.sceneOverride,
     };
     localStorage.setItem(UI_KEY, JSON.stringify(p));
   } catch {
@@ -137,11 +140,20 @@ function initialWindowIcon(): WindowIconStyle {
   }
 }
 
+/** Pinned brand scene for the header lockup / window icon; null = follow workspace status. */
+function initialSceneOverride(): SceneId | null {
+  const p = loadPersistedUi().sceneOverride;
+  return p && SCENE_CHOICES.some((c) => c.id === p) ? p : null;
+}
+
 interface TerpState {
   windowIcon: WindowIconStyle;
   setWindowIcon: (s: WindowIconStyle) => void;
   theme: Theme;
   setTheme: (t: Theme) => void;
+  /** Pinned brand scene (header lockup + window icon); null = follow workspace status. */
+  sceneOverride: SceneId | null;
+  setSceneOverride: (s: SceneId | null) => void;
 
   mode: Mode;
   setMode: (m: Mode) => void;
@@ -263,6 +275,8 @@ export const useTerp = create<TerpState>((set, get) => ({
     applyTheme(theme);
     set({ theme });
   },
+  sceneOverride: initialSceneOverride(),
+  setSceneOverride: (sceneOverride) => set({ sceneOverride }),
 
   mode: persistedUi.mode === "focus" ? "focus" : "home",
   setMode: (mode) => set({ mode }),

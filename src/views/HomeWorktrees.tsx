@@ -7,6 +7,7 @@ import { ExternalLink, GitBranch, Sparkles, TerminalSquare } from "@/shell/icons
 import { api, type ProjectInfo, type WorktreeOverview } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
+import { EmptyState } from "@/shell/EmptyState";
 
 type AgeFilter = "2w" | "1w" | "all";
 const AGE_FILTERS: Record<AgeFilter, { label: string; secs: number }> = {
@@ -141,11 +142,11 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
           <div className="h-2.5 w-40 rounded bg-panel2 animate-pulse" />
         </div>
       ) : visibleWorktrees.length === 0 ? (
-        <p className="text-dim text-[14px] py-1">
+        <EmptyState className="py-1">
           {worktrees && worktrees.length > 0
             ? `No worktrees matching “${AGE_FILTERS[ageFilter].label}” — ${worktrees.length} hidden by the age filter.`
             : "No extra worktrees. Create one from a project's context panel (right side, Worktrees)."}
-        </p>
+        </EmptyState>
       ) : (
         <div className="grid grid-cols-1 min-[1300px]:grid-cols-2 gap-2">
           {groups.map((g) => (

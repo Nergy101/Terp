@@ -9,6 +9,7 @@ import { api, type BoardCard } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { Spinner } from "@/shell/BentoCard";
 import { SkeletonList } from "@/shell/Skeleton";
+import { EmptyState } from "@/shell/EmptyState";
 import { useDebouncedValue } from "@/lib/hooks";
 import { reportError } from "@/lib/errors";
 
@@ -80,8 +81,8 @@ export function Board() {
   if (!boards || boards.length === 0) {
     const swrmEnabled = !!config?.integrations?.swrm;
     return (
-      <div className="h-[60vh] flex flex-col items-center justify-center gap-1.5 text-dim text-[14px] text-center p-4">
-        <span>{swrmEnabled ? "No swrm boards found." : "swrm integration is off."}</span>
+      <div className="h-[60vh] flex flex-col items-center justify-center gap-2 text-center p-4">
+        <EmptyState>{swrmEnabled ? "No swrm boards found." : "swrm integration is off."}</EmptyState>
         <span className="text-faint text-[13px] max-w-[420px]">
           {swrmEnabled
             ? "Register a board in ~/.swarmboard/boards.json, or create a board in ~/.kanban/kanban.db."
@@ -149,7 +150,9 @@ export function Board() {
                 </div>
                 <div className="p-1.5 space-y-1.5">
                   {cards.length === 0 && (
-                    <div className="text-[12.5px] text-dim px-1 py-2">No cards</div>
+                    <EmptyState size={20} className="px-1 py-2 [&_p]:text-[12.5px]">
+                      No cards
+                    </EmptyState>
                   )}
                   {cards.map((c) => (
                     <div

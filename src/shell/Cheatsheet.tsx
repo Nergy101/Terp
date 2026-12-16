@@ -25,11 +25,21 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
       ["⌘1 … ⌘9", "Jump to session tab N"],
       ["⌘F", "Find in the terminal"],
       ["⌘C / ⌘V", "Copy selection / paste"],
+      ["⌥-click a tab", "Show that session beside the active one (split view)"],
+      ["Split / Unsplit", "Toggle two terminals side by side (Sessions header button)"],
     ],
   },
   {
     title: "Plan tab",
     rows: [["⌘↵", "Send the free-text prompt"]],
+  },
+  {
+    title: "Home cards",
+    rows: [
+      ["Fix / Merge", "Per-PR buttons on the Pull requests card — agent fix, then squash-merge"],
+      ["Fix dependabot / renovate PRs", "Header buttons on the Pull requests card — one agent session per folder root"],
+      ["Ask agent which to remove", "Worktrees card — reviews stale worktrees per folder"],
+    ],
   },
 ];
 
