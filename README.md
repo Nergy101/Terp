@@ -5,10 +5,13 @@ tags: [readme, overview, tauri, desktop]
 ---
 
 <div align="center">
-  <img src="docs/terp-icon.png" alt="Terp" width="96" height="96" />
-  <h1>Terp</h1>
-  <sub>formerly Harbor</sub><br />
-  <em>A local-first desktop app that unifies your coding swarm — every folder, repo, worktree, session and agent CLI in one place.</em>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/banner-dark.png">
+    <img alt="Terp: your calm spot above the swarm." src="docs/brand/banner-light.png" width="100%">
+  </picture>
+  <br /><br />
+  <em>A local-first desktop app that unifies your coding swarm: every folder, repo, worktree, session and agent CLI in one place.</em>
+  <br /><sub>formerly Harbor</sub>
   <br /><br />
 
   [![Build](https://github.com/Nergy101/Terp/actions/workflows/build.yml/badge.svg)](https://github.com/Nergy101/Terp/actions/workflows/build.yml)
