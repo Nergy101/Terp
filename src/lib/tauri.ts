@@ -281,6 +281,16 @@ export interface CliStatus {
   on_path: boolean;
 }
 
+export interface KindCount {
+  kind: string;
+  count: number;
+}
+
+/** Log a usage event for the yearly Wrapped. Fire and forget: tracking must never break the UI. */
+export function trackEvent(kind: string, meta?: Record<string, string>): void {
+  invoke("track_event", { kind, meta }).catch(() => {});
+}
+
 export const api = {
   scanProjects: () => trackBusy(invoke<ScanResult>("scan_projects")),
   rescan: () => trackBusy(invoke<ScanResult>("rescan")),
@@ -357,6 +367,11 @@ export const api = {
   clearHistory: () => invoke<void>("clear_history"),
   listPresets: () => invoke<CommandPreset[]>("list_presets"),
   setPresets: (presets: CommandPreset[]) => invoke<void>("set_presets", { presets }),
+  statsEnabled: () => invoke<boolean>("stats_enabled"),
+  setStatsEnabled: (enabled: boolean) => invoke<void>("set_stats_enabled", { enabled }),
+  statsSummary: (year: number) => invoke<KindCount[]>("stats_summary", { year }),
+  exportStats: (year: number, path: string) => invoke<number>("export_stats", { year, path }),
+  wipeStats: () => invoke<void>("wipe_stats"),
   summarizeTerminal: (cli: string, kind: "question" | "title", screen: string) =>
     invoke<string>("summarize_terminal", { cli, kind, screen }),
   resumeConversation: (cli: string, cwd: string, conversationId: string) =>

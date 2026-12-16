@@ -11,6 +11,7 @@ import { AgentLogo } from "@/shell/AgentLogo";
 import { UpdatesPanel } from "@/views/UpdatesPanel";
 import { CliPanel } from "@/views/CliPanel";
 import { AgentModesSection } from "@/views/AgentModes";
+import { WrappedSection } from "@/views/WrappedSettings";
 import { agentsWithExtras } from "@/lib/agentCatalog";
 import { useTerp } from "@/store";
 
@@ -274,6 +275,9 @@ export function Settings() {
 
         {/* Agent modes — per-agent default CLI mode (2 columns) + custom modes */}
         <AgentModesSection />
+
+        {/* Wrapped — the yearly stats reel's local data */}
+        <WrappedSection />
 
         {/* Integrations — optional, off by default */}
         <div className="px-4 py-3 border-b border-border shrink-0">

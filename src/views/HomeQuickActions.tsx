@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Folder, Pencil, Play, Plus, Sparkles, Trash2 } from "@/shell/icons";
 import { AgentLogo } from "@/shell/AgentLogo";
-import { api, type CommandPreset, type ProjectInfo } from "@/lib/tauri";
+import { api, trackEvent, type CommandPreset, type ProjectInfo } from "@/lib/tauri";
 import { agentsWithExtras } from "@/lib/agentCatalog";
 import { agentForRoot } from "@/lib/agents";
 import {
@@ -70,6 +70,7 @@ export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
       pushToast(`"${preset.label}": no projects found in ${shortPath(preset.project)}`, "error");
       return;
     }
+    trackEvent("quick_action_run", { action: preset.label, kind: kindOf(preset) });
     const started =
       kindOf(preset) === "prompt"
         ? api

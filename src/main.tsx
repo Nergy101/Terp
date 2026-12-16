@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import { useTerp } from "./store";
+import { startUsageTracking } from "./lib/usageTracking";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/800.css";
@@ -28,12 +29,13 @@ const demoHost =
 // Apply the persisted theme before first paint (dark by default).
 document.documentElement.dataset.theme = useTerp.getState().theme;
 
-void demoHost.then(() =>
+void demoHost.then(() => {
+  startUsageTracking();
   ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <App />
-    </QueryClientProvider>
-  </React.StrictMode>,
-),
-);
+    <React.StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>
+    </React.StrictMode>,
+  );
+});
