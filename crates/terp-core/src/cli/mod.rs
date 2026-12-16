@@ -6,6 +6,7 @@ mod doctor;
 mod render;
 mod splash;
 mod style;
+mod wait;
 
 use std::process::ExitCode;
 use std::time::Duration;
@@ -83,6 +84,17 @@ enum Command {
         /// A session id, or the agent or project name of exactly one session
         target: String,
     },
+    /// Wait until an agent needs you or has finished (exit 10 needs you, 124 timeout)
+    Wait {
+        /// A session id, or the agent or project name of exactly one session (default: every running agent)
+        target: Option<String>,
+        /// Return when the first one is done instead of the last
+        #[arg(long)]
+        any: bool,
+        /// Give up after this many seconds
+        #[arg(long, value_name = "SECONDS")]
+        timeout: Option<u64>,
+    },
     /// Type into a session, e.g. answer `1`
     Send {
         id: u64,
@@ -155,6 +167,11 @@ pub fn run() -> ExitCode {
             attach::resolve(&target, cli.no_launch)
                 .and_then(|id| attach::attach(id, cli.no_launch)),
         ),
+        Some(Command::Wait {
+            target,
+            any,
+            timeout,
+        }) => wait::run(target, any, timeout, cli.json, cli.quiet, cli.no_launch),
         Some(Command::Send { id, text, enter }) => {
             control::exit_code(control::send(id, &text, enter, cli.no_launch))
         }

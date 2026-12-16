@@ -283,3 +283,69 @@ fn attaching_to_a_missing_session_is_an_error_and_resize_reaches_the_pty() {
     assert_eq!(lines.len(), 30);
     procs.kill(id).unwrap();
 }
+
+#[test]
+fn wait_ends_when_the_session_finishes_or_the_timeout_hits() {
+    let dir = tempfile::tempdir().unwrap();
+    let (path, procs) = start_server_with(&dir, Arc::new(NoopSink));
+    let cwd = dir.path().to_string_lossy().to_string();
+    let mut client = connect(&path).unwrap();
+
+    match client.stream("sessions.wait", json!({}), |_, _| true) {
+        Err(ClientError::Rpc(e)) => assert_eq!(e.code, "nothing_to_wait_for"),
+        other => panic!("expected nothing_to_wait_for, got {other:?}"),
+    }
+    match client.stream("sessions.wait", json!({ "ids": [77] }), |_, _| true) {
+        Err(ClientError::Rpc(e)) => assert_eq!(e.code, "no_such_session"),
+        other => panic!("expected no_such_session, got {other:?}"),
+    }
+
+    let id = procs
+        .spawn_with_goal(
+            Arc::new(NoopSink),
+            "sh",
+            &cwd,
+            &["-c".into(), "sleep 30".into()],
+            None,
+        )
+        .unwrap();
+    let mut events = vec![];
+    client
+        .stream(
+            "sessions.wait",
+            json!({ "ids": [id], "timeout_secs": 1 }),
+            |event, data| {
+                events.push((event.to_string(), data.clone()));
+                false
+            },
+        )
+        .unwrap();
+    assert_eq!(events.last().unwrap().0, "timeout");
+
+    let quick = procs
+        .spawn_with_goal(
+            Arc::new(NoopSink),
+            "sh",
+            &cwd,
+            &["-c".into(), "exit 0".into()],
+            None,
+        )
+        .unwrap();
+    let mut done = None;
+    client
+        .stream(
+            "sessions.wait",
+            json!({ "ids": [quick], "timeout_secs": 10 }),
+            |event, data| {
+                if event == "done" {
+                    done = Some(data.clone());
+                }
+                done.is_none()
+            },
+        )
+        .unwrap();
+    let done = done.expect("a done event");
+    assert_eq!(done["id"], quick);
+    assert_eq!(done["reason"], "finished");
+    procs.kill(id).unwrap();
+}

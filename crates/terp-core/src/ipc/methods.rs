@@ -13,7 +13,7 @@ pub trait EventOut {
 
 /// Methods that answer with a stream of events and then `end`, instead of one result.
 pub fn is_stream(method: &str) -> bool {
-    matches!(method, "sessions.attach")
+    matches!(method, "sessions.attach" | "sessions.wait")
 }
 
 /// How long an attach stream may stay silent before it sends a `ping` (which also notices a hung-up client).
@@ -49,6 +49,7 @@ pub fn dispatch(core: &Core, request: &Request, out: &mut dyn EventOut) -> Resul
                 .map_err(RpcError::failed)?;
             Ok(Value::Null)
         }
+        "sessions.wait" => super::wait::wait(core, &params(request)?, out),
         "sessions.attach" => {
             let target: SessionId = params(request)?;
             attach(core, target.id, out)
