@@ -4,6 +4,21 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-16
+
+### Added
+
+- Empty Sessions card shows the pixel banner; drop the flickering fetch spinner
+- Settings section to stop collecting, export a year, or wipe; log UI usage
+- Keep a local, append-only event log for the yearly Wrapped
+- Download widget on the home page above 'See it in action'
+- Download widget uses the wordmark, pixel scenes and the hero's dark palette
+- The hero's orange button downloads the right installer directly
+
+### Changed
+
+- MacOS-only test build workflow (manual, publishes nothing)
+
 ## [0.1.3] - 2026-12-16
 
 ### Added
