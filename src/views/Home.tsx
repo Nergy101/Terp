@@ -165,7 +165,8 @@ export function Home() {
 
   const bookmarked = bookmarks
     .map((path) => projects.find((p) => p.path === path))
-    .filter((p): p is ProjectInfo => !!p && matchesView(p, projectView));
+    // A pinned worktree stays visible: pinning it was an explicit choice.
+    .filter((p): p is ProjectInfo => !!p && matchesView(p, { ...projectView, showWorktrees: true }));
   // Bookmarked folder roots.
   const bookmarkedRoots = bookmarks.filter(
     (path) => projects.some((p) => p.root === path) && !projects.some((p) => p.path === path),

@@ -40,4 +40,15 @@ describe("project view", () => {
     expect(isFiltering({ ...DEFAULT_PROJECT_VIEW, query: " x " })).toBe(true);
     expect(isFiltering({ ...DEFAULT_PROJECT_VIEW, dirtyOnly: true })).toBe(true);
   });
+
+  it("hides linked worktrees until asked for", () => {
+    const list = [p("api"), p("api-feature", { is_worktree: true })];
+    const names = (v: object) => arrangeProjects(list, { ...DEFAULT_PROJECT_VIEW, sort: "name", ...v }).map((x) => x.name);
+    expect(names({})).toEqual(["api"]);
+    expect(names({ showWorktrees: true })).toEqual(["api", "api-feature"]);
+  });
+
+  it("does not count the worktree checkbox as an active filter", () => {
+    expect(isFiltering({ ...DEFAULT_PROJECT_VIEW, showWorktrees: true })).toBe(false);
+  });
 });

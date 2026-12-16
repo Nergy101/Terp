@@ -29,6 +29,10 @@ export function ProjectFilterBar({ view, onChange }: { view: ProjectView; onChan
       <button className={chipClass(view.behindOnly)} aria-pressed={view.behindOnly} title="Only projects behind their upstream" onClick={() => set({ behindOnly: !view.behindOnly })}>
         Behind
       </button>
+      <label className={`${CHIP} inline-flex items-center gap-1.5 cursor-pointer ${view.showWorktrees ? "border-accent/50 bg-accent-soft text-accent" : "border-border text-muted hover:text-text"}`} title="Also list linked git worktrees">
+        <input type="checkbox" className="accent-[var(--accent)]" checked={view.showWorktrees} onChange={(e) => set({ showWorktrees: e.target.checked })} />
+        Worktrees
+      </label>
       <select
         className={`${CHIP} bg-panel2 border-border text-muted`}
         value={view.sort}

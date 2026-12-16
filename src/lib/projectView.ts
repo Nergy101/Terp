@@ -9,12 +9,14 @@ export interface ProjectView {
   query: string;
   dirtyOnly: boolean;
   behindOnly: boolean;
+  /** Linked worktrees are separate checkouts of a repo; they stay out of the lists unless asked for. */
+  showWorktrees: boolean;
   sort: ProjectSortMode;
 }
 
-export const DEFAULT_PROJECT_VIEW: ProjectView = { query: "", dirtyOnly: false, behindOnly: false, sort: "recent" };
+export const DEFAULT_PROJECT_VIEW: ProjectView = { query: "", dirtyOnly: false, behindOnly: false, showWorktrees: false, sort: "recent" };
 
-type Viewable = Pick<ProjectInfo, "name" | "branch" | "stack" | "stacks" | "dirty" | "behind" | "last_change_ts" | "last_commit_ts">;
+type Viewable = Pick<ProjectInfo, "is_worktree" | "name" | "branch" | "stack" | "stacks" | "dirty" | "behind" | "last_change_ts" | "last_commit_ts">;
 
 export function isFiltering(view: ProjectView): boolean {
   return view.query.trim() !== "" || view.dirtyOnly || view.behindOnly;
@@ -25,6 +27,7 @@ function searchableText(p: Viewable): string {
 }
 
 export function matchesView(p: Viewable, view: ProjectView): boolean {
+  if (p.is_worktree && !view.showWorktrees) return false;
   if (view.dirtyOnly && !p.dirty) return false;
   if (view.behindOnly && p.behind <= 0) return false;
   const words = view.query.toLowerCase().split(/\s+/).filter(Boolean);
