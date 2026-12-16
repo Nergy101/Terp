@@ -4,6 +4,18 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-16
+
+### Changed
+
+- Home: the Pull requests card, notification and top-strip details, git status and project scanning, and the agent catalog were refined.
+
+### Fixed
+
+- The loader's water now rises by a row while its bottom row stays blue, instead of the whole water sliding up.
+- The macOS installer's background art is now included at Retina resolution.
+- The website hero's moon rises and sets like the sun, and its stars fade in only once the sky is dark.
+
 ## [0.1.1] - 2026-12-16
 
 ### Added
