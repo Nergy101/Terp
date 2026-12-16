@@ -228,7 +228,7 @@ fn status(cli: &Cli, style: Style, watch: bool) -> ExitCode {
     loop {
         let report = data::status_report(now_ms());
         if cli.json {
-            print_json(&report);
+            let _ = print_json(&report);
         } else {
             if watch {
                 print!("\x1b[2J\x1b[H");
@@ -278,7 +278,7 @@ fn prompt() -> ExitCode {
 fn doctor_cmd(cli: &Cli, style: Style) -> ExitCode {
     let checks = doctor::run_checks();
     if cli.json {
-        print_json(&checks);
+        let _ = print_json(&checks);
     } else {
         print!("{}", doctor::render(&checks, style));
     }
