@@ -1,0 +1,67 @@
+---
+id: dependencies
+title: External tools and install links
+sidebar_position: 2.5
+---
+
+import SceneHeader from '@site/src/components/SceneHeader';
+
+<SceneHeader scene="windmill">
+Terp bundles none of the tools it drives — it launches the CLIs already on your <code>PATH</code>. This page collects the install links in one place; Settings → Dependencies and <code>terp doctor</code> check the same list on your machine.
+</SceneHeader>
+
+## Required
+
+### git {#git}
+
+Terp reads repos, diffs, branches, commits, worktrees and PRs through git.
+
+- Install: [git-scm.com/downloads](https://git-scm.com/downloads) — or `brew install git` on macOS, `winget install Git.Git` on Windows.
+
+### An agent CLI {#agent-clis}
+
+Each workspace folder picks its own coding agent. Terp's defaults: `claude`, `vibe`, `codex`, `gemini`, `opencode`, `hermes`, `copilot`, `pi` — any other terminal agent works too (add it in **Settings → Agent modes** with `+`). Install at least one:
+
+| Agent | Install |
+| --- | --- |
+| Claude Code (`claude`) | [docs.anthropic.com/claude-code](https://docs.anthropic.com/en/docs/claude-code) |
+| Mistral Vibe (`vibe`) | [mistral.ai/vibe](https://mistral.ai/vibe) |
+| Codex CLI (`codex`) | [developers.openai.com/codex/cli](https://developers.openai.com/codex/cli/) |
+| Gemini CLI (`gemini`) | [github.com/google-gemini/gemini-cli](https://github.com/google-gemini/gemini-cli) |
+| OpenCode (`opencode`) | [opencode.ai](https://opencode.ai) |
+| Hermes Agent (`hermes`) | [github.com/NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent) |
+| GitHub Copilot CLI (`copilot`) | [docs.github.com/copilot](https://docs.github.com/en/copilot/how-tos/copilot-cli) |
+| Pi (`pi`) | [github.com/badlogic/pi-mono](https://github.com/badlogic/pi-mono) |
+
+A broader list: [awesome-cli-coding-agents](https://github.com/bradAGI/awesome-cli-coding-agents).
+
+## Optional (Terp has a fallback)
+
+### GitHub CLI (`gh`) {#github-cli-gh}
+
+Pull requests and issues for repos with the **github** tracker. When `gh` is installed Terp uses it (`gh pr list`, `gh pr create`, `gh issue view`, `gh pr merge`); without it Terp falls back to plain git where it can — PR creation becomes a `git push` plus a compare URL, and issue lookups become a URL built from the `origin` remote. Listing PRs and merging still need `gh` (they require the GitHub API).
+
+- Install: [cli.github.com](https://cli.github.com) — or `brew install gh` / `winget install GitHub.cli`.
+
+### Azure CLI (`az`) {#azure-cli-az}
+
+Work items for repos with the **azure-devops** tracker (`az boards work-item show`).
+
+- Install: [learn.microsoft.com/cli/azure/install-azure-cli](https://learn.microsoft.com/cli/azure/install-azure-cli) — or `brew install azure-cli`.
+
+### worktrunk (`wt`) {#worktrunk-wt}
+
+Worktree switching. When `wt` is missing, Terp falls back to plain `git worktree`.
+
+- Install: [worktrunk.io](https://worktrunk.io) — or `brew install worktrunk`.
+
+### swrm (swarmboard) {#swrm-swarmboard}
+
+Kanban boards read from `~/.swarmboard/boards.json` — only used when the swrm integration is enabled in **Settings → Integrations**.
+
+- Install: [github.com/Nergy101/swarmboard](https://github.com/Nergy101/swarmboard) — or `pipx install swarmboard`.
+
+## Check your machine
+
+- In the app: **Settings → Dependencies** lists each tool with *installed* / *not installed* and a link to its section here.
+- In a terminal: `terp doctor` prints the same checklist with the resolved binary paths and install links.

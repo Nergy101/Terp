@@ -3,6 +3,11 @@
 //! Lists open PRs per repo, flags dependency-bot PRs (dependabot / renovate),
 //! summarises mergeable state + CI checks, merges PRs and builds agent prompts
 //! for fixing bot PRs (conflict resolution / rebasing onto the base branch).
+//!
+//! `gh` is optional: listing PRs needs the GitHub API, so without `gh` the list
+//! comes back empty (git alone cannot enumerate PRs); merging needs `gh` and
+//! fails with a clear message; creating a PR falls back to git + a compare URL
+//! (see `git::create_pr`).
 use anyhow::{Context, Result};
 use serde::Serialize;
 use std::path::Path;
@@ -113,7 +118,13 @@ fn gh(dir: &Path, args: &[&str]) -> Result<String> {
 }
 
 /// List the open pull requests of the repo at `repo` (project path + name).
+/// Without the GitHub CLI this returns an empty list — git alone cannot
+/// enumerate a repo's PRs (titles, CI state, mergeable verdict all live in
+/// the GitHub API).
 pub fn list_prs(repo: &Path, repo_name: &str) -> Result<Vec<PrInfo>> {
+    if !crate::deps::gh_available() {
+        return Ok(Vec::new());
+    }
     let raw = gh(
         repo,
         &[
@@ -204,8 +215,12 @@ pub fn list_prs(repo: &Path, repo_name: &str) -> Result<Vec<PrInfo>> {
 }
 
 /// Squash-merge PR `number` in `repo` (falls back to a merge commit when the
-/// repo disallows squash). Returns gh's output.
+/// repo disallows squash). Returns gh's output. Merging needs the GitHub API,
+/// so without `gh` this fails with an install hint.
 pub fn merge_pr(repo: &Path, number: u64) -> Result<String> {
+    if !crate::deps::gh_available() {
+        anyhow::bail!("merging PRs needs the GitHub CLI — install gh: https://cli.github.com (or merge on github.com)");
+    }
     let n = number.to_string();
     match gh(repo, &["pr", "merge", &n, "--squash"]) {
         Ok(out) => Ok(out.trim().to_string()),

@@ -10,6 +10,7 @@ import { invalidateRootQueries, rescanAndRefresh } from "@/lib/rootsRefresh";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { UpdatesPanel } from "@/views/UpdatesPanel";
 import { CliPanel } from "@/views/CliPanel";
+import { DepsPanel } from "@/views/DepsPanel";
 import { AgentModesSection } from "@/views/AgentModes";
 import { WrappedSection } from "@/views/WrappedSettings";
 import { agentsWithExtras } from "@/lib/agentCatalog";
@@ -105,6 +106,9 @@ export function Settings() {
 
         {/* CLI — put the bundled `terp` on PATH, right under Updates */}
         <CliPanel active={settingsOpen} />
+
+        {/* Dependencies — external CLIs Terp relies on, installed or not, with install links */}
+        <DepsPanel active={settingsOpen} />
 
         {/* Appearance — every Terp theme, each with its paired icon */}
         <div className="px-4 py-3 border-b border-border shrink-0">

@@ -281,6 +281,17 @@ export interface CliStatus {
   on_path: boolean;
 }
 
+export interface DependencyStatus {
+  binary: string;
+  label: string;
+  required: boolean;
+  purpose: string;
+  install_url: string;
+  docs_url: string;
+  installed: boolean;
+  found: string[];
+}
+
 export interface KindCount {
   kind: string;
   count: number;
@@ -320,6 +331,7 @@ export const api = {
   setAppIcon: (png: number[] | null) => invoke<void>("set_app_icon", { png }),
   cliStatus: () => invoke<CliStatus>("cli_status"),
   installCli: () => invoke<CliStatus>("install_cli"),
+  dependencyStatus: () => invoke<DependencyStatus[]>("dependency_status"),
   listSessions: () => invoke<AgentSession[]>("list_sessions"),
   spawnAgent: (cli: string, cwd: string, args: string[], goal?: string) =>
     invoke<number>("spawn_agent", { cli, cwd, args, goal: goal ?? null }),

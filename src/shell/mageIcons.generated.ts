@@ -1021,5 +1021,19 @@ export const MAGE_ICONS: Record<string, IconNode[]> = {
     }
    ]
   }
+ ],
+ "checklist": [
+  {
+   "tag": "path",
+   "attrs": {
+    "fill": "none",
+    "stroke": "currentColor",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "stroke-width": "1.5",
+    "d": "m3 6l1 1l2-2m-3 7l1 1l2-2m-3 7l1 1l2-2M9 6h12M9 12h12M9 18h12"
+   },
+   "children": []
+  }
  ]
 };

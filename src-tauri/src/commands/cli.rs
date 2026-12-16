@@ -18,3 +18,10 @@ pub fn install_cli() -> Result<CliStatus, String> {
     let (exe, home, path) = context()?;
     cli_install::install(&exe, &home, &path)
 }
+
+/// Settings → Dependencies: every external tool Terp uses, whether it is
+/// installed on this machine, and where to install it (docs page + vendor page).
+#[tauri::command]
+pub fn dependency_status() -> Vec<terp_core::deps::DepStatus> {
+    terp_core::deps::statuses()
+}

@@ -77,8 +77,13 @@ other coding agent CLI (`codex`, `gemini`, `opencode`, …), plus plain shells (
 Each workspace folder picks its own agent; each agent has a configurable default permission mode
 (e.g. **vibe → `smart-approve`** out of the box) in **Settings → Agent modes**.
 
-Ticket trackers use existing CLIs where possible: **GitHub** via `gh`, **Azure DevOps** via
+Ticket trackers use existing CLIs where possible: **GitHub** via `gh` when installed (plain-git
+fallback otherwise: push + compare URL for PRs, remote-derived issue URLs), **Azure DevOps** via
 `az boards` (PAT), **Linear** via an API key in `[trackers.linear] api_key` (or `LINEAR_API_KEY`).
+
+All external tools Terp relies on (agents, `git`, `gh`, `az`, `wt`, `swrm`) are listed with install
+links on the [docs site](https://nergy101.github.io/Terp/docs/dependencies); `terp doctor` and
+**Settings → Dependencies** show which ones are installed on your machine.
 
 ---
 

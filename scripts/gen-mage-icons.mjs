@@ -19,7 +19,7 @@ const NEEDED = [
   "double-arrow-left", "double-arrow-right", "copy", "download", "external-link", "file", "folder",
   "folder-open", "folder-plus", "globe", "information-circle", "keyboard", "moon", "sun", "play", "plus",
   "refresh", "reload", "reload-reverse", "search", "settings", "stars-a", "stop", "trash-2", "user", "zap",
-  "bookmark", "bookmark-fill", "robot", "wrench", "clock", "message-square",
+  "bookmark", "bookmark-fill", "robot", "wrench", "clock", "message-square", "checklist",
 ];
 
 /** Parse the well-formed SVG fragment of an icon body into { tag, attrs, children }. */

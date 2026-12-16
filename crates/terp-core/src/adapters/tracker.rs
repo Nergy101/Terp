@@ -69,7 +69,8 @@ pub fn tracker_for_root(
 
 /// Fetch an issue from the given tracker.
 /// - GitHub: `gh issue view` (uses the logged-in gh CLI, run inside the repo so
-///   the repo's remote decides the owner/repo).
+///   the repo's remote decides the owner/repo); without `gh`, falls back to a
+///   git-derived issue URL with an empty title.
 /// - Azure DevOps: `az boards work-item show` (needs `az devops login` / PAT).
 /// - Linear: GraphQL with `LINEAR_API_KEY` (env or `[trackers.linear]` config).
 pub fn fetch_issue_with(
@@ -111,6 +112,20 @@ fn github_number(id: &str) -> Option<&str> {
 fn fetch_github_issue(repo_path: &std::path::Path, id: &str) -> Result<Issue> {
     let num = github_number(id)
         .ok_or_else(|| anyhow::anyhow!("GitHub needs a numeric issue number, got {id}"))?;
+    // Without the GitHub CLI, git alone can still point at the issue: build the
+    // URL from the origin remote. Title/body stay empty (they need the API).
+    if !crate::deps::gh_available() {
+        return Ok(Issue {
+            id: id.to_string(),
+            title: String::new(),
+            state: "unknown".to_string(),
+            url: crate::git::github_repo(repo_path)
+                .map(|(owner, repo)| format!("https://github.com/{owner}/{repo}/issues/{num}")),
+            branch: None,
+            body: None,
+            comments: Vec::new(),
+        });
+    }
     let (ok, stdout, stderr) = run_in(
         repo_path,
         "gh",

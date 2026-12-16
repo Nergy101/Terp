@@ -980,22 +980,97 @@ pub fn checkout(path: &Path, branch: &str, create: bool) -> Result<String> {
     Ok(out)
 }
 
-/// Create a PR via the GitHub CLI (`gh pr create --fill`). Returns the PR URL.
-pub fn create_pr(path: &Path) -> Result<String> {
-    let out = Command::new("gh")
-        .args(["pr", "create", "--fill"])
-        .current_dir(path)
-        .output()
-        .context("spawn gh")?;
-    if !out.status.success() {
-        anyhow::bail!("{}", String::from_utf8_lossy(&out.stderr).trim());
+/// `(owner, repo)` of the GitHub repo at `path`, parsed from the `origin`
+/// remote URL (https or ssh form, optional `.git` suffix). None when the
+/// remote is missing or not GitHub.
+pub fn github_repo(path: &Path) -> Option<(String, String)> {
+    let url = git(path, &["remote", "get-url", "origin"]).ok()?;
+    parse_github_remote(&url)
+}
+
+/// Parse `(owner, repo)` out of a GitHub remote URL (https or ssh form,
+/// optional `.git` suffix). None for non-GitHub remotes.
+pub fn parse_github_remote(url: &str) -> Option<(String, String)> {
+    let url = url.trim();
+    let path_part = if let Some(rest) = url.strip_prefix("git@github.com:") {
+        rest.to_string()
+    } else {
+        url.strip_prefix("https://github.com/")
+            .or_else(|| url.strip_prefix("http://github.com/"))
+            .or_else(|| url.strip_prefix("ssh://git@github.com/"))
+            .map(str::to_string)?
+    };
+    let path_part = path_part.trim_end_matches('/').trim_end_matches(".git");
+    let (owner, repo) = path_part.split_once('/')?;
+    if owner.is_empty() || repo.is_empty() {
+        return None;
     }
-    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+    Some((owner.to_string(), repo.to_string()))
+}
+
+/// The repo's default branch (from `origin/HEAD`), falling back to `main`.
+fn default_branch(path: &Path) -> String {
+    git(path, &["symbolic-ref", "refs/remotes/origin/HEAD"])
+        .ok()
+        .and_then(|s| s.strip_prefix("refs/remotes/origin/").map(str::to_string))
+        .filter(|b| !b.is_empty())
+        .unwrap_or_else(|| "main".to_string())
+}
+
+/// Create a PR for the current branch. With the GitHub CLI installed this is
+/// `gh pr create --fill` (returns the PR URL); without `gh`, fall back to plain
+/// git: push the branch and return the compare URL to open in a browser.
+pub fn create_pr(path: &Path) -> Result<String> {
+    if crate::deps::gh_available() {
+        let out = Command::new("gh")
+            .args(["pr", "create", "--fill"])
+            .current_dir(path)
+            .output()
+            .context("spawn gh")?;
+        if !out.status.success() {
+            anyhow::bail!("{}", String::from_utf8_lossy(&out.stderr).trim());
+        }
+        return Ok(String::from_utf8_lossy(&out.stdout).trim().to_string());
+    }
+    // No gh: push the current branch with git and hand back the compare URL.
+    let branch = git(path, &["rev-parse", "--abbrev-ref", "HEAD"])?;
+    if branch == "HEAD" {
+        anyhow::bail!("detached HEAD — check out a branch before creating a PR");
+    }
+    git(path, &["push", "-u", "origin", &branch])?;
+    let (owner, repo) = github_repo(path)
+        .ok_or_else(|| anyhow::anyhow!("no GitHub origin remote — cannot build a PR URL"))?;
+    let base = default_branch(path);
+    Ok(format!(
+        "https://github.com/{owner}/{repo}/compare/{base}...{branch}?expand=1"
+    ))
 }
 
 #[cfg(test)]
 mod parse_tests {
     use super::*;
+
+    #[test]
+    fn github_remote_urls() {
+        assert_eq!(
+            parse_github_remote("https://github.com/Nergy101/Terp.git"),
+            Some(("Nergy101".into(), "Terp".into()))
+        );
+        assert_eq!(
+            parse_github_remote("git@github.com:Nergy101/Terp.git"),
+            Some(("Nergy101".into(), "Terp".into()))
+        );
+        assert_eq!(
+            parse_github_remote("ssh://git@github.com/Nergy101/Terp"),
+            Some(("Nergy101".into(), "Terp".into()))
+        );
+        assert_eq!(
+            parse_github_remote("https://github.com/Nergy101/Terp/"),
+            Some(("Nergy101".into(), "Terp".into()))
+        );
+        assert_eq!(parse_github_remote("https://gitlab.com/a/b.git"), None);
+        assert_eq!(parse_github_remote("https://github.com/onlyowner"), None);
+    }
 
     #[test]
     fn numstat_plain_files() {

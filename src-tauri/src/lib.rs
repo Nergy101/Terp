@@ -240,6 +240,7 @@ pub fn run() {
             commands::attention::snooze_session,
             commands::cli::cli_status,
             commands::cli::install_cli,
+            commands::cli::dependency_status,
             commands::stats::stats_enabled,
             commands::stats::set_stats_enabled,
             commands::stats::track_event,

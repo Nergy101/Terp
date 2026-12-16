@@ -13,6 +13,7 @@ pub mod common;
 pub mod config;
 pub mod conversations;
 pub mod db;
+pub mod deps;
 pub mod events;
 pub mod foreground;
 pub mod git;

@@ -17,6 +17,7 @@ export const BellRing = mageIcon("notification-bell-fill");
 export const Bot = mageIcon("robot");
 export const Check = mageIcon("check");
 export const CheckCircle2 = mageIcon("check-circle");
+export const Checklist = mageIcon("checklist");
 export const ChevronDown = mageIcon("chevron-down");
 export const ChevronRight = mageIcon("chevron-right");
 export const ChevronsLeft = mageIcon("double-arrow-left");

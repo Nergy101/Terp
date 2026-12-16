@@ -9,14 +9,14 @@ use crate::ipc::protocol::PROTOCOL_VERSION;
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Check {
-    pub name: &'static str,
+    pub name: String,
     pub ok: bool,
     pub detail: String,
 }
 
-fn check(name: &'static str, ok: bool, detail: impl Into<String>) -> Check {
+fn check(name: impl Into<String>, ok: bool, detail: impl Into<String>) -> Check {
     Check {
-        name,
+        name: name.into(),
         ok,
         detail: detail.into(),
     }
@@ -131,7 +131,41 @@ pub fn run_checks() -> Vec<Check> {
         Some(path) => check("config", false, format!("{} not found yet", path.display())),
         None => check("config", false, "no home directory"),
     });
+    checks.extend(dep_checks());
     checks
+}
+
+/// One check per external tool in the dependency catalog. Missing optional tools
+/// don't fail the run (Terp has a fallback), but they are still shown as not installed.
+fn dep_checks() -> Vec<Check> {
+    crate::deps::statuses()
+        .into_iter()
+        .map(|dep| {
+            let label = if dep.required {
+                dep.label.to_string()
+            } else {
+                format!("{} (optional)", dep.label)
+            };
+            if dep.installed {
+                check(&label, true, dep.found.join(", "))
+            } else if dep.required {
+                check(
+                    &label,
+                    false,
+                    format!("not found on PATH — install: {}", dep.install_url),
+                )
+            } else {
+                check(
+                    &label,
+                    true,
+                    format!(
+                        "not installed — Terp falls back without it — install: {}",
+                        dep.install_url
+                    ),
+                )
+            }
+        })
+        .collect()
 }
 
 pub fn render(checks: &[Check], style: Style) -> String {
@@ -143,7 +177,7 @@ pub fn render(checks: &[Check], style: Style) -> String {
             } else {
                 style.red("✗")
             };
-            format!("{mark} {:<20} {}\n", c.name, style.dim(&c.detail))
+            format!("{mark} {:<24} {}\n", c.name, style.dim(&c.detail))
         })
         .collect()
 }

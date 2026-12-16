@@ -9,6 +9,7 @@ import { CanvasAddon } from "xterm-addon-canvas";
 import { listen } from "@tauri-apps/api/event";
 import "xterm/css/xterm.css";
 import { api } from "@/lib/tauri";
+import { shiftEnterNewline } from "@/lib/keys";
 import { useTerp, type Theme } from "@/store";
 import {
   isPermissionGranted,
@@ -205,6 +206,15 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
     // PTY (xterm sends Cmd+<letter> as input on macOS by default).
     term.attachCustomKeyEventHandler((ev) => {
       if (ev.type !== "keydown") return true;
+      // Shift+Enter → line feed, so agent CLIs insert a next line in the
+      // typed message instead of submitting it (plain Enter still sends "\r").
+      const newline = shiftEnterNewline(ev);
+      if (newline !== null) {
+        ev.preventDefault();
+        const id = sessionRef.current;
+        if (id !== null) api.sessionWrite(id, newline).catch(() => {});
+        return false;
+      }
       const meta = ev.metaKey && !ev.shiftKey && !ev.altKey;
       if (meta) {
         const k = ev.key.toLowerCase();
