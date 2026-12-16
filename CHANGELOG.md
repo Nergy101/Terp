@@ -4,6 +4,12 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.6] - 2026-12-16
+
+### Added
+
+- Dependencies panel, doctor dependency checks, docs install links; gh optional with git fallback
+
 ## [0.1.5] - 2026-12-16
 
 ### Added
