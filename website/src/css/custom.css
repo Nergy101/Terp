@@ -70,3 +70,9 @@
 .theme-compare__label { position: absolute; bottom: 0.75rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 0.8rem; pointer-events: none; }
 .theme-compare__label--left { left: 0.75rem; }
 .theme-compare__label--right { right: 0.75rem; }
+
+/* Click-to-zoom screenshots (src/clientModules/zoom.ts) */
+img.screenshot { cursor: zoom-in; }
+.theme-compare img.screenshot { cursor: ew-resize; }
+.zoom-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1.5rem; background: rgba(0, 0, 0, 0.85); cursor: zoom-out; }
+.zoom-overlay img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6); }
