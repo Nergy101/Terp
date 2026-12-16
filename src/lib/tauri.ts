@@ -279,6 +279,8 @@ export const api = {
     trackBusy(invoke<string>("create_worktree", { path, branch })),
   removeWorktree: (path: string, branch: string) =>
     trackBusy(invoke<void>("remove_worktree", { path, branch })),
+  /** Tell the tray / Windows taskbar how many agents need the user. */
+  reportAttention: (count: number) => invoke<void>("report_attention", { count }),
   listSessions: () => invoke<AgentSession[]>("list_sessions"),
   spawnAgent: (cli: string, cwd: string, args: string[], goal?: string) =>
     invoke<number>("spawn_agent", { cli, cwd, args, goal: goal ?? null }),

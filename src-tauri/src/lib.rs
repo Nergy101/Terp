@@ -21,6 +21,7 @@ pub mod procs;
 pub mod prs;
 pub mod stacks;
 pub mod summarize;
+pub mod tray;
 
 use commands::AppState;
 
@@ -110,6 +111,8 @@ pub fn run() {
                 db: db.clone(),
                 procs: procs.clone(),
             });
+
+            tray::setup(app.handle(), procs.clone())?;
 
             // Background watcher → rescan → emit `projects://updated`.
             // The watcher reconciles against config on every tick so roots added
@@ -230,6 +233,7 @@ pub fn run() {
             commands::agents::run_agent_prompt,
             commands::settings::list_presets,
             commands::settings::set_presets,
+            commands::tray::report_attention,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Terp");
