@@ -10,16 +10,3 @@
 .note { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; color: #7e93a5; }
 .scene { margin-top: auto; line-height: 0; }
 .scene :global(.terp-hero-svg) { display: block; width: 100%; height: auto; image-rendering: pixelated; }
-
-/* Pixel scene animations, ported from the brand hero.html */
-.scene :global(.h-sky){animation:h-sky 24s linear infinite}
-.scene :global(.h-sun){animation:h-sun 24s steps(120) infinite}
-.scene :global(.h-night){animation:h-night 24s step-end infinite}
-.scene :global(.h-dim){animation:h-dim 24s linear infinite}
-.scene :global(.h-tw){animation:h-tw 2s step-end infinite}
-.scene :global(.h-wave){animation:h-wave 1.2s steps(4) infinite}
-.scene :global(.h-sa){animation:h-sa .5s step-end infinite}
-.scene :global(.h-sb){animation:h-sb .5s step-end infinite}
-.scene :global(.h-boat){animation:h-boat 24s steps(72) infinite}
-.scene :global(.h-fly){animation:h-fly 3s ease-in-out infinite}
-@media (prefers-reduced-motion: reduce){ .scene :global([class^="h-"]), .scene :global([class*=" h-"]) { animation: none !important; } }
