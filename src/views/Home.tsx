@@ -23,6 +23,7 @@ import { arrangeProjects, DEFAULT_PROJECT_VIEW, isFiltering, matchesView, type P
 import { ProjectFilterBar } from "@/views/HomeProjectFilter";
 import { BookmarkToggle, ProjectRow } from "@/views/HomeProjectRow";
 import { HomeSessionRow, SessionCounts } from "@/views/HomeSessionRow";
+import { NoSessionsBanner } from "@/shell/NoSessionsBanner";
 import { StopAllButton } from "@/views/HomeStopAll";
 import { goIntoSession } from "@/lib/goIntoSession";
 import { agentsWithExtras } from "@/lib/agentCatalog";
@@ -120,7 +121,6 @@ export function Home() {
   const {
     data: sessions,
     isLoading: sessionsLoading,
-    isFetching: sessionsFetching,
   } = useQuery({
     queryKey: ["sessions"],
     queryFn: api.listSessions,
@@ -272,7 +272,7 @@ export function Home() {
         <BentoCard
           title="Sessions"
           className="md:col-span-2 min-w-0"
-          loading={sessionsLoading || sessionsFetching}
+          loading={sessionsLoading}
           action={
             <span className="flex items-center gap-3">
               <SessionCounts sessions={sessions ?? []} attention={attentionSessionIds} />
@@ -299,7 +299,7 @@ export function Home() {
                 sessionDotState(s, now, Boolean(attentionSessionIds[s.id]));
               const running = rankRunningSessions(sessions ?? [], now, attentionSessionIds).map((r) => r.session);
               if (running.length === 0) {
-                return <p className="text-dim text-[14px]">No sessions running.</p>;
+                return <NoSessionsBanner />;
               }
               const allPaths = projects.map((p) => p.path);
               const capacity = agentCols * AGENTS_PER_COL;
