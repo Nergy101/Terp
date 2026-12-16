@@ -233,6 +233,8 @@ pub fn run() {
             commands::attention::dismiss_attention,
             commands::attention::set_alert_policy,
             commands::attention::snooze_session,
+            commands::cli::cli_status,
+            commands::cli::install_cli,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Terp");

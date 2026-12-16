@@ -138,9 +138,13 @@ fix: ## Auto-fix what can be fixed: cargo fmt + clippy --fix
 ##@ Building
 # =============================================================================
 
+.PHONY: cli
+cli: ## Build the terp command-line tool and stage it as a bundled sidecar
+	./scripts/build-cli.sh
+
 .PHONY: app
-app: ## Production Tauri build + installers for the current OS (slow)
-	$(NPM) run tauri build
+app: cli ## Production Tauri build + installers for the current OS, with the terp CLI inside (slow)
+	$(NPM) run tauri build -- --config src-tauri/tauri.bundle.conf.json
 
 .PHONY: artifacts
 artifacts: ## List built installers under target/*/release/bundle

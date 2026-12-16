@@ -264,6 +264,14 @@ export interface BeginWorkResult {
   reused: boolean;
 }
 
+export interface CliStatus {
+  bundled: string | null;
+  install_dir: string;
+  installed: boolean;
+  up_to_date: boolean;
+  on_path: boolean;
+}
+
 export const api = {
   scanProjects: () => trackBusy(invoke<ScanResult>("scan_projects")),
   rescan: () => trackBusy(invoke<ScanResult>("rescan")),
@@ -288,6 +296,9 @@ export const api = {
   setAlertPolicy: (doNotDisturb: boolean, aiSummaries: boolean) =>
     invoke<void>("set_alert_policy", { doNotDisturb, aiSummaries }),
   snoozeSession: (id: number, untilMs: number) => invoke<void>("snooze_session", { id, untilMs }),
+  /** The bundled `terp` command-line tool: where it would go, and whether it is installed and on PATH. */
+  cliStatus: () => invoke<CliStatus>("cli_status"),
+  installCli: () => invoke<CliStatus>("install_cli"),
   listSessions: () => invoke<AgentSession[]>("list_sessions"),
   spawnAgent: (cli: string, cwd: string, args: string[], goal?: string) =>
     invoke<number>("spawn_agent", { cli, cwd, args, goal: goal ?? null }),

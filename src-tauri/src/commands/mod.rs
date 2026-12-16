@@ -5,12 +5,14 @@
 //! - [`agents`] — agent task / planning sessions
 //! - [`settings`] — config, roots, bookmarks, agent modes, presets, external apps
 //! - [`boards`] — swrm boards, worktree overview, PRs, tickets, begin-work
+//! - [`cli`] — install the bundled `terp` command-line tool
 //! - [`paths`] — path completion for text inputs
 //! - [`attention`] — "needs you": watched session, alert policy, snooze
 
 pub mod agents;
 pub mod attention;
 pub mod boards;
+pub mod cli;
 pub mod paths;
 pub mod projects;
 pub mod sessions;

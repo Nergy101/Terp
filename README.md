@@ -35,6 +35,7 @@ It runs on **macOS, Windows and Linux** — x86_64 and aarch64.
 
 - [Download & install](#-download--install)
 - [Features](#-features)
+- [Command line](#-command-line)
 - [How it works](#-how-it-works)
 - [Configuration](#%EF%B8%8F-configuration)
 - [Building from source](#%EF%B8%8F-building-from-source)
@@ -113,6 +114,30 @@ Ticket trackers use existing CLIs where possible: **GitHub** via `gh`, **Azure D
   available* with release notes, and downloads + installs the signed update in place with a
   progress bar and a *Restart now* button.
 - **Optional swrm (swarmboard) integration** — off by default; when enabled shows kanban boards.
+
+---
+
+## ⌨️ Command line
+
+Terp ships a `terp` command that checks on and steers your agents from any shell. Install it from
+**Settings → Command line → Install command-line tool** (or grab a standalone archive from the
+releases page), then:
+
+```bash
+terp                      # splash + one status line
+terp status --watch       # who is running, who needs you
+terp new claude --worktree fix-login --goal "Fix the login redirect"   # prints the session id
+terp attach 3             # use it from this terminal; Ctrl-] lets go, it keeps running
+terp wait 3 --timeout 600 # exit 0 finished · 10 needs you · 124 timeout
+terp send 3 1 --enter     # answer a question
+terp prompt               # shell-prompt segment (⛵2 ●1), read from a status file
+terp doctor               # check the install
+```
+
+Add `--json` for scripts, `--no-color` (or `NO_COLOR`) for plain text, `--no-launch` to fail with
+exit code 3 instead of starting the app. `terp new` only starts configured agents inside your
+configured folders. The app listens on a user-only local socket (`~/.terp/terp.sock`), never on the
+network. Full reference: the *Command line* page of the docs site (`website/`).
 
 ---
 
@@ -233,7 +258,8 @@ Run `make` or `make help` to list them. Highlights:
 | `make test` | `cargo test` |
 | `make check` | Everything CI checks: frontend build, fmt, clippy, Rust tests |
 | `make fix` | `cargo fmt` + `cargo clippy --fix` |
-| `make app` | Production Tauri build + installers for the current OS |
+| `make cli` | Build the `terp` command line and stage it as a bundled sidecar |
+| `make app` | Production Tauri build + installers for the current OS, with `terp` inside |
 | `make artifacts` | List built installers under `src-tauri/target/*/release/bundle` |
 | `make clean` / `make distclean` | Remove build output / also `node_modules` |
 | `make version` | Print the current version |
@@ -425,18 +451,27 @@ Terp/
 │   │                           # XTermView, AgentLogo, Toasts, Cheatsheet, …
 │   └── views/                  # Home, HomeOverview, HomeQuickActions, HomeWorktrees,
 │                               # Focus, Plan, Sessions, Diff, Board, Settings, UpdatesPanel
-├── src-tauri/                  # Tauri 2 (Rust) backend
-│   ├── src/lib.rs              # Tauri commands (scan, sessions, git, agent tasks, …)
+├── crates/terp-core/           # the backend as a library, plus the `terp` command line
+│   ├── src/lib.rs              # `Core`: db + sessions + attention, shared by app and CLI
 │   ├── src/config.rs           # ~/.terp/config.toml model + agent modes
 │   ├── src/git.rs              # git operations + stack detection
 │   ├── src/indexer.rs          # workspace scan + root watcher
-│   ├── src/procs.rs            # PTY session management
+│   ├── src/procs.rs            # PTY sessions, virtual screens, output listeners
+│   ├── src/attention.rs        # "needs you" detection, alert policy, snooze
+│   ├── src/ipc/                # local-socket server + client, protocol v1
+│   ├── src/cli/                # the `terp` commands
 │   ├── src/db.rs               # SQLite cache + kv (history, bookmarks, presets)
 │   ├── src/begin_work.rs       # ticket → worktree → context bundle
-│   ├── src/adapters/           # board (swrm), tracker, vcs, worktree adapters
+│   └── src/adapters/           # board (swrm), tracker, vcs, worktree adapters
+├── src-tauri/                  # `terp-app`: the Tauri 2 shell (thin command wrappers)
+│   ├── src/sink.rs             # forwards core events to the window, tray and notifications
+│   ├── src/tray.rs             # tray icon + Windows taskbar overlay
 │   ├── icons/                  # app icon (anchor) — generated with `npx tauri icon`
-│   └── tauri.conf.json         # app identifier, window, bundle config
+│   ├── tauri.conf.json         # app identifier, window, bundle config
+│   └── tauri.bundle.conf.json  # adds the bundled `terp` sidecar for release builds
+├── website/                    # documentation site (Docusaurus)
 ├── scripts/
+│   ├── build-cli.sh            # builds `terp` and stages it as a bundled sidecar
 │   ├── release.sh              # the release & version-tagging script
 │   └── changelog.mjs           # keeps CHANGELOG.md + release notes in sync
 ├── .github/workflows/

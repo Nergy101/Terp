@@ -8,6 +8,7 @@ import { THEME_SWATCH } from "@/theme/swatches";
 import { api } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { UpdatesPanel } from "@/views/UpdatesPanel";
+import { CliPanel } from "@/views/CliPanel";
 import { AgentModesSection } from "@/views/AgentModes";
 import { agentsWithExtras } from "@/lib/agentCatalog";
 import { useTerp } from "@/store";
@@ -84,6 +85,9 @@ export function Settings() {
 
         {/* Updates — check for a newer Terp release and install it in place */}
         <UpdatesPanel active={settingsOpen} />
+
+        {/* Command line — put the bundled `terp` on PATH */}
+        <CliPanel active={settingsOpen} />
 
         {/* Appearance — every Terp theme, each with its paired icon */}
         <div className="px-4 py-3 border-b border-border shrink-0">

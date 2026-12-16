@@ -150,9 +150,31 @@ jobs:
             exit 1
           fi
 
+      # The `terp` command-line tool ships inside the app (bundled sidecar, see
+      # src-tauri/tauri.bundle.conf.json) and as a standalone download.
+      - name: Build the terp CLI
+        shell: bash
+        run: ./scripts/build-cli.sh ${{ matrix.target }}
+
+      - name: Package the terp CLI
+        shell: bash
+        run: |
+          mkdir -p cli-dist
+          if [ "${RUNNER_OS}" = "Windows" ]; then
+            7z a "cli-dist/terp-cli-${{ matrix.target }}.zip" "./target/${{ matrix.target }}/release/terp.exe"
+          else
+            tar -C "target/${{ matrix.target }}/release" -czf "cli-dist/terp-cli-${{ matrix.target }}.tar.gz" terp
+          fi
+
+      - name: Upload the terp CLI
+        uses: actions/upload-artifact@v7
+        with:
+          name: terp-${{ needs.version.outputs.version }}-${{ matrix.artifact_name }}-cli
+          path: cli-dist/*
+
       - name: Build Tauri app
         shell: bash
-        run: npm run tauri build -- --target ${{ matrix.target }}
+        run: npm run tauri build -- --target ${{ matrix.target }} --config src-tauri/tauri.bundle.conf.json
         env:
           CI: true
           # No Apple Developer certificate: ad-hoc sign so macOS runs the bundle
@@ -246,6 +268,21 @@ jobs:
             -exec cp {} "dist/terp-${VERSION}-linux-aarch64.AppImage" \; 2>/dev/null || true
           find artifacts/terp-*-aarch64-linux -name '*.deb' \
             -exec cp {} "dist/terp-${VERSION}-linux-aarch64.deb" \; 2>/dev/null || true
+
+          # The standalone command-line tool: terp-<version>-cli-<os>-<arch>.tar.gz (.zip on Windows)
+          for pair in \
+            "aarch64-apple-darwin:macos-aarch64:tar.gz" "x86_64-apple-darwin:macos-x86_64:tar.gz" \
+            "x86_64-unknown-linux-gnu:linux-x86_64:tar.gz" "aarch64-unknown-linux-gnu:linux-aarch64:tar.gz" \
+            "x86_64-pc-windows-msvc:windows-x86_64:zip" "aarch64-pc-windows-msvc:windows-aarch64:zip"; do
+            IFS=: read -r triple name ext <<< "$pair"
+            find artifacts -name "terp-cli-${triple}.${ext}" \
+              -exec cp {} "dist/terp-${VERSION}-cli-${name}.${ext}" \; 2>/dev/null || true
+            if [ ! -f "dist/terp-${VERSION}-cli-${name}.${ext}" ]; then
+              echo "::error::missing CLI: terp-${VERSION}-cli-${name}.${ext}"
+              ls -la dist
+              exit 1
+            fi
+          done
 
           # Every platform must have produced its installers + the signed
           # updater bundle the in-app updater downloads.

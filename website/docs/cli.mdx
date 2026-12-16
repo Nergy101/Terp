@@ -7,30 +7,46 @@ sidebar_position: 5
 import SceneHeader from '@site/src/components/SceneHeader';
 
 <SceneHeader scene="hightide">
-The `terp` command line drives the running app from your shell and from scripts.
+The `terp` command line checks on and steers your agents from any shell, and from scripts.
 </SceneHeader>
 
-:::info Arriving in the next release
-The `terp` CLI is not in the current release yet. This page documents the planned interface and may change before it ships. Watch the [Changelog](https://github.com/Nergy101/Terp/blob/main/CHANGELOG.md).
-:::
+## Install
 
-The CLI talks to the Terp desktop app, so the app must be running (otherwise it exits with code `3`).
+The command ships inside the app. Open **Settings → Command line → Install command-line tool**:
+
+- **macOS and Linux:** links `terp` into `/usr/local/bin` when you can write there, otherwise into `~/.local/bin`. The link points into the app, so updating Terp updates the command.
+- **Windows:** copies `terp.exe` to `%LOCALAPPDATA%\Programs\Terp\bin` and adds that folder to your user `PATH`.
+
+Settings tells you if the folder is not on your `PATH` yet. You can also download a standalone `terp-<version>-cli-<os>-<arch>` archive from the [releases page](https://github.com/Nergy101/Terp/releases).
+
+Run `terp doctor` to check that the command, the app and the socket work together.
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `terp status` | Overall workspace status: running agents, repos needing attention, who needs you |
-| `terp ls` | List projects, worktrees and sessions |
-| `terp open <path>` | Open a project or worktree in Focus |
-| `terp new --worktree` | Create a new worktree and start the folder's agent in it |
-| `terp attach <session>` | Attach your terminal to a running session |
-| `terp send <session> <text>` | Send input to a session |
-| `terp wait <session>` | Block until the agent finishes or needs you, or a timeout is hit |
-| `terp kill <session>` | Stop a session |
-| `terp prompt` | Start an agent with a prompt |
-| `terp doctor` | Check the installation, app connection and agent CLIs on your `PATH` |
-| `terp completions <shell>` | Print shell completions (bash, zsh, fish) |
+| `terp` | The splash and one status line |
+| `terp status [--watch]` | Agents running, who needs you, repos needing attention |
+| `terp ls [--all]` | Live sessions; `--all` adds past ones |
+| `terp open [path]` | Open a repo in Focus (default: the git root of the current folder) |
+| `terp new <agent> [--cwd DIR] [--worktree BRANCH] [--mode M] [--goal TEXT] [-- ARGS]` | Start an agent, optionally in a new worktree; prints the session id |
+| `terp attach <id\|agent\|project>` | Use a running session from your terminal. `Ctrl-]` lets go; the session keeps running |
+| `terp send <id> <text> [--enter]` | Type into a session, for example to answer a question |
+| `terp wait [target] [--any] [--timeout S]` | Wait until an agent needs you or has finished |
+| `terp kill <id> [-y]` | Stop a session (asks first unless `-y`) |
+| `terp prompt` | A short segment for your shell prompt, read from a status file in a few milliseconds |
+| `terp doctor` | Check the installation |
+| `terp completions <shell>` | Completions for bash, zsh, fish, elvish or powershell |
+
+Global flags: `--json` for machine-readable output, `--no-color` (or `NO_COLOR`), `-q` for less output, `--no-launch` to fail instead of starting the app.
+
+`new`, `open`, `send`, `kill`, `attach` and `wait` start Terp when it is not running and wait up to ten seconds for it. `status` and `ls --all` also work with the app closed: they read the database read-only.
+
+`terp new` only starts agents you have configured, or `shell`, and only inside your configured folders. Arguments go to the agent as given and never through a shell.
+
+:::note Windows
+`terp attach` is not supported on Windows yet. Everything else is.
+:::
 
 ## Exit codes
 
@@ -41,25 +57,35 @@ The CLI talks to the Terp desktop app, so the app must be running (otherwise it 
 | `0` | OK |
 | `1` | Error |
 | `2` | Usage error |
-| `3` | Terp app is not running |
-| `10` | An agent needs you |
-| `124` | Timeout |
+| `3` | Terp is not running (with `--no-launch`) |
+| `10` | An agent needs you (`terp wait`) |
+| `124` | Timeout (`terp wait --timeout`) |
 
 </div>
 
 ## Scripting
 
-Exit codes make the CLI easy to compose:
-
 ```bash
-terp new --worktree
-terp wait --timeout 600
+id=$(terp new claude --worktree fix-login --goal "Fix the login redirect")
+terp wait "$id" --timeout 1800
 case $? in
   0)   echo "agent finished" ;;
-  10)  echo "agent needs you" ;;
+  10)  echo "agent needs you: terp attach $id" ;;
   124) echo "timed out" ;;
-  3)   echo "start the Terp app first" ;;
 esac
 ```
 
-Command names and exit codes are final in intent; flags such as `--timeout` are illustrative until release.
+A session counts as *finished* when it has exited, is gone, or has gone quiet without asking you anything.
+
+## In your shell prompt
+
+`terp prompt` prints `⛵2 ●1` (two agents running, one needs you) and nothing when idle. It reads `~/.terp/status.json`, which the app refreshes every few seconds, and ignores it when stale.
+
+```bash
+# zsh
+PROMPT='$(terp prompt) '$PROMPT
+```
+
+## Security
+
+The app listens on a local socket only: `~/.terp/terp.sock` (mode `0600`, in a `0700` folder) on macOS and Linux, a per-user named pipe on Windows. It never listens on the network.

@@ -8,6 +8,7 @@ pub mod adapters;
 pub mod attention;
 pub mod begin_work;
 pub mod cli;
+pub mod cli_install;
 pub mod common;
 pub mod config;
 pub mod conversations;
