@@ -51,7 +51,7 @@
 @keyframes h-sa{0%{opacity:1}50%{opacity:0}}
 @keyframes h-sb{0%{opacity:0}50%{opacity:1}}
 @keyframes h-boat{from{transform:translateX(-6px)}to{transform:translateX(66px)}}
-@keyframes h-rise{0%,50%{transform:translateY(var(--drop))}60%,72%{transform:translateY(0)}82%,100%{transform:translateY(var(--drop))}}
+@keyframes h-rise{0%,44%{transform:translateY(var(--drop))}54%,84%{transform:translateY(0)}94%,100%{transform:translateY(var(--drop))}}
 @keyframes h-fly{0%,100%{transform:translate(0,0);opacity:.2}30%{transform:translate(1px,-1px);opacity:1}60%{transform:translate(-1px,-2px);opacity:.4}}
 
 .theme-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
