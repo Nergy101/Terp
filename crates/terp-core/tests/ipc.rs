@@ -179,3 +179,107 @@ fn spawning_outside_the_configured_folders_is_refused_over_the_wire() {
         other => panic!("expected invalid_params, got {other:?}"),
     }
 }
+
+fn decode(b64: &str) -> String {
+    use base64::Engine as _;
+    String::from_utf8_lossy(
+        &base64::engine::general_purpose::STANDARD
+            .decode(b64)
+            .unwrap(),
+    )
+    .into_owned()
+}
+
+#[test]
+fn attach_replays_what_was_printed_then_streams_new_output_until_exit() {
+    let dir = tempfile::tempdir().unwrap();
+    let (path, procs) = start_server_with(&dir, Arc::new(NoopSink));
+    let cwd = dir.path().to_string_lossy().to_string();
+    let script = "echo before; read line; echo got:$line; sleep 0.2";
+    let id = procs
+        .spawn_with_goal(
+            Arc::new(NoopSink),
+            "sh",
+            &cwd,
+            &["-c".into(), script.into()],
+            None,
+        )
+        .unwrap();
+    // Let "before" reach the buffer so it arrives through the replay, not the live stream.
+    for _ in 0..50 {
+        if procs
+            .output_snapshot(id)
+            .is_some_and(|o| !o.chunks.is_empty())
+        {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+
+    let mut listener = connect(&path).unwrap();
+    let mut control = connect(&path).unwrap();
+    let mut replayed = String::new();
+    let mut live = String::new();
+    let mut saw_exit = false;
+    let mut typed = false;
+    listener
+        .stream("sessions.attach", json!({ "id": id }), |event, data| {
+            match event {
+                "replay" => {
+                    for chunk in data["chunks"].as_array().unwrap() {
+                        replayed.push_str(&decode(chunk.as_str().unwrap()));
+                    }
+                    if !typed {
+                        typed = true;
+                        control
+                            .call("sessions.write", json!({ "id": id, "data": "hi\n" }))
+                            .unwrap();
+                    }
+                }
+                "output" => live.push_str(&decode(data["b64"].as_str().unwrap())),
+                "exit" => saw_exit = true,
+                _ => {}
+            }
+            !saw_exit
+        })
+        .unwrap();
+
+    assert!(replayed.contains("before"), "replay: {replayed:?}");
+    assert!(
+        !live.contains("before"),
+        "nothing may be sent twice: {live:?}"
+    );
+    assert!(live.contains("got:hi"), "live: {live:?}");
+    assert!(saw_exit);
+}
+
+#[test]
+fn attaching_to_a_missing_session_is_an_error_and_resize_reaches_the_pty() {
+    let dir = tempfile::tempdir().unwrap();
+    let (path, procs) = start_server_with(&dir, Arc::new(NoopSink));
+    let mut client = connect(&path).unwrap();
+    match client.stream("sessions.attach", json!({ "id": 999 }), |_, _| true) {
+        Err(ClientError::Rpc(e)) => assert_eq!(e.code, "no_such_session"),
+        other => panic!("expected no_such_session, got {other:?}"),
+    }
+
+    let cwd = dir.path().to_string_lossy().to_string();
+    let id = procs
+        .spawn_with_goal(
+            Arc::new(NoopSink),
+            "sh",
+            &cwd,
+            &["-c".into(), "sleep 5".into()],
+            None,
+        )
+        .unwrap();
+    client
+        .call(
+            "sessions.resize",
+            json!({ "id": id, "rows": 30, "cols": 100 }),
+        )
+        .unwrap();
+    let lines = procs.screen_lines(id).unwrap();
+    assert_eq!(lines.len(), 30);
+    procs.kill(id).unwrap();
+}

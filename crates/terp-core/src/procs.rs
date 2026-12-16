@@ -7,6 +7,7 @@ use std::collections::{HashMap, VecDeque};
 use std::io::{Read, Write};
 use std::sync::atomic::AtomicI64;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, OnceLock};
 
 #[derive(Debug, Clone, Serialize)]
@@ -65,6 +66,23 @@ impl OutputBuffer {
         }
         seq
     }
+}
+
+/// What a live listener (`terp attach`) hears from a session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SessionEvent {
+    Output { seq: u64, bytes: Vec<u8> },
+    Exit,
+}
+
+type Listeners = Arc<Mutex<Vec<Sender<SessionEvent>>>>;
+
+/// Send to every listener, forgetting the ones that hung up.
+fn broadcast(listeners: &Listeners, event: &SessionEvent) {
+    listeners
+        .lock()
+        .unwrap()
+        .retain(|tx| tx.send(event.clone()).is_ok());
 }
 
 /// Snapshot of a session's buffered output (for terminal re-attach).
@@ -194,6 +212,8 @@ struct SessionHandle {
     master: Box<dyn MasterPty + Send>,
     /// Ring buffer of recent output chunks (seq, bytes) for re-attach replay.
     out: Arc<Mutex<OutputBuffer>>,
+    /// Live listeners. Always locked after `out`, so a new listener sees every chunk exactly once.
+    listeners: Listeners,
     /// Taken once at spawn: `MasterPty::take_writer` hands out the writer only
     /// once, so writing through it must be reused across `write` calls.
     writer: Box<dyn Write + Send>,
@@ -337,6 +357,7 @@ impl Procs {
         // incremental UTF-8/parser state and must see the raw bytes.
         let status = Arc::new(Mutex::new(SessionStatus::Running));
         let out = Arc::new(Mutex::new(OutputBuffer::default()));
+        let listeners: Listeners = Arc::new(Mutex::new(Vec::new()));
         let last_output_at = Arc::new(AtomicI64::new(chrono::Utc::now().timestamp_millis()));
         let screen = Arc::new(Mutex::new(vt100::Parser::new(PTY_ROWS, PTY_COLS, 0)));
         {
@@ -345,6 +366,7 @@ impl Procs {
             let sink = sink.clone();
             let status = status.clone();
             let out = out.clone();
+            let listeners = listeners.clone();
             let last_output_at = last_output_at.clone();
             let screen = screen.clone();
             std::thread::spawn(move || {
@@ -363,7 +385,18 @@ impl Procs {
                                 );
                             }
                             screen.lock().unwrap().process(&bytes);
-                            let seq = out.lock().unwrap().push(bytes.clone());
+                            let seq = {
+                                let mut buffer = out.lock().unwrap();
+                                let seq = buffer.push(bytes.clone());
+                                broadcast(
+                                    &listeners,
+                                    &SessionEvent::Output {
+                                        seq,
+                                        bytes: bytes.clone(),
+                                    },
+                                );
+                                seq
+                            };
                             let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
                             // `{seq, b64}`: seq lets a re-attaching terminal skip
                             // chunks it already replayed from the snapshot.
@@ -374,6 +407,10 @@ impl Procs {
                     }
                 }
                 *status.lock().unwrap() = SessionStatus::Exited;
+                {
+                    let _ordered = out.lock().unwrap();
+                    broadcast(&listeners, &SessionEvent::Exit);
+                }
                 sink.emit(&format!("session://exit/{id}"), serde_json::Value::Null);
             });
         }
@@ -387,6 +424,7 @@ impl Procs {
             child,
             master,
             out,
+            listeners,
             writer,
             status,
             started_at,
@@ -418,6 +456,36 @@ impl Procs {
             last_seq: buf.last_seq,
             chunks,
         })
+    }
+
+    /// Listen to a session: what it has printed so far (to redraw from) and then everything new.
+    /// The receiver disconnects when the session is gone.
+    pub fn subscribe(&self, id: u64) -> Option<(SessionOutput, Receiver<SessionEvent>)> {
+        use base64::Engine as _;
+        let sessions = self.sessions.lock().unwrap();
+        let h = sessions.get(&id)?;
+        let buffer = h.out.lock().unwrap();
+        let (tx, rx) = channel();
+        if *h.status.lock().unwrap() == SessionStatus::Exited {
+            let _ = tx.send(SessionEvent::Exit);
+        } else {
+            h.listeners.lock().unwrap().push(tx);
+        }
+        let chunks = buffer
+            .chunks
+            .iter()
+            .map(|(seq, data)| SessionOutputChunk {
+                seq: *seq,
+                b64: base64::engine::general_purpose::STANDARD.encode(data),
+            })
+            .collect();
+        Some((
+            SessionOutput {
+                last_seq: buffer.last_seq,
+                chunks,
+            },
+            rx,
+        ))
     }
 
     /// The text on a session's screen right now, one entry per row (trailing blanks trimmed); None when unknown.

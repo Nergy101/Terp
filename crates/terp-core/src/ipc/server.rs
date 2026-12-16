@@ -85,6 +85,7 @@ fn serve_connection(core: &Core, stream: Stream) -> io::Result<()> {
     while let Some(request) = read_line::<Request>(&mut reader)? {
         let answer = answer(core, &request, &mut greeted, &mut send);
         let frame = match answer {
+            Ok(_) if methods::is_stream(&request.method) => Frame::end(request.id),
             Ok(result) => Frame::ok(request.id, result),
             Err(error) => Frame::err(request.id, error),
         };

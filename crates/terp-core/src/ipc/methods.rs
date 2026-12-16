@@ -11,11 +11,15 @@ pub trait EventOut {
     fn event(&mut self, event: &str, data: Value) -> std::io::Result<()>;
 }
 
-pub fn dispatch(
-    core: &Core,
-    request: &Request,
-    _out: &mut dyn EventOut,
-) -> Result<Value, RpcError> {
+/// Methods that answer with a stream of events and then `end`, instead of one result.
+pub fn is_stream(method: &str) -> bool {
+    matches!(method, "sessions.attach")
+}
+
+/// How long an attach stream may stay silent before it sends a `ping` (which also notices a hung-up client).
+const PING_EVERY: std::time::Duration = std::time::Duration::from_secs(5);
+
+pub fn dispatch(core: &Core, request: &Request, out: &mut dyn EventOut) -> Result<Value, RpcError> {
     match request.method.as_str() {
         "status" => to_value(status::snapshot(core)),
         "sessions.list" => to_value(status::sessions(core)),
@@ -36,6 +40,18 @@ pub fn dispatch(
             require_session(core, target.id)?;
             core.procs.kill(target.id).map_err(RpcError::failed)?;
             Ok(Value::Null)
+        }
+        "sessions.resize" => {
+            let size: Resize = params(request)?;
+            require_session(core, size.id)?;
+            core.procs
+                .resize(size.id, size.rows, size.cols)
+                .map_err(RpcError::failed)?;
+            Ok(Value::Null)
+        }
+        "sessions.attach" => {
+            let target: SessionId = params(request)?;
+            attach(core, target.id, out)
         }
         "projects.open" => {
             let open: OpenProject = params(request)?;
@@ -75,6 +91,47 @@ pub fn hello(request: &Request) -> Result<Value, RpcError> {
 #[derive(Deserialize)]
 struct SessionId {
     id: u64,
+}
+
+#[derive(Deserialize)]
+struct Resize {
+    id: u64,
+    rows: u16,
+    cols: u16,
+}
+
+/// Replay what the session printed, then stream new output until it exits or the client leaves.
+fn attach(core: &Core, id: u64, out: &mut dyn EventOut) -> Result<Value, RpcError> {
+    use crate::procs::SessionEvent;
+    let (replay, events) = core
+        .procs
+        .subscribe(id)
+        .ok_or_else(|| RpcError::new("no_such_session", format!("no session with id {id}")))?;
+    let send = |out: &mut dyn EventOut, event: &str, data: Value| {
+        out.event(event, data)
+            .map_err(|e| RpcError::new("disconnected", e.to_string()))
+    };
+    let chunks: Vec<&str> = replay.chunks.iter().map(|c| c.b64.as_str()).collect();
+    send(
+        out,
+        "replay",
+        json!({ "chunks": chunks, "last_seq": replay.last_seq }),
+    )?;
+    loop {
+        match events.recv_timeout(PING_EVERY) {
+            Ok(SessionEvent::Output { seq, bytes }) if seq > replay.last_seq => {
+                use base64::Engine as _;
+                let b64 = base64::engine::general_purpose::STANDARD.encode(bytes);
+                send(out, "output", json!({ "seq": seq, "b64": b64 }))?;
+            }
+            Ok(SessionEvent::Output { .. }) => {}
+            Ok(SessionEvent::Exit) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                send(out, "exit", Value::Null)?;
+                return Ok(Value::Null);
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => send(out, "ping", Value::Null)?,
+        }
+    }
 }
 
 #[derive(Deserialize)]

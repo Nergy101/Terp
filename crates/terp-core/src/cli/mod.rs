@@ -1,4 +1,5 @@
 //! The `terp` command line: check on and steer the agents that Terp runs.
+mod attach;
 mod control;
 mod data;
 mod doctor;
@@ -77,6 +78,11 @@ enum Command {
         #[arg(last = true)]
         args: Vec<String>,
     },
+    /// Use a running session from this terminal (Ctrl-] to let go; it keeps running)
+    Attach {
+        /// A session id, or the agent or project name of exactly one session
+        target: String,
+    },
     /// Type into a session, e.g. answer `1`
     Send {
         id: u64,
@@ -144,6 +150,10 @@ pub fn run() -> ExitCode {
                 goal,
                 args,
             },
+        ),
+        Some(Command::Attach { target }) => control::exit_code(
+            attach::resolve(&target, cli.no_launch)
+                .and_then(|id| attach::attach(id, cli.no_launch)),
         ),
         Some(Command::Send { id, text, enter }) => {
             control::exit_code(control::send(id, &text, enter, cli.no_launch))

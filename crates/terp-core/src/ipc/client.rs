@@ -127,8 +127,10 @@ impl Client {
                     RpcError::new("unknown", "the app reported an error")
                 })));
             }
-            if let (Some(event), Some(data)) = (frame.event.as_deref(), frame.data.as_ref()) {
-                if !on_event(event, data) {
+            // `"data": null` arrives as a missing field, so an event without data carries null.
+            if let Some(event) = frame.event.as_deref() {
+                let data = frame.data.unwrap_or(Value::Null);
+                if !on_event(event, &data) {
                     return Ok(());
                 }
             }
