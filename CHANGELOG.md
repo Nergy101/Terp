@@ -4,6 +4,16 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5] - 2026-12-16
+
+### Added
+
+- Terp list is an alias for terp ls
+
+### Fixed
+
+- Settings offers 'Update CLI' when the installed command is not the bundled build
+
 ## [0.1.4] - 2026-12-16
 
 ### Added
