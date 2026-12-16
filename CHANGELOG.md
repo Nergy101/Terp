@@ -8,12 +8,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Overview: the first tile reads "projects · worktrees" with both counts, "agents" is "agents running", and dirty and ahead/behind are one "git repos" tile.
+- Installing the command line (Settings → CLI) now also puts it on your PATH: it adds the folder to your zsh, bash and fish profiles (Windows already did this). Open a new terminal afterwards.
+- Settings → "Window icon" is now **App icon**, and it also changes the macOS Dock icon, at once and without a restart.
 - Home: the Pull requests card, notification and top-strip details, git status and project scanning, and the agent catalog were refined.
 
 ### Fixed
 
 - The loader's water now rises by a row while its bottom row stays blue, instead of the whole water sliding up.
-- The macOS installer's background art is now included at Retina resolution.
+- The macOS installer's background art is now included at Retina resolution and fits the window, so its bottom is no longer cut off.
 - The website hero's moon rises and sets like the sun, and its stars fade in only once the sky is dark.
 
 ## [0.1.1] - 2026-12-16

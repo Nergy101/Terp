@@ -146,7 +146,7 @@ export function Settings() {
           </div>
           <div className="text-[14px] text-dim mt-2">Theme is saved for the next launch.</div>
           <div className="flex items-center gap-2 mt-3 text-[14px] text-muted">
-            <span className="whitespace-nowrap">Window icon</span>
+            <span className="whitespace-nowrap">App icon</span>
             {(["scene", "delft"] as const).map((style) => (
               <button
                 key={style}
@@ -159,7 +159,7 @@ export function Settings() {
                 {style === "scene" ? "Follows status" : "Delft"}
               </button>
             ))}
-            <span className="text-dim">Windows and Linux taskbar; the macOS Dock keeps the app icon.</span>
+            <span className="text-dim">The Dock (macOS) or taskbar (Windows, Linux) icon; it changes at once.</span>
           </div>
           <label className="flex items-center gap-2 mt-3 text-[14px] text-muted cursor-pointer">
             <input type="checkbox" checked={ambientMotion} onChange={(e) => setAmbientMotion(e.target.checked)} />
@@ -174,7 +174,7 @@ export function Settings() {
                 sceneOverride === null ? "border-accent/50 bg-accent-soft text-accent" : "border-border hover:border-border-strong"
               }`}
               onClick={() => setSceneOverride(null)}
-              title="The header mark and window icon follow your workspace status"
+              title="The header mark and app icon follow your workspace status"
             >
               Follows status
             </button>
@@ -198,7 +198,7 @@ export function Settings() {
                 {s.name}
               </button>
             ))}
-            <span className="text-dim">Pinned scene for the header mark and window icon — “Follows status” uses the live one.</span>
+            <span className="text-dim">Pinned scene for the header mark and app icon — “Follows status” uses the live one.</span>
           </div>
         </div>
 

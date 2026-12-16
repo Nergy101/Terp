@@ -1,5 +1,7 @@
 //! Home → Overview cards (no sub-tabs — each section is its own card):
 //!   Overview (stat tiles) · Needs attention · Recent activity · Worktrees · Stacks
+import { describeGitRepos } from "@/lib/gitRepos";
+import { countProjects } from "@/lib/projectCounts";
 import { openProject } from "@/lib/openProject";
 import { timeAgo } from "@/lib/time";
 import { useMemo, useState, type ReactNode } from "react";
@@ -339,12 +341,13 @@ export function HomeOverview({
     }
   };
 
-  const counts: [string, number, string, string?][] = [
-    ["projects", projects.length, "text-text"],
+  const { projects: projectCount, worktrees: worktreeCount } = countProjects(projects);
+  const gitRepos = describeGitRepos(projects);
+  const counts: [string, number | string, string, string?][] = [
+    ["projects · worktrees", `${projectCount} · ${worktreeCount}`, "text-text"],
     ["sessions", (sessions ?? []).length, "text-text"],
-    ["agents", (sessions ?? []).filter((s) => isAgentCli(s.cli)).length, "text-accent"],
-    ["dirty", attention.filter((p) => p.dirty).length, "text-warn"],
-    ["ahead / behind", projects.filter((p) => p.ahead > 0 || p.behind > 0).length, "text-ok"],
+    ["agents running", (sessions ?? []).filter((s) => isAgentCli(s.cli)).length, "text-accent"],
+    ["git repos", gitRepos.needAttention, gitRepos.needAttention > 0 ? "text-warn" : "text-ok", gitRepos.detail],
   ];
 
   return (
@@ -360,11 +363,12 @@ export function HomeOverview({
           </button>
         }
       >
-        <div className="grid grid-cols-2 min-[700px]:grid-cols-5 gap-2">
-          {counts.map(([label, n, color]) => (
+        <div className="grid grid-cols-2 min-[700px]:grid-cols-4 gap-2">
+          {counts.map(([label, n, color, detail]) => (
             <div key={label} className="rounded-sm border border-border/70 bg-panel2/40 px-3 py-2">
               <div className={`mono text-2xl leading-none ${color}`}>{n}</div>
               <div className="text-faint text-[11px] uppercase tracking-wide mt-1.5">{label}</div>
+              {detail && <div className="text-dim text-[12px] mt-0.5">{detail}</div>}
             </div>
           ))}
         </div>

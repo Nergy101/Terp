@@ -152,7 +152,7 @@ function initialAmbientMotion(): boolean {
   }
 }
 
-/** Pinned brand scene for the header lockup / window icon; null = follow workspace status. */
+/** Pinned brand scene for the header lockup / app icon; null = follow workspace status. */
 function initialSceneOverride(): SceneId | null {
   const p = loadPersistedUi().sceneOverride;
   return p && SCENE_CHOICES.some((c) => c.id === p) ? p : null;
@@ -165,7 +165,7 @@ interface TerpState {
   setWindowIcon: (s: WindowIconStyle) => void;
   theme: Theme;
   setTheme: (t: Theme) => void;
-  /** Pinned brand scene (header lockup + window icon); null = follow workspace status. */
+  /** Pinned brand scene (header lockup + app icon); null = follow workspace status. */
   sceneOverride: SceneId | null;
   setSceneOverride: (s: SceneId | null) => void;
 

@@ -306,6 +306,8 @@ export const api = {
     invoke<void>("set_alert_policy", { doNotDisturb, aiSummaries }),
   snoozeSession: (id: number, untilMs: number) => invoke<void>("snooze_session", { id, untilMs }),
   /** The bundled `terp` command-line tool: where it would go, and whether it is installed and on PATH. */
+  /** Show these PNG bytes as the macOS Dock icon (null = the bundled mark). */
+  setAppIcon: (png: number[] | null) => invoke<void>("set_app_icon", { png }),
   cliStatus: () => invoke<CliStatus>("cli_status"),
   installCli: () => invoke<CliStatus>("install_cli"),
   listSessions: () => invoke<AgentSession[]>("list_sessions"),

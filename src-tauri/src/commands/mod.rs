@@ -13,6 +13,7 @@ pub mod agents;
 pub mod attention;
 pub mod boards;
 pub mod cli;
+pub mod dock;
 pub mod paths;
 pub mod projects;
 pub mod sessions;

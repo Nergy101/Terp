@@ -107,7 +107,7 @@ Ticket trackers use existing CLIs where possible: **GitHub** via `gh`, **Azure D
 - **Themes** — nine themes applied to the UI and terminals: dark *Graphite* (default), light
   *Paper*, *Delft*, *Handheld*, *1-bit light/dark*, *Sunset*, *Winter* and *Night* — with
   seasonal decorations (snow in Winter, fireflies at Night, reduced-motion aware). Settings
-  previews each theme with its colors, and the header mark / window icon can follow the live
+  previews each theme with its colors, and the header mark / app icon can follow the live
   workspace scene (calm, agent running, needs input, …) or a pinned one.
 - **In-app updates** — Settings → Updates shows the current version, checks the GitHub release
   feed automatically when opened (*Check for updates*), reports *Up to date* or *New version

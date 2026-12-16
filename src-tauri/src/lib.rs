@@ -17,20 +17,7 @@ pub fn run() {
     /// release the .icns from tauri.conf.json is used automatically).
     #[cfg(target_os = "macos")]
     fn set_dock_icon() {
-        use objc2::AllocAnyThread;
-        use objc2_app_kit::{NSApplication, NSImage};
-        use objc2_foundation::{MainThreadMarker, NSData};
-        static ICON: &[u8] = include_bytes!("../icons/128x128@2x.png");
-        let Some(mtm) = MainThreadMarker::new() else {
-            return;
-        };
-        unsafe {
-            let data = NSData::dataWithBytes_length(ICON.as_ptr() as *const _, ICON.len());
-            if let Some(image) = NSImage::initWithData(NSImage::alloc(), &data) {
-                let app = NSApplication::sharedApplication(mtm);
-                app.setApplicationIconImage(Some(&image));
-            }
-        }
+        commands::dock::set_dock_icon_from(commands::dock::BUNDLED_ICON);
     }
 
     tauri::Builder::default()
@@ -195,6 +182,7 @@ pub fn run() {
             commands::settings::get_config,
             commands::settings::set_root,
             commands::settings::set_project_override,
+            commands::dock::set_app_icon,
             commands::settings::remove_root,
             commands::paths::complete_path,
             commands::boards::list_boards,

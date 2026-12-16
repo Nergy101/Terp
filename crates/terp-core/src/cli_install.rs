@@ -32,6 +32,58 @@ pub fn dir_on_path(dir: &Path, path_env: &OsStr) -> bool {
     std::env::split_paths(path_env).any(|p| p == dir)
 }
 
+/// Marks the lines Terp adds to a shell profile, so they are written once and can be found again.
+const PROFILE_MARKER: &str = "# >>> terp command line >>>";
+const PROFILE_END: &str = "# <<< terp command line <<<";
+
+/// The shell profiles a folder gets added to: zsh always (macOS default), bash and fish when they are in use.
+fn profile_files(home: &Path) -> Vec<(PathBuf, bool)> {
+    let fish = home.join(".config/fish");
+    let mut files = vec![(home.join(".zshrc"), false)];
+    for bash in [".bashrc", ".bash_profile"] {
+        if home.join(bash).is_file() {
+            files.push((home.join(bash), false));
+        }
+    }
+    if fish.is_dir() {
+        files.push((fish.join("conf.d/terp.fish"), true));
+    }
+    files
+}
+
+fn profile_block(dir: &Path, fish: bool) -> String {
+    let line = if fish {
+        format!("fish_add_path \"{}\"", dir.display())
+    } else {
+        format!("export PATH=\"{}:$PATH\"", dir.display())
+    };
+    format!("\n{PROFILE_MARKER}\n{line}\n{PROFILE_END}\n")
+}
+
+/// Put `dir` on PATH for new terminals by appending to the user's shell profiles (once). Returns the files changed.
+pub fn add_to_shell_profiles(home: &Path, dir: &Path) -> std::io::Result<Vec<PathBuf>> {
+    let mut changed = Vec::new();
+    for (file, fish) in profile_files(home) {
+        let existing = std::fs::read_to_string(&file).unwrap_or_default();
+        if existing.contains(PROFILE_MARKER) {
+            continue;
+        }
+        if let Some(parent) = file.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&file, format!("{existing}{}", profile_block(dir, fish)))?;
+        changed.push(file);
+    }
+    Ok(changed)
+}
+
+/// Has Terp already put the folder on PATH through a shell profile (it takes effect in new terminals)?
+pub fn profiles_configured(home: &Path) -> bool {
+    profile_files(home)
+        .iter()
+        .any(|(file, _)| std::fs::read_to_string(file).is_ok_and(|t| t.contains(PROFILE_MARKER)))
+}
+
 /// The system folder when we may write there (no admin prompt), else a folder in the home directory.
 pub fn choose_install_dir(home: &Path, system_dir: &Path) -> PathBuf {
     if cfg!(windows) {
@@ -86,7 +138,8 @@ pub fn status_in(app_exe: &Path, home: &Path, path_env: &OsStr, system_dir: &Pat
     };
     CliStatus {
         bundled,
-        on_path: dir_on_path(&install_dir, path_env),
+        on_path: dir_on_path(&install_dir, path_env)
+            || (cfg!(unix) && install_dir.starts_with(home) && profiles_configured(home)),
         install_dir,
         installed,
         up_to_date,
@@ -130,6 +183,12 @@ pub fn install_in(
     })?;
     #[cfg(windows)]
     add_to_user_path(&before.install_dir)?;
+    // A folder inside the home directory is on nobody's PATH by default: add it to the shell profiles.
+    #[cfg(unix)]
+    if before.install_dir.starts_with(home) && !before.on_path {
+        add_to_shell_profiles(home, &before.install_dir)
+            .map_err(|e| format!("installed, but could not update your shell profile: {e}"))?;
+    }
     Ok(status_in(app_exe, home, path_env, system_dir))
 }
 
@@ -178,6 +237,33 @@ mod tests {
             choose_install_dir(home, &missing),
             PathBuf::from("/home/me/.local/bin")
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn profiles_get_the_folder_once() {
+        let home = tempfile::tempdir().unwrap();
+        std::fs::write(home.path().join(".bashrc"), "alias x=y\n").unwrap();
+        std::fs::create_dir_all(home.path().join(".config/fish")).unwrap();
+        let dir = home.path().join(".local/bin");
+
+        let first = add_to_shell_profiles(home.path(), &dir).unwrap();
+        assert_eq!(first.len(), 3); // .zshrc (created), .bashrc, fish conf.d
+        let zsh = std::fs::read_to_string(home.path().join(".zshrc")).unwrap();
+        assert!(zsh.contains(&format!("export PATH=\"{}:$PATH\"", dir.display())));
+        let bash = std::fs::read_to_string(home.path().join(".bashrc")).unwrap();
+        assert!(bash.starts_with("alias x=y\n"), "existing content is kept");
+        let fish =
+            std::fs::read_to_string(home.path().join(".config/fish/conf.d/terp.fish")).unwrap();
+        assert!(fish.contains("fish_add_path"));
+
+        assert!(profiles_configured(home.path()));
+        assert!(
+            add_to_shell_profiles(home.path(), &dir).unwrap().is_empty(),
+            "second run changes nothing"
+        );
+        let again = std::fs::read_to_string(home.path().join(".zshrc")).unwrap();
+        assert_eq!(again.matches(PROFILE_MARKER).count(), 1);
     }
 
     #[test]
