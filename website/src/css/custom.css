@@ -51,6 +51,7 @@
 @keyframes h-sa{0%{opacity:1}50%{opacity:0}}
 @keyframes h-sb{0%{opacity:0}50%{opacity:1}}
 @keyframes h-boat{from{transform:translateX(-6px)}to{transform:translateX(66px)}}
+@keyframes h-rise{0%,50%{transform:translateY(var(--drop))}60%,72%{transform:translateY(0)}82%,100%{transform:translateY(var(--drop))}}
 @keyframes h-fly{0%,100%{transform:translate(0,0);opacity:.2}30%{transform:translate(1px,-1px);opacity:1}60%{transform:translate(-1px,-2px);opacity:.4}}
 
 .theme-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
@@ -94,6 +95,9 @@ img.screenshot { cursor: zoom-in; }
 .terp-hero-svg .h-sa{animation:h-sa .5s step-end infinite}
 .terp-hero-svg .h-sb{animation:h-sb .5s step-end infinite}
 .terp-hero-svg .h-boat{animation:h-boat 24s steps(72) infinite}
+/* Fireflies rise from behind the hill once night falls, drift, and sink back before dawn.
+   The scene draws the hill over them, so below its edge they are hidden. */
+.terp-hero-svg .h-rise{animation:h-rise 24s linear infinite backwards}
 .terp-hero-svg .h-fly{animation:h-fly 3s ease-in-out infinite}
 @keyframes h-sky{0%{fill:#7cc8f0}28%{fill:#9fd3ee}36%{fill:#f9b87a}42%{fill:#d9739a}48%{fill:#3b2f63}54%{fill:#0b1f2a}84%{fill:#0b1f2a}90%{fill:#3b2f63}95%{fill:#f6b38a}100%{fill:#7cc8f0}}
 @keyframes h-sun{0%,28%{transform:translateY(0)}46%,88%{transform:translateY(12px)}97%,100%{transform:translateY(0)}}

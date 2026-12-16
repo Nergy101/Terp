@@ -22,10 +22,10 @@ export default function Home(): React.JSX.Element {
     <Layout title="Your calm spot above the swarm" description="Terp is a local-first desktop app that unifies your coding swarm.">
       <Hero />
       <main className="container margin-vert--xl">
-        <div style={{textAlign: 'center'}} className="margin-bottom--lg">
+        <div style={{textAlign: 'center'}} className="margin-bottom--xl">
           <ThemedImage
             alt="Terp"
-            width={640}
+            width={1280}
             sources={{light: useBaseUrl('/img/readme/banner-light.png'), dark: useBaseUrl('/img/readme/banner-dark.png')}}
             className="pixel"
             style={{maxWidth: '100%', height: 'auto', borderRadius: 16}}
