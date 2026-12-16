@@ -1,6 +1,7 @@
 //! Home — bento overview (default mode).
 //! Sections: Bookmarked → Folders (per-root tracker/agent config) → Agents → Board → Stats.
 import { EmptyState } from "@/shell/EmptyState";
+import { rescanAndRefresh } from "@/lib/rootsRefresh";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ThemedMark } from "@/shell/ThemedMark";
@@ -241,10 +242,7 @@ export function Home() {
   ) => {
     try {
       await api.setRoot(key, tracker, agent, args);
-      await api.rescan().catch(() => {});
-      qc.invalidateQueries({ queryKey: ["config"] });
-      qc.invalidateQueries({ queryKey: ["configText"] });
-      qc.invalidateQueries({ queryKey: ["scan"] });
+      await rescanAndRefresh(qc);
       pushToast(`Updated ${key}`, "ok");
     } catch (e) {
       pushToast(`Could not save ${key}: ${String(e)}`, "error");

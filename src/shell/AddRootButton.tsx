@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
 import { FolderPlus, X } from "@/shell/icons";
 import { api } from "@/lib/tauri";
+import { rescanAndRefresh } from "@/lib/rootsRefresh";
 import { PathSuggestions } from "@/shell/PathSuggestions";
 import { usePathCompletion } from "@/shell/usePathCompletion";
 
@@ -27,10 +28,7 @@ export function AddRootButton({
     setErr(null);
     try {
       await api.setRoot(path, null, null);
-      await api.rescan().catch(() => {});
-      qc.invalidateQueries({ queryKey: ["scan"] });
-      qc.invalidateQueries({ queryKey: ["config"] });
-      qc.invalidateQueries({ queryKey: ["configText"] });
+      await rescanAndRefresh(qc);
       setShowInput(false);
       setPathInput("");
     } catch (e) {

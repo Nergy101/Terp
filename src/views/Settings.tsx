@@ -6,6 +6,7 @@ import { FolderPlus, X } from "@/shell/icons";
 import { TerpMark, THEMES, THEME_ICON, SCENE_CHOICES } from "@/brand";
 import { THEME_SWATCH } from "@/theme/swatches";
 import { api } from "@/lib/tauri";
+import { invalidateRootQueries, rescanAndRefresh } from "@/lib/rootsRefresh";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { UpdatesPanel } from "@/views/UpdatesPanel";
 import { CliPanel } from "@/views/CliPanel";
@@ -44,12 +45,7 @@ export function Settings() {
   if (!settingsOpen) return null;
 
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["configText"] });
-    qc.invalidateQueries({ queryKey: ["config"] });
-    qc.invalidateQueries({ queryKey: ["scan"] });
-    qc.invalidateQueries({ queryKey: ["agentModeChoices"] });
-    // Everything derived from the project list: a removed root must vanish from these too.
-    for (const key of ["allPrs", "allWorktrees", "allHistory", "boards"]) qc.invalidateQueries({ queryKey: [key] });
+    invalidateRootQueries(qc);
   };
 
   const removeRoot = async (path: string) => {
@@ -57,11 +53,10 @@ export function Settings() {
     qc.setQueryData<typeof cfg>(["config"], (old) => (old ? { ...old, roots: withoutRoot(old.roots, path) } : old));
     try {
       await api.removeRoot(path);
-      await api.rescan().catch(() => {});
+      await rescanAndRefresh(qc);
     } catch (e) {
       setError(String(e));
-    } finally {
-      refresh();
+      invalidateRootQueries(qc);
     }
   };
 
@@ -72,8 +67,7 @@ export function Settings() {
       const picked = await open({ directory: true, multiple: false, title: "Add workspace root" });
       if (typeof picked === "string" && picked.length > 0) {
         await api.setRoot(picked, null, null);
-        await api.rescan().catch(() => {});
-        refresh();
+        await rescanAndRefresh(qc);
       }
     } catch (e) {
       setError(String(e));
