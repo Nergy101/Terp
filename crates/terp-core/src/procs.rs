@@ -255,14 +255,26 @@ impl SessionHandle {
         {
             return probe.agent;
         }
-        let shell_pid = self.child.process_id().map(|p| p as i32);
-        probe.agent = self
-            .master
-            .process_group_leader()
-            .filter(|leader| Some(*leader) != shell_pid)
-            .and_then(crate::foreground::foreground_agent);
+        probe.agent = self.foreground_agent_now();
         probe.at = Some(std::time::Instant::now());
         probe.agent
+    }
+}
+
+impl SessionHandle {
+    /// The agent in the terminal's foreground process group (Unix only: Windows has no process groups to ask).
+    #[cfg(unix)]
+    fn foreground_agent_now(&self) -> Option<&'static str> {
+        let shell_pid = self.child.process_id().map(|p| p as i32);
+        self.master
+            .process_group_leader()
+            .filter(|leader| Some(*leader) != shell_pid)
+            .and_then(crate::foreground::foreground_agent)
+    }
+
+    #[cfg(not(unix))]
+    fn foreground_agent_now(&self) -> Option<&'static str> {
+        None
     }
 }
 
