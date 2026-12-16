@@ -1,5 +1,5 @@
 import React from 'react';
-import ThemedShot from './ThemedShot';
+import ThemedShot, {type ShotMode} from './ThemedShot';
 
 export interface Shot {
   file: string; // screenshot name, e.g. 'Home' for App-Home-light/dark.png
@@ -18,13 +18,13 @@ export const SHOTS: Shot[] = [
 ];
 
 /** A grid of app screenshots with captions; `only` picks and orders by file name. */
-export default function Screenshots({only}: {only?: string[]}): React.JSX.Element {
+export default function Screenshots({only, mode}: {only?: string[]; mode?: ShotMode | null}): React.JSX.Element {
   const shots = only ? only.map((f) => SHOTS.find((s) => s.file === f)!).filter(Boolean) : SHOTS;
   return (
     <div className="shot-grid">
       {shots.map((s) => (
         <figure key={s.file}>
-          <ThemedShot name={s.file} alt={s.title} />
+          <ThemedShot name={s.file} alt={s.title} mode={mode} />
           <figcaption><strong>{s.title}</strong>. {s.text}</figcaption>
         </figure>
       ))}

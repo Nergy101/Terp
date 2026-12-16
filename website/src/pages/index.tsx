@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import ThemedImage from '@theme/ThemedImage';
@@ -6,6 +6,8 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 import Hero from '../components/Hero';
 import Screenshots from '../components/Screenshots';
 import ThemeCompare from '../components/ThemeCompare';
+import ShotModeSwitch from '../components/ShotModeSwitch';
+import type {ShotMode} from '../components/ThemedShot';
 
 const features = [
   {scene: 'village', title: 'Home', text: 'One bento dashboard of your repos, worktrees and pull requests. Dirty, ahead and behind repos surface on their own.'},
@@ -15,6 +17,7 @@ const features = [
 ];
 
 export default function Home(): React.JSX.Element {
+  const [shotMode, setShotMode] = useState<ShotMode | null>(null);
   return (
     <Layout title="Your calm spot above the swarm" description="Terp is a local-first desktop app that unifies your coding swarm.">
       <Hero />
@@ -40,8 +43,11 @@ export default function Home(): React.JSX.Element {
         <h2 className="margin-top--lg">Light or dark, your call</h2>
         <p>Drag the handle: Paper on the left, Graphite on the right. Terp ships nine themes.</p>
         <ThemeCompare name="Home" alt="Terp Home" />
-        <h2 className="margin-top--lg">See it</h2>
-        <Screenshots only={['Session-Working', 'Notifications', 'Session-Waiting', 'Palette', 'Settings', 'Notification-Popup']} />
+        <div className="shot-heading margin-top--lg">
+          <h2>See it</h2>
+          <ShotModeSwitch value={shotMode} onChange={setShotMode} />
+        </div>
+        <Screenshots mode={shotMode} only={['Session-Working', 'Notifications', 'Session-Waiting', 'Palette', 'Settings', 'Notification-Popup']} />
         <p style={{textAlign: 'center'}}>
           <Link className="button button--primary button--lg" to="/docs/getting-started">Get started</Link>{' '}
           <Link className="button button--secondary button--lg" href="https://github.com/Nergy101/Terp/blob/main/CHANGELOG.md">Changelog</Link>
