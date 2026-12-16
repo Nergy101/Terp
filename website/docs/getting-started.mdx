@@ -4,6 +4,8 @@ title: Getting started
 sidebar_position: 1
 ---
 
+import ThemedShot from '@site/src/components/ThemedShot';
+
 import SceneHeader from '@site/src/components/SceneHeader';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
@@ -21,15 +23,15 @@ Terp is a local-first desktop app (Tauri 2, React and Rust) that unifies your co
 
 **Home** is a bento overview: bookmarked projects and folders, running agents, **Needs attention** (dirty, ahead or behind repos), recent activity you can reopen or fork, stale worktrees and quick actions.
 
-<img className="screenshot" src={useBaseUrl('/img/screens/App-Home.png')} alt="Terp Home dashboard" />
+<ThemedShot name="Home" alt="Terp Home dashboard" />
 
 **Focus** is a three-pane workbench: a Navigator (roots, projects, worktrees), centre **Plan / Sessions / Diff / Board** tabs and a context panel with git branch, fetch/pull/push/PR, commit and worktrees.
 
-<img className="screenshot" src={useBaseUrl('/img/screens/App-Session-Working.png')} alt="Terp session view with an agent terminal" />
+<ThemedShot name="Session-Working" alt="Terp session view with an agent terminal" />
 
 When an agent waits for you, its session lights up and a notification arrives:
 
-<img className="screenshot" src={useBaseUrl('/img/screens/App-Notifications.png')} alt="Terp with the notifications panel open" />
+<ThemedShot name="Notifications" alt="Terp with the notifications panel open" />
 
 ## Keyboard
 
@@ -46,10 +48,10 @@ On Windows and Linux use `Ctrl` instead of `Cmd`.
 
 `Cmd+K` searches actions, projects, sessions, worktrees and board cards.
 
-<img className="screenshot" src={useBaseUrl('/img/screens/App-Palette.png')} alt="The command palette" />
+<ThemedShot name="Palette" alt="The command palette" />
 
 ## Settings
 
-<img className="screenshot" src={useBaseUrl('/img/screens/App-Settings.png')} alt="Terp Settings: updates, command line, themes, folders, agent modes" />
+<ThemedShot name="Settings" alt="Terp Settings: updates, command line, themes, folders, agent modes" />
 
 Next: learn how [agents and the "needs you" signal](./agents.mdx) work, pick a [theme](./themes.mdx), or see the upcoming [command line](./cli.mdx).

@@ -4,6 +4,8 @@ title: Themes
 sidebar_position: 4
 ---
 
+import ThemedShot from '@site/src/components/ThemedShot';
+
 import SceneHeader from '@site/src/components/SceneHeader';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
@@ -51,7 +53,7 @@ export const themes = [
 
 Open **Settings, Themes**; each theme is previewed with its colours. Seasonal decorations (snow in Winter, fireflies at Night) respect reduced-motion settings.
 
-<img className="screenshot" src={useBaseUrl('/img/screens/App-Settings.png')} alt="Settings with the theme picker" />
+<ThemedShot name="Settings" alt="Settings with the theme picker" />
 
 ## Home in every theme
 
@@ -94,9 +96,8 @@ Open **Settings, Themes**; each theme is previewed with its colours. Seasonal de
   </figure>
 </div>
 
-The same workspace in the session view, in Paper and in Night:
+The session view follows the colour mode of this page: switch the site to dark or light to see both.
 
-<img className="screenshot" src={useBaseUrl('/img/screens/App-Session-Paper.png')} alt="Session view in the Paper theme" />
-<img className="screenshot" src={useBaseUrl('/img/screens/App-Session-Waiting.png')} alt="Session view in the Night theme" />
+<ThemedShot name="Session-Waiting" alt="Session view with an agent waiting for an answer" />
 
 The header mark and window icon can follow the live workspace scene (calm, agent running, needs input) or stay pinned.

@@ -5,6 +5,7 @@ import ThemedImage from '@theme/ThemedImage';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import Hero from '../components/Hero';
 import Screenshots from '../components/Screenshots';
+import ThemeCompare from '../components/ThemeCompare';
 
 const features = [
   {scene: 'village', title: 'Home', text: 'One bento dashboard of your repos, worktrees and pull requests. Dirty, ahead and behind repos surface on their own.'},
@@ -36,8 +37,11 @@ export default function Home(): React.JSX.Element {
             </div>
           ))}
         </div>
+        <h2 className="margin-top--lg">Light or dark, your call</h2>
+        <p>Drag the handle: Paper on the left, Graphite on the right. Terp ships nine themes.</p>
+        <ThemeCompare name="Home" alt="Terp Home" />
         <h2 className="margin-top--lg">See it</h2>
-        <Screenshots />
+        <Screenshots only={['Session-Working', 'Notifications', 'Session-Waiting', 'Palette', 'Settings', 'Notification-Popup']} />
         <p style={{textAlign: 'center'}}>
           <Link className="button button--primary button--lg" to="/docs/getting-started">Get started</Link>{' '}
           <Link className="button button--secondary button--lg" href="https://github.com/Nergy101/Terp/blob/main/CHANGELOG.md">Changelog</Link>
