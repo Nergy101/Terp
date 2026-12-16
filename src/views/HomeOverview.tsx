@@ -1,5 +1,6 @@
 //! Home → Overview cards (no sub-tabs — each section is its own card):
 //!   Overview (stat tiles) · Needs attention · Recent activity · Worktrees · Stacks
+import { openProject } from "@/lib/openProject";
 import { timeAgo } from "@/lib/time";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -433,7 +434,7 @@ export function HomeOverview({
                         />
                         <button
                           className="text-[14.5px] text-text2 truncate hover:text-accent text-left"
-                          onClick={() => selectProject(p)}
+                          onClick={() => openProject(p, "sessions")}
                           title={p.path}
                         >
                           {p.name}

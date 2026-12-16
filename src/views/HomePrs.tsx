@@ -2,6 +2,7 @@
 //! with per-PR *Open* / *Fix* / *Merge* buttons and header buttons to have an
 //! agent fix the detected dependency-bot PRs (*dependabot* / *renovate*) in
 //! the folder root — one session per folder, like the worktree cleanup.
+import { openProject } from "@/lib/openProject";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-shell";
@@ -299,7 +300,7 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
                     title={g.repo}
                     onClick={() => {
                       const project = projects.find((p) => p.path === g.repo);
-                      if (project) selectProject(project);
+                      if (project) openProject(project, "sessions");
                     }}
                   >
                     {g.name}

@@ -13,6 +13,7 @@ import { AddRootButton } from "@/shell/AddRootButton";
 import { HomeOverview } from "@/views/HomeOverview";
 import { HomeQuickActions } from "@/views/HomeQuickActions";
 import { HomeLoading } from "@/views/HomeLoading";
+import { openProject } from "@/lib/openProject";
 import { HomeWorktrees } from "@/views/HomeWorktrees";
 import { HomePrs } from "@/views/HomePrs";
 import { AgentLogo } from "@/shell/AgentLogo";
@@ -455,7 +456,8 @@ export function Home() {
                         agent={cfg ? agentForProject(cfg, p) : null}
                         bookmarked
                         onToggleBookmark={() => onToggleBookmark(p.path)}
-                        onOpen={() => selectProject(p)}
+                        onOpen={() => openProject(p, "settings")}
+                        onOpenSessions={() => openProject(p, "sessions")}
                         onStartAgent={() => startAgentSession(p.path, agentForProject(cfg, p), p)}
                       />
                     ))}
@@ -604,7 +606,8 @@ export function Home() {
                                 agent={cfg ? agentForProject(cfg, p) : null}
                                 bookmarked={bookmarks.includes(p.path)}
                                 onToggleBookmark={() => onToggleBookmark(p.path)}
-                                onOpen={() => selectProject(p)}
+                                onOpen={() => openProject(p, "settings")}
+                        onOpenSessions={() => openProject(p, "sessions")}
                                 onStartAgent={() => startAgentSession(p.path, agentForProject(cfg, p), p)}
                               />
                             ))}

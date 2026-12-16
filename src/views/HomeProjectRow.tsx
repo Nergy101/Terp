@@ -90,13 +90,17 @@ export function ProjectRow({
   bookmarked,
   onToggleBookmark,
   onOpen,
+  onOpenSessions,
   onStartAgent,
 }: {
   p: ProjectInfo;
   agent: string | null;
   bookmarked: boolean;
   onToggleBookmark: () => void;
+  /** Click on the card: opens the project (on its Settings tab). */
   onOpen: () => void;
+  /** Click on the project name: opens the project on its Sessions tab. */
+  onOpenSessions: () => void;
   /** Start a new agent session (the project's configured agent) and jump into its tab. */
   onStartAgent?: () => void;
 }) {
@@ -126,7 +130,16 @@ export function ProjectRow({
           )}
           {/* The name is its own click target (opens the project) — underline it on hover so it's
               clear the name and the agent button are separate. */}
-          <span className="text-[14.5px] text-text2 truncate group-hover/name:underline underline-offset-2 decoration-accent/70">
+          <span
+            role="button"
+            tabIndex={-1}
+            className="text-[14.5px] text-text2 truncate group-hover/name:underline underline-offset-2 decoration-accent/70 cursor-pointer"
+            title={`Open ${p.name}'s sessions`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenSessions();
+            }}
+          >
             {p.name}
           </span>
           {p.is_worktree && (
