@@ -11,7 +11,7 @@ use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Manager, Wry};
 
-use crate::procs::{SessionStatus, SharedProcs};
+use terp_core::procs::{SessionStatus, SharedProcs};
 
 const MENU_OPEN: &str = "tray-open";
 const MENU_QUIT: &str = "tray-quit";

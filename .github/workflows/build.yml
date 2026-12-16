@@ -55,7 +55,7 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri -> target
+          workspaces: . -> target
 
       # Tauri v2 on Linux needs webkit2gtk + friends to compile (the tauri
       # crate links them even for `cargo check` / `cargo test`).
@@ -67,16 +67,13 @@ jobs:
             patchelf pkg-config libssl-dev
 
       - name: cargo fmt --check
-        working-directory: src-tauri
-        run: cargo fmt --check
+        run: cargo fmt --all --check
 
       - name: cargo clippy
-        working-directory: src-tauri
-        run: cargo clippy -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: cargo test
-        working-directory: src-tauri
-        run: cargo test
+        run: cargo test --workspace
 
   # Single stable check to require on the branch.
   build:

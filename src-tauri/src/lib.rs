@@ -4,31 +4,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use tauri::{Emitter, Manager};
+use terp_core::{db, events::EventSink, indexer, migrate, procs, Core};
 
-pub mod activity;
-pub mod adapters;
-pub mod begin_work;
 pub mod commands;
-pub mod config;
-pub mod conversations;
-pub mod db;
-pub mod foreground;
-pub mod git;
-pub mod indexer;
-pub mod migrate;
-pub mod pathcomplete;
-pub mod procs;
-pub mod prs;
-pub mod stacks;
-pub mod summarize;
 pub mod tray;
 
-use commands::AppState;
+/// Forwards core events to the webview.
+struct TauriSink(tauri::AppHandle);
 
-/// Debug helper for `examples/scan.rs`.
-pub fn debug_scan() -> Result<usize, String> {
-    let r = indexer::scan_roots().map_err(|e| e.to_string())?;
-    Ok(r.projects.len())
+impl EventSink for TauriSink {
+    fn emit(&self, event: &str, payload: serde_json::Value) {
+        let _ = self.0.emit(event, payload);
+    }
 }
 
 pub fn run() {
@@ -107,9 +94,10 @@ pub fn run() {
             let db = Arc::new(db::Db::open().expect("open terp.db"));
             let procs: procs::SharedProcs = Arc::new(procs::Procs::new());
 
-            app.manage(AppState {
+            app.manage(Core {
                 db: db.clone(),
                 procs: procs.clone(),
+                sink: Arc::new(TauriSink(app.handle().clone())),
             });
 
             tray::setup(app.handle(), procs.clone())?;

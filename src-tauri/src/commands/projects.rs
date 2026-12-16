@@ -2,7 +2,7 @@
 use tauri::State;
 
 use super::AppState;
-use crate::{git, indexer};
+use terp_core::{git, indexer};
 
 #[tauri::command]
 pub async fn scan_projects(state: State<'_, AppState>) -> Result<indexer::ScanResult, String> {

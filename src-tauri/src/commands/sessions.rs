@@ -1,12 +1,10 @@
 //! Pty sessions (spawn/write/output/resize/kill), history and saved sessions.
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, State};
+use tauri::State;
 
-use super::{
-    common::{agent_mode_args, record_history, summarize_goal, HistoryEntry},
-    AppState,
-};
-use crate::{config, conversations, procs, summarize};
+use super::AppState;
+use terp_core::common::HistoryEntry;
+use terp_core::{procs, sessions, summarize};
 
 #[tauri::command]
 pub async fn list_sessions(state: State<'_, AppState>) -> Result<Vec<procs::AgentSession>, String> {
@@ -15,39 +13,13 @@ pub async fn list_sessions(state: State<'_, AppState>) -> Result<Vec<procs::Agen
 
 #[tauri::command]
 pub async fn spawn_agent(
-    app: AppHandle,
     state: State<'_, AppState>,
     cli: String,
     cwd: String,
     args: Vec<String>,
     goal: Option<String>,
 ) -> Result<u64, String> {
-    // If no explicit goal, derive a title from the first positional prompt arg.
-    let goal = goal.or_else(|| {
-        args.iter()
-            .find(|a| !a.starts_with('-'))
-            .map(|a| summarize_goal(a))
-    });
-    // Per-agent default mode (e.g. vibe → --approval-policy smart-approve).
-    let cfg = config::load_config().unwrap_or_default();
-    let mut args = {
-        let mut v = agent_mode_args(&cfg, &cli, &args);
-        v.extend(args);
-        v
-    };
-    let _ = &mut args;
-    // A fresh Claude conversation gets a known id, so restoring this session resumes exactly it.
-    let conversation_id = conversations::can_pin(&cli, &args).then(conversations::new_id);
-    if let Some(id) = &conversation_id {
-        args.extend(conversations::pin_args(id));
-    }
-    record_history(&state.db, &cli, &cwd, goal.as_deref());
-    let session = state
-        .procs
-        .spawn_with_goal(app, &cli, &cwd, &args, goal)
-        .map_err(|e| e.to_string())?;
-    state.procs.set_conversation_id(session, conversation_id);
-    Ok(session)
+    sessions::spawn_agent(&state, cli, cwd, args, goal)
 }
 
 /// A short summary (`kind`: "question" or "title") of a terminal screen, written by `cli` run headlessly.
@@ -68,29 +40,12 @@ pub async fn summarize_terminal(
 /// conversation has no transcript (nothing was said in it), so the caller can start fresh instead.
 #[tauri::command]
 pub async fn resume_conversation(
-    app: AppHandle,
     state: State<'_, AppState>,
     cli: String,
     cwd: String,
     conversation_id: String,
 ) -> Result<u64, String> {
-    if !conversations::is_claude(&cli) || !conversations::can_resume(&cwd, &conversation_id) {
-        return Err("no conversation to resume".into());
-    }
-    let cfg = config::load_config().unwrap_or_default();
-    let resume = conversations::resume_args(&conversation_id);
-    let mut args = agent_mode_args(&cfg, &cli, &resume);
-    args.extend(resume);
-    let goal = Some(format!("resumed {cli}"));
-    record_history(&state.db, &cli, &cwd, goal.as_deref());
-    let session = state
-        .procs
-        .spawn_with_goal(app, &cli, &cwd, &args, goal)
-        .map_err(|e| e.to_string())?;
-    state
-        .procs
-        .set_conversation_id(session, Some(conversation_id));
-    Ok(session)
+    sessions::resume_conversation(&state, cli, cwd, conversation_id)
 }
 
 #[tauri::command]
@@ -162,37 +117,12 @@ pub async fn session_history(
 /// vibe falls back to a plain continue).
 #[tauri::command]
 pub async fn resume_session(
-    app: AppHandle,
     state: State<'_, AppState>,
     cli: String,
     cwd: String,
     fork: bool,
 ) -> Result<u64, String> {
-    let path = std::path::Path::new(&cwd);
-    if !path.is_dir() {
-        return Err(format!("not a directory: {cwd}"));
-    }
-    let cfg = config::load_config().unwrap_or_default();
-    let mut args: Vec<String> = vec!["--continue".into()];
-    if fork && cli.contains("claude") {
-        args.push("--fork-session".into());
-    }
-    // Per-agent default mode applies to resumed sessions too.
-    let args = {
-        let mut v = agent_mode_args(&cfg, &cli, &args);
-        v.extend(args);
-        v
-    };
-    let goal = Some(if fork {
-        format!("fork of last {cli}")
-    } else {
-        format!("resumed {cli}")
-    });
-    record_history(&state.db, &cli, &cwd, goal.as_deref());
-    state
-        .procs
-        .spawn_with_goal(app, &cli, &cwd, &args, goal)
-        .map_err(|e| e.to_string())
+    sessions::resume_session(&state, cli, cwd, fork)
 }
 
 /// Full session history across every project, newest first (capped).

@@ -1,7 +1,7 @@
 //! Filesystem helpers for the UI.
 use std::path::Path;
 
-use crate::pathcomplete::{self, PathCompletion};
+use terp_core::pathcomplete::{self, PathCompletion};
 
 /// Tab-completion for path fields. `base` is the folder relative paths are resolved against.
 #[tauri::command]

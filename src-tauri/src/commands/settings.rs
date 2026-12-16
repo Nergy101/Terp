@@ -4,7 +4,7 @@ use serde::Serialize;
 use tauri::State;
 
 use super::AppState;
-use crate::config;
+use terp_core::config;
 
 // ---------- Open in external apps ----------
 

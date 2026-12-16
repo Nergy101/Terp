@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use base64::Engine as _;
-use terp_lib::{db::Db, git::ProjectInfo, procs::Procs};
+use terp_core::{db::Db, events::NoopSink, git::ProjectInfo, procs::Procs};
 
 fn temp_db_path(tag: &str) -> std::path::PathBuf {
     std::env::temp_dir().join(format!("terp-smoke-{tag}-{}.db", std::process::id()))
@@ -54,14 +54,13 @@ fn db_kv_and_project_round_trip() {
 
 #[tokio::test]
 async fn pty_session_round_trip() {
-    let app = tauri::test::mock_app();
     let procs = Arc::new(Procs::new());
     let cwd = std::env::temp_dir().to_string_lossy().to_string();
 
     // Spawn a shell that prints a marker, echoes stdin, and stays alive.
     let id = procs
         .spawn_with_goal(
-            app.handle().clone(),
+            Arc::new(NoopSink),
             "sh",
             &cwd,
             &["-c".to_string(), "echo terp-smoke-marker; cat".to_string()],
@@ -128,7 +127,7 @@ async fn pty_session_round_trip() {
         let running = procs
             .list()
             .iter()
-            .any(|s| s.id == id && s.status == terp_lib::procs::SessionStatus::Running);
+            .any(|s| s.id == id && s.status == terp_core::procs::SessionStatus::Running);
         if !running {
             return;
         }
@@ -148,11 +147,10 @@ async fn shell_running_an_agent_becomes_that_agent() {
     std::fs::write(&fake_agent, "#!/bin/sh\nsleep 4\n").unwrap();
     std::fs::set_permissions(&fake_agent, std::fs::Permissions::from_mode(0o755)).unwrap();
 
-    let app = tauri::test::mock_app();
     let procs = Arc::new(Procs::new());
     // A plain interactive shell (not an agent).
     let id = procs
-        .spawn_with_goal(app.handle().clone(), "sh", dir.to_str().unwrap(), &[], None)
+        .spawn_with_goal(Arc::new(NoopSink), "sh", dir.to_str().unwrap(), &[], None)
         .expect("spawn shell");
     let cli_of = |procs: &Procs| procs.list().into_iter().find(|s| s.id == id).map(|s| s.cli);
 

@@ -5074,23 +5074,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "terp"
+name = "terp-app"
 version = "0.1.0"
 dependencies = [
- "anyhow",
- "async-trait",
- "base64 0.21.7",
- "chrono",
  "dirs 5.0.1",
- "keyring",
- "notify",
  "objc2",
  "objc2-app-kit",
  "objc2-foundation",
- "portable-pty",
- "regex",
- "reqwest 0.12.28",
- "rusqlite",
  "serde",
  "serde_json",
  "tauri",
@@ -5100,6 +5090,27 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-shell",
  "tauri-plugin-updater",
+ "terp-core",
+ "tokio",
+]
+
+[[package]]
+name = "terp-core"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "base64 0.21.7",
+ "chrono",
+ "dirs 5.0.1",
+ "keyring",
+ "notify",
+ "portable-pty",
+ "regex",
+ "reqwest 0.12.28",
+ "rusqlite",
+ "serde",
+ "serde_json",
  "thiserror 1.0.69",
  "tokio",
  "toml 0.8.23",

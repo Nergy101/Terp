@@ -1,4 +1,5 @@
 //! Process / PTY manager — spawn agent CLIs, stream transcripts, attach/kill.
+use crate::events::EventSink;
 use anyhow::{Context, Result};
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize};
 use serde::Serialize;
@@ -7,7 +8,6 @@ use std::io::{Read, Write};
 use std::sync::atomic::AtomicI64;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use tauri::{AppHandle, Emitter, Runtime};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AgentSession {
@@ -278,19 +278,19 @@ impl Procs {
     }
 
     #[allow(dead_code)]
-    pub fn spawn<R: Runtime>(
+    pub fn spawn(
         &self,
-        app: AppHandle<R>,
+        sink: Arc<dyn EventSink>,
         cli: &str,
         cwd: &str,
         args: &[String],
     ) -> Result<u64> {
-        self.spawn_with_goal(app, cli, cwd, args, None)
+        self.spawn_with_goal(sink, cli, cwd, args, None)
     }
 
-    pub fn spawn_with_goal<R: Runtime>(
+    pub fn spawn_with_goal(
         &self,
-        app: AppHandle<R>,
+        sink: Arc<dyn EventSink>,
         cli: &str,
         cwd: &str,
         args: &[String],
@@ -334,7 +334,7 @@ impl Procs {
         {
             use base64::Engine as _;
             let mut reader = master.try_clone_reader().context("clone pty reader")?;
-            let app = app.clone();
+            let sink = sink.clone();
             let status = status.clone();
             let out = out.clone();
             let last_output_at = last_output_at.clone();
@@ -358,13 +358,13 @@ impl Procs {
                             // `{seq, b64}`: seq lets a re-attaching terminal skip
                             // chunks it already replayed from the snapshot.
                             let payload = serde_json::json!({ "seq": seq, "b64": b64 }).to_string();
-                            let _ = app.emit(&format!("session://output/{id}"), payload);
+                            sink.emit(&format!("session://output/{id}"), payload.into());
                         }
                         Err(_) => break,
                     }
                 }
                 *status.lock().unwrap() = SessionStatus::Exited;
-                let _ = app.emit(&format!("session://exit/{id}"), ());
+                sink.emit(&format!("session://exit/{id}"), serde_json::Value::Null);
             });
         }
 

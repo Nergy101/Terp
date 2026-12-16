@@ -1,0 +1,38 @@
+//! terp-core: everything Terp knows how to do, without a window.
+//!
+//! The desktop app (`terp-app`) and the `terp` CLI both build on this crate.
+use std::sync::Arc;
+
+pub mod activity;
+pub mod adapters;
+pub mod begin_work;
+pub mod common;
+pub mod config;
+pub mod conversations;
+pub mod db;
+pub mod events;
+pub mod foreground;
+pub mod git;
+pub mod indexer;
+pub mod migrate;
+pub mod pathcomplete;
+pub mod procs;
+pub mod prs;
+pub mod sessions;
+pub mod stacks;
+pub mod summarize;
+
+use events::EventSink;
+
+/// Shared state every frontend (app, CLI, tests) hands to the service functions.
+pub struct Core {
+    pub db: Arc<db::Db>,
+    pub procs: procs::SharedProcs,
+    pub sink: Arc<dyn EventSink>,
+}
+
+/// Debug helper for `examples/scan.rs`.
+pub fn debug_scan() -> Result<usize, String> {
+    let r = indexer::scan_roots().map_err(|e| e.to_string())?;
+    Ok(r.projects.len())
+}

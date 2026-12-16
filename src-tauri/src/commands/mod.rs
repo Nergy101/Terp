@@ -10,19 +10,11 @@
 
 pub mod agents;
 pub mod boards;
-pub mod common;
 pub mod paths;
 pub mod projects;
 pub mod sessions;
 pub mod settings;
 pub mod tray;
 
-use std::sync::Arc;
-
-use crate::{db, procs::SharedProcs};
-
-/// Managed Tauri state shared by all command handlers.
-pub struct AppState {
-    pub db: Arc<db::Db>,
-    pub procs: SharedProcs,
-}
+/// Managed Tauri state shared by all command handlers: the same core the CLI uses.
+pub type AppState = terp_core::Core;

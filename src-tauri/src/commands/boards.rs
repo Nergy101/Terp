@@ -2,8 +2,9 @@
 use serde::Serialize;
 use tauri::State;
 
-use super::{common::root_key_for, AppState};
-use crate::{adapters, begin_work, config, git, prs};
+use super::AppState;
+use terp_core::common::root_key_for;
+use terp_core::{adapters, begin_work, config, git, prs};
 
 use adapters::Board as _;
 

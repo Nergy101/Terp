@@ -14,8 +14,8 @@
 #        package.json             (npm)
 #        package-lock.json        (lockfile root entries)
 #        src-tauri/tauri.conf.json (Tauri bundle version)
-#        src-tauri/Cargo.toml     (Rust crate)
-#        src-tauri/Cargo.lock     (the terp [[package]] entry)
+#        Cargo.toml               ([workspace.package] version, inherited by terp-core and terp-app)
+#        Cargo.lock               (the terp-core and terp-app [[package]] entries)
 #   3. Prepends CHANGELOG.md with the commits since the previous release tag
 #      (scripts/changelog.mjs), then commits the bump + changelog:
 #        🔖 chore(release): vX.Y.Z
@@ -182,7 +182,7 @@ if [ "$SKIP_CHECKS" -eq 0 ] && [ "$DRY_RUN" -eq 0 ]; then
   echo "Running pre-release checks (type-check + build)..."
   npm run build
   echo "Checking the Rust backend..."
-  (cd src-tauri && cargo clippy --quiet -- -D warnings && cargo test --quiet)
+  cargo clippy --quiet --workspace --all-targets -- -D warnings && cargo test --quiet --workspace
 fi
 
 # ── dry run ──────────────────────────────────────────────────────────────────
@@ -195,8 +195,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  package.json              ${CURRENT} → ${VERSION}"
     echo "  package-lock.json         ${CURRENT} → ${VERSION}"
     echo "  src-tauri/tauri.conf.json ${CURRENT} → ${VERSION}"
-    echo "  src-tauri/Cargo.toml      ${CURRENT} → ${VERSION}"
-    echo "  src-tauri/Cargo.lock      ${CURRENT} → ${VERSION}"
+    echo "  Cargo.toml                ${CURRENT} → ${VERSION}"
+    echo "  Cargo.lock                ${CURRENT} → ${VERSION}"
     echo "  CHANGELOG.md              prepend entry (commits since previous release tag)"
     echo "Then: git commit -m '🔖 chore(release): v${VERSION}', git tag -a ${TAG}, git push origin ${BRANCH} ${TAG}"
   fi
@@ -226,26 +226,29 @@ else
     tauri.version = v;
     fs.writeFileSync("src-tauri/tauri.conf.json", JSON.stringify(tauri, null, 2) + "\n");
 
-    // Cargo.toml: the first `version = "..."` at the top of the [package] section.
-    const cargoPath = "src-tauri/Cargo.toml";
+    // Cargo.toml: the first `version = "..."` is [workspace.package]; terp-core and terp-app inherit it.
+    const cargoPath = "Cargo.toml";
     const cargo = fs.readFileSync(cargoPath, "utf8");
     const bumped = cargo.replace(/^version = ".*"$/m, `version = "${v}"`);
-    if (bumped === cargo) throw new Error("could not find the package version in src-tauri/Cargo.toml");
+    if (bumped === cargo) throw new Error("could not find the workspace version in Cargo.toml");
     fs.writeFileSync(cargoPath, bumped);
 
-    // src-tauri/Cargo.lock: the [[package]] block whose name is "terp".
-    const lockPath = "src-tauri/Cargo.lock";
-    const cl = fs.readFileSync(lockPath, "utf8");
-    const clBumped = cl.replace(
-      /(\[\[package\]\]\nname = "terp"\nversion = )"[^"]+"/,
-      `$1"${v}"`
-    );
-    if (clBumped === cl) throw new Error("could not find the terp package in src-tauri/Cargo.lock");
-    fs.writeFileSync(lockPath, clBumped);
+    // Cargo.lock: the [[package]] blocks of the two workspace members.
+    const lockPath = "Cargo.lock";
+    let cl = fs.readFileSync(lockPath, "utf8");
+    for (const name of ["terp-core", "terp-app"]) {
+      const bumpedLock = cl.replace(
+        new RegExp(`(\\[\\[package\\]\\]\\nname = "${name}"\\nversion = )"[^"]+"`),
+        `$1"${v}"`
+      );
+      if (bumpedLock === cl) throw new Error(`could not find the ${name} package in Cargo.lock`);
+      cl = bumpedLock;
+    }
+    fs.writeFileSync(lockPath, cl);
   '
 
   # Sanity check: all manifests agree.
-  for f in package.json src-tauri/tauri.conf.json src-tauri/Cargo.toml; do
+  for f in package.json src-tauri/tauri.conf.json Cargo.toml; do
     grep -q "$VERSION" "$f" || die "version bump did not land in $f"
   done
 
@@ -254,7 +257,7 @@ else
   echo "Updating CHANGELOG.md..."
   node scripts/changelog.mjs "$VERSION"
 
-  git add package.json package-lock.json src-tauri/tauri.conf.json src-tauri/Cargo.toml src-tauri/Cargo.lock CHANGELOG.md
+  git add package.json package-lock.json src-tauri/tauri.conf.json Cargo.toml Cargo.lock CHANGELOG.md
   git commit -m "🔖 chore(release): v${VERSION}"
 fi
 

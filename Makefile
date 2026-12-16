@@ -14,7 +14,7 @@
 #
 # Toolchain:
 #   Node 20+                 TypeScript + Vite frontend
-#   Rust stable              Tauri 2 backend (src-tauri/)
+#   Rust stable              Cargo workspace: crates/terp-core (backend + `terp` CLI), src-tauri (terp-app)
 #   Tauri v2 system deps     https://v2.tauri.app/start/prerequisites/
 #                            (Linux: libwebkit2gtk-4.1-dev, libappindicator3-dev,
 #                             librsvg2-dev, patchelf, pkg-config, libssl-dev)
@@ -103,20 +103,20 @@ build: ## Type-check + build the frontend to dist/ (what CI's frontend job runs)
 	$(NPM) run build
 
 .PHONY: lint
-lint: ## cargo clippy with warnings denied (what CI's rust job runs)
-	cd $(TAURI_DIR) && $(CARGO) clippy -- -D warnings
+lint: ## cargo clippy (whole workspace) with warnings denied (what CI's rust job runs)
+	$(CARGO) clippy --workspace --all-targets -- -D warnings
 
 .PHONY: fmt
 fmt: ## Format Rust sources (cargo fmt)
-	cd $(TAURI_DIR) && $(CARGO) fmt
+	$(CARGO) fmt --all
 
 .PHONY: fmt-check
 fmt-check: ## Check Rust formatting without writing (what CI runs)
-	cd $(TAURI_DIR) && $(CARGO) fmt --check
+	$(CARGO) fmt --all --check
 
 .PHONY: test
-test: ## Run the Rust backend tests (cargo test)
-	cd $(TAURI_DIR) && $(CARGO) test
+test: ## Run the Rust tests (terp-core + terp-app)
+	$(CARGO) test --workspace
 
 .PHONY: check
 check: ## Everything CI checks: frontend build, fmt, clippy, Rust tests
@@ -131,8 +131,8 @@ check: ## Everything CI checks: frontend build, fmt, clippy, Rust tests
 
 .PHONY: fix
 fix: ## Auto-fix what can be fixed: cargo fmt + clippy --fix
-	cd $(TAURI_DIR) && $(CARGO) fmt
-	cd $(TAURI_DIR) && $(CARGO) clippy --fix --allow-dirty --allow-no-vcs
+	$(CARGO) fmt --all
+	$(CARGO) clippy --workspace --fix --allow-dirty --allow-no-vcs
 
 # =============================================================================
 ##@ Building
@@ -143,14 +143,14 @@ app: ## Production Tauri build + installers for the current OS (slow)
 	$(NPM) run tauri build
 
 .PHONY: artifacts
-artifacts: ## List built installers under src-tauri/target/*/release/bundle
-	@find $(TAURI_DIR)/target -maxdepth 4 \
+artifacts: ## List built installers under target/*/release/bundle
+	@find target -maxdepth 4 \
 		\( -name '*.msi' -o -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) \
 		-print 2>/dev/null | grep -v '/debug/' || echo "No installers yet - run 'make app'."
 
 .PHONY: clean
 clean: ## Remove build output (dist, Rust target)
-	rm -rf $(DIST) $(TAURI_DIR)/target
+	rm -rf $(DIST) target
 	find . -maxdepth 1 -name '*.tsbuildinfo' -delete
 
 .PHONY: distclean
