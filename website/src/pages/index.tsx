@@ -4,6 +4,7 @@ import Link from '@docusaurus/Link';
 import ThemedImage from '@theme/ThemedImage';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import Hero from '../components/Hero';
+import Screenshots from '../components/Screenshots';
 
 const features = [
   {scene: 'village', title: 'Home', text: 'One bento dashboard of your repos, worktrees and pull requests. Dirty, ahead and behind repos surface on their own.'},
@@ -13,8 +14,6 @@ const features = [
 ];
 
 export default function Home(): React.JSX.Element {
-  const shot = useBaseUrl('/img/screens/App-Home.png');
-  const focus = useBaseUrl('/img/screens/App-Focus-Night.png');
   return (
     <Layout title="Your calm spot above the swarm" description="Terp is a local-first desktop app that unifies your coding swarm.">
       <Hero />
@@ -37,10 +36,8 @@ export default function Home(): React.JSX.Element {
             </div>
           ))}
         </div>
-        <div className="row margin-vert--lg">
-          <div className="col col--6"><img className="screenshot" src={shot} alt="Terp Home dashboard" /></div>
-          <div className="col col--6"><img className="screenshot" src={focus} alt="Terp Focus view with agent terminals (Night theme)" /></div>
-        </div>
+        <h2 className="margin-top--lg">See it</h2>
+        <Screenshots />
         <p style={{textAlign: 'center'}}>
           <Link className="button button--primary button--lg" to="/docs/getting-started">Get started</Link>{' '}
           <Link className="button button--secondary button--lg" href="https://github.com/Nergy101/Terp/blob/main/CHANGELOG.md">Changelog</Link>

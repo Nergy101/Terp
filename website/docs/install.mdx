@@ -5,7 +5,6 @@ sidebar_position: 2
 ---
 
 import SceneHeader from '@site/src/components/SceneHeader';
-import useBaseUrl from '@docusaurus/useBaseUrl';
 
 <SceneHeader scene="boat">
 Grab the latest build from the <a href="https://github.com/Nergy101/Terp/releases/latest">Releases page</a>. Terp runs on macOS, Windows and Linux, on x86_64 and aarch64.
@@ -13,17 +12,24 @@ Grab the latest build from the <a href="https://github.com/Nergy101/Terp/release
 
 | Platform | Architectures | Files |
 | --- | --- | --- |
-| macOS | Apple Silicon (`aarch64`), Intel (`x86_64`) | `terp-*-macos-aarch64.dmg`, `terp-*-macos-x86_64.dmg` |
-| Windows | `x86_64`, ARM64 | `terp-*-windows-*-setup.exe` (NSIS), `terp-*-windows-*.msi` |
-| Linux | `x86_64`, `aarch64` | `terp-*-linux-*.AppImage`, `terp-*-linux-*.deb` |
+| macOS | Apple Silicon (`aarch64`), Intel (`x86_64`) | `terp-<version>-macos-aarch64.dmg`, `terp-<version>-macos-x86_64.dmg` |
+| Windows | `x86_64`, ARM64 | `terp-<version>-windows-<arch>-setup.exe`, `terp-<version>-windows-<arch>.msi` |
+| Linux | `x86_64`, `aarch64` | `terp-<version>-linux-<arch>.AppImage`, `terp-<version>-linux-<arch>.deb` |
+
+Not sure which architecture you have? On macOS, Apple menu, About This Mac: "Apple M…" is `aarch64`, "Intel" is `x86_64`. On Windows, Settings, System, About, "System type". On Linux run `uname -m`.
 
 ## macOS
 
-Open the `.dmg` and drag Terp into Applications.
+1. Download the `.dmg` that matches your Mac.
+2. Open it and drag **Terp** onto the **Applications** folder.
+3. Eject the disk image and start Terp from Applications or Spotlight.
 
-<img src={useBaseUrl('/img/installer/dmg-background@2x.png')} alt="Terp macOS DMG installer window" className="pixel" width={660} />
+Releases are not signed with an Apple Developer certificate yet, so the first launch can be blocked. If macOS says *"Terp.app is damaged and can't be opened"*:
 
-Releases are not signed with an Apple Developer certificate. If macOS says *"Terp.app is damaged and can't be opened"*, open **System Settings, Privacy & Security**, find Terp and click **Open Anyway**, or run:
+1. Open **System Settings, Privacy & Security**.
+2. Scroll to the message about Terp and click **Open Anyway**.
+
+Or remove the quarantine flag from a terminal:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/Terp.app
@@ -31,26 +37,37 @@ xattr -dr com.apple.quarantine /Applications/Terp.app
 
 ## Windows
 
-Run the NSIS `setup.exe` or the `.msi`.
+1. Download the `-setup.exe` (recommended) or the `.msi` for your architecture.
+2. Run it and follow the installer. Terp installs for your user and adds a Start menu entry.
+3. If SmartScreen shows "Windows protected your PC", click **More info**, then **Run anyway**. The installers are not code-signed yet.
+4. Start Terp from the Start menu.
 
-<div style={{display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'flex-start'}}>
-  <img src={useBaseUrl('/img/installer/nsis-sidebar.png')} alt="NSIS installer sidebar" className="pixel" width={164} height={314} />
-  <img src={useBaseUrl('/img/installer/wix-dialog.png')} alt="MSI installer dialog" className="pixel" width={493} height={312} />
-</div>
-
-<img src={useBaseUrl('/img/installer/nsis-header.png')} alt="NSIS header" className="pixel" width={150} height={57} />
+To uninstall, use **Settings, Apps, Installed apps**.
 
 ## Linux
 
+**AppImage** (any distribution):
+
 ```bash
-chmod +x terp-*.AppImage && ./terp-*.AppImage
+chmod +x terp-*.AppImage
+./terp-*.AppImage
 ```
 
-Or install the `.deb`.
+**Debian and Ubuntu** (`.deb`):
+
+```bash
+sudo apt install ./terp-*.deb
+```
+
+Terp needs `webkit2gtk-4.1` and a system tray (AppIndicator) to show its tray icon; the `.deb` pulls in what it needs.
+
+## The `terp` command
+
+The command line ships inside the app. Open **Settings, Command line, Install command-line tool**, then open a new terminal and run `terp`. Details are on the [command line](./cli.mdx) page. You can also download a standalone `terp-<version>-cli-<os>-<arch>` archive from the Releases page and put the binary on your `PATH`.
 
 ## First run
 
-Terp creates `~/.terp/config.toml` (default roots `~/repos` and `~/code`) and `~/.terp/terp.db` (SQLite cache and session history).
+Terp creates `~/.terp/config.toml` (default roots `~/repos` and `~/code`) and `~/.terp/terp.db` (SQLite cache and session history). On Windows `~` is your user folder.
 
 ## Agent CLIs
 

@@ -10,6 +10,7 @@ import {
   PROJECTS,
   SESSIONS,
   WAITING_TERMINAL,
+  WORKING_TERMINAL,
   WORKTREES,
 } from "@/demo/fixtures";
 
@@ -48,10 +49,11 @@ const handlers: Record<string, Handler> = {
   cli_status: () => CLI_STATUS,
   list_worktrees: () => [],
   project_log: () => [],
-  session_output: (args) =>
-    args.id === 1
-      ? { last_seq: 1, chunks: [{ seq: 1, b64: btoa(unescape(encodeURIComponent(WAITING_TERMINAL))) }] }
-      : { last_seq: 0, chunks: [] },
+  session_output: (args) => {
+    const text = args.id === 1 ? WAITING_TERMINAL : args.id === 2 ? WORKING_TERMINAL : "";
+    const chunks = text ? [{ seq: 1, b64: btoa(unescape(encodeURIComponent(text))) }] : [];
+    return { last_seq: chunks.length, chunks };
+  },
   "plugin:updater|check": () => null,
 };
 

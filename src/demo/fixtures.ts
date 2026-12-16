@@ -147,3 +147,20 @@ export const WAITING_TERMINAL = [
   "    3. No, and tell me what to do differently",
   "",
 ].join("\r\n");
+
+/** What a busy agent's terminal shows. */
+export const WORKING_TERMINAL = [
+  "\x1b[1m> Add rate limiting to the public routes\x1b[0m",
+  "",
+  "\x1b[32m●\x1b[0m Read(src/routes/index.ts)",
+  "  \x1b[2m⎿  Read 84 lines\x1b[0m",
+  "\x1b[32m●\x1b[0m Write(src/middleware/rateLimit.ts)",
+  "  \x1b[2m⎿  Wrote 41 lines\x1b[0m",
+  "\x1b[32m●\x1b[0m Update(src/routes/index.ts)",
+  "  \x1b[2m⎿  Updated src/routes/index.ts with 3 additions\x1b[0m",
+  "\x1b[32m●\x1b[0m Bash(npm test -- rateLimit)",
+  "  \x1b[2m⎿  PASS  src/middleware/rateLimit.test.ts (6 tests)\x1b[0m",
+  "",
+  "\x1b[33m✻ Running the full suite…\x1b[0m",
+  "",
+].join("\r\n");

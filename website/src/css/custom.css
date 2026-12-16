@@ -56,3 +56,7 @@
 .theme-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; margin: 1rem 0 2rem; }
 .theme-gallery figure { margin: 0; }
 .theme-gallery figcaption { text-align: center; font-size: 0.85rem; opacity: 0.75; margin-top: 0.25rem; }
+
+.shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 1.5rem; margin: 1.5rem 0 2rem; }
+.shot-grid figure { margin: 0; }
+.shot-grid figcaption { font-size: 0.9rem; opacity: 0.85; margin-top: 0.4rem; }
