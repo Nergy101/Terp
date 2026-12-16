@@ -70,7 +70,7 @@ export function Settings() {
       onClick={() => setSettingsOpen(false)}
     >
       <div
-        className="w-[640px] max-w-full max-h-[92vh] flex flex-col bg-panel border border-border-strong rounded-[10px] shadow-overlay"
+        className="w-[1180px] max-w-full h-[92vh] flex flex-col bg-panel border border-border-strong rounded-[10px] shadow-overlay"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
@@ -83,6 +83,9 @@ export function Settings() {
           </button>
         </div>
 
+        <div className="flex flex-1 min-h-0">
+        {/* Left: every setting, scrolling on its own */}
+        <div className="flex-1 min-w-0 overflow-y-auto">
         {/* Updates — check for a newer Terp release and install it in place */}
         <UpdatesPanel active={settingsOpen} />
 
@@ -297,8 +300,13 @@ export function Settings() {
           </label>
         </div>
 
-        {/* Raw config editor (advanced) */}
-        <div className="flex-1 min-h-0 border-b border-border">
+        </div>
+
+        {/* Right: the raw config.toml, always in view next to the settings */}
+        <div className="w-[min(440px,40%)] shrink-0 flex flex-col border-l border-border min-h-0">
+          <div className="px-4 py-2.5 border-b border-border shrink-0 text-[14px] uppercase tracking-[0.07em] text-faint font-semibold">
+            config.toml
+          </div>
           <textarea
             value={draft}
             onChange={(e) => {
@@ -307,33 +315,34 @@ export function Settings() {
               setError(null);
             }}
             spellCheck={false}
-            className="w-full h-full min-h-[140px] bg-input p-4 font-mono text-[14px] leading-relaxed text-text2 outline-none resize-none"
+            className="flex-1 min-h-0 w-full bg-input p-4 font-mono text-[13px] leading-relaxed text-text2 outline-none resize-none"
           />
+          <div className="flex items-center gap-2 px-4 py-3 border-t border-border shrink-0">
+            <button
+              className="btn-primary"
+              onClick={async () => {
+                try {
+                  await api.saveConfigText(draft);
+                  setSaved(true);
+                  setError(null);
+                  const scan = await api.rescan().catch(() => null);
+                  refresh();
+                  useTerp.getState().pushToast(
+                    scan ? `Config saved — ${scan.projects.length} projects scanned` : "Config saved",
+                    "ok",
+                  );
+                } catch (e) {
+                  setError(String(e));
+                  useTerp.getState().pushToast(`Config not saved: ${String(e)}`, "error");
+                }
+              }}
+            >
+              Save raw config
+            </button>
+            {saved && <span className="text-ok text-[13px]">Saved.</span>}
+            {error && <span className="text-danger text-[13px]">{error}</span>}
+          </div>
         </div>
-        <div className="flex items-center gap-2 px-4 py-3 shrink-0">
-          <button
-            className="btn-primary"
-            onClick={async () => {
-              try {
-                await api.saveConfigText(draft);
-                setSaved(true);
-                setError(null);
-                const scan = await api.rescan().catch(() => null);
-                refresh();
-                useTerp.getState().pushToast(
-                  scan ? `Config saved — ${scan.projects.length} projects scanned` : "Config saved",
-                  "ok",
-                );
-              } catch (e) {
-                setError(String(e));
-                useTerp.getState().pushToast(`Config not saved: ${String(e)}`, "error");
-              }
-            }}
-          >
-            Save raw config
-          </button>
-          {saved && <span className="text-ok text-[13px]">Saved.</span>}
-          {error && <span className="text-danger text-[13px]">{error}</span>}
         </div>
       </div>
     </div>
