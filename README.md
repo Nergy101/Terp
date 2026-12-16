@@ -120,7 +120,7 @@ Ticket trackers use existing CLIs where possible: **GitHub** via `gh`, **Azure D
 ## ⌨️ Command line
 
 Terp ships a `terp` command that checks on and steers your agents from any shell. Install it from
-**Settings → Command line → Install command-line tool** (or grab a standalone archive from the
+**Settings → CLI → Install command-line tool** (or grab a standalone archive from the
 releases page), then:
 
 ```bash

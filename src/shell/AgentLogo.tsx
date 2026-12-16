@@ -9,6 +9,8 @@
 import { Terminal } from "@/shell/icons";
 import { useTerp } from "@/store";
 import { AGENT_ICONS } from "@/shell/agentIcons";
+import { scopeSvgInner } from "@/shell/scopeSvg";
+import { isLightTheme } from "@/brand/themeMode";
 import type { Theme } from "@/store";
 
 export interface AgentLogoProps {
@@ -119,7 +121,7 @@ const HERMES_INNER = "<path d=\"M5.938 12.835c.127-.039.285.02.373.143.028.038.0
 
 /** Fill colours for a monochrome logo on the given Terp theme. */
 function monoColors(theme: Theme): { fg: string; inner: string } {
-  return theme === "light"
+  return isLightTheme(theme)
     ? { fg: "#17181C", inner: "#E6E5E6" }
     : { fg: "#FFFFFF", inner: "#5A5858" };
 }
@@ -191,7 +193,7 @@ export function AgentLogo({ agent, size = 14, className }: AgentLogoProps) {
     );
   }
   if (a === "pi" || a.startsWith("pi-")) {
-    const fg = theme === "light" ? "#111111" : "#F6F6F6";
+    const fg = isLightTheme(theme) ? "#111111" : "#F6F6F6";
     return (
       <Wrap size={size} className={className} title="Pi">
         <svg viewBox="0 0 560 560" width={size} height={size} fill="none" aria-label="Pi">
@@ -205,14 +207,14 @@ export function AgentLogo({ agent, size = 14, className }: AgentLogoProps) {
     return (
       <Wrap size={size} className={className} title="GitHub Copilot">
         <svg viewBox="0 0 256 208" width={size} height={size} aria-label="GitHub Copilot">
-          <path d={COPILOT_D} fill={theme === "light" ? "#1f2328" : "#FFFFFF"} />
+          <path d={COPILOT_D} fill={isLightTheme(theme) ? "#1f2328" : "#FFFFFF"} />
         </svg>
       </Wrap>
     );
   }
   if (a.includes("hermes")) {
     // Inverted colours: light on Terp's dark theme, dark on the light theme.
-    const fg = theme === "light" ? "#17181C" : "#FFFFFF";
+    const fg = isLightTheme(theme) ? "#17181C" : "#FFFFFF";
     return (
       <Wrap size={size} className={className} title="Hermes Agent">
         <svg
@@ -242,7 +244,7 @@ export function AgentLogo({ agent, size = 14, className }: AgentLogoProps) {
           ) ?? null);
   if (iconKey) {
     const def = AGENT_ICONS[iconKey];
-    const light = theme === "light";
+    const light = isLightTheme(theme);
     const fg = light ? "#111111" : "#FFFFFF";
     return (
       <Wrap size={size} className={className}>
@@ -253,8 +255,11 @@ export function AgentLogo({ agent, size = 14, className }: AgentLogoProps) {
           fill={def.mono ? fg : "none"}
           style={def.mono ? { color: fg } : undefined}
           aria-label={agent ?? undefined}
+          className={`agent-icon-${iconKey}`}
           data-agent-logo={iconKey}
-          dangerouslySetInnerHTML={{ __html: def.mono ? def.html.replace(/__FG__/g, fg) : def.html }}
+          dangerouslySetInnerHTML={{
+            __html: scopeSvgInner(def.mono ? def.html.replace(/__FG__/g, fg) : def.html, `agent-icon-${iconKey}`),
+          }}
         />
       </Wrap>
     );

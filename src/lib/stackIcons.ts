@@ -1,6 +1,7 @@
 //! Logos for detected project stacks (svgl.app, inlined as bundled SVG files — nothing loads at runtime).
 //! A mark that disappears on one theme has a `-dark` variant for the dark theme.
 import type { Theme } from "@/store";
+import { isLightTheme } from "@/brand/themeMode";
 
 const ASSETS = import.meta.glob("/src/assets/stacks/*.svg", { query: "?url", import: "default", eager: true }) as Record<
   string,
@@ -101,7 +102,7 @@ function assetUrl(file: string): string | undefined {
 export function stackIconUrl(stack: string | null | undefined, theme: Theme): string | null {
   const file = stack ? STACK_ICON_FILE[stack] : undefined;
   if (!file) return null;
-  return (theme === "dark" ? assetUrl(`${file}-dark`) : undefined) ?? assetUrl(file) ?? null;
+  return (!isLightTheme(theme) ? assetUrl(`${file}-dark`) : undefined) ?? assetUrl(file) ?? null;
 }
 
 /** Stacks to show for a project: its full list, or just the primary one for older cached projects. */

@@ -12,7 +12,7 @@ First release of Terp, the successor to Harbor (Harbor's history stays in the ol
 
 ### Added
 
-- **`terp` command line**: `status`, `ls`, `open`, `new` (optionally in a new worktree), `attach`, `send`, `wait`, `kill`, `prompt`, `doctor` and shell completions. It ships inside the app (Settings → Command line → Install) and as a standalone download.
+- **`terp` command line**: `status`, `ls`, `open`, `new` (optionally in a new worktree), `attach`, `send`, `wait`, `kill`, `prompt`, `doctor` and shell completions. It ships inside the app (Settings → CLI → Install) and as a standalone download.
 - Animated Terp mark, loaders and states (working, finished, storm, update, quiet) across the app; Settings → Ambient motion turns them off, and the system's reduced-motion setting always wins.
 - System tray icon with a status line, and a taskbar overlay on Windows while an agent needs you.
 - Installer art for the DMG, NSIS and MSI installers; web, social and README assets.

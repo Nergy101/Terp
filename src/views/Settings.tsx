@@ -89,7 +89,7 @@ export function Settings() {
         {/* Updates — check for a newer Terp release and install it in place */}
         <UpdatesPanel active={settingsOpen} />
 
-        {/* Command line — put the bundled `terp` on PATH */}
+        {/* CLI — put the bundled `terp` on PATH, right under Updates */}
         <CliPanel active={settingsOpen} />
 
         {/* Appearance — every Terp theme, each with its paired icon */}

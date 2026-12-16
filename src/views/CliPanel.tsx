@@ -1,4 +1,4 @@
-//! Settings → Command line: put the `terp` tool that ships inside the app on the user's PATH.
+//! Settings → CLI: put the `terp` tool that ships inside the app on the user's PATH.
 import { useCallback, useEffect, useState } from "react";
 import { api, type CliStatus } from "@/lib/tauri";
 import { useTerp } from "@/store";
@@ -19,13 +19,17 @@ export function cliButtonLabel(status: CliStatus): string {
 
 export function CliPanel({ active }: { active: boolean }) {
   const [status, setStatus] = useState<CliStatus | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
     api
       .cliStatus()
-      .then(setStatus)
-      .catch(() => setStatus(null));
+      .then((s) => {
+        setStatus(s);
+        setUnavailable(false);
+      })
+      .catch(() => setUnavailable(true));
   }, []);
 
   useEffect(() => {
@@ -44,24 +48,27 @@ export function CliPanel({ active }: { active: boolean }) {
     }
   };
 
-  // Not running inside the app (browser dev): nothing to install into.
-  if (!status) return null;
-
   return (
     <div className="px-4 py-3 border-b border-border shrink-0">
-      <div className="text-[14px] uppercase tracking-[0.07em] text-faint font-semibold mb-2">Command line</div>
-      <div className="flex items-center gap-3 text-[14px] text-muted flex-wrap">
-        <button
-          className="px-2.5 py-1 rounded-sm border border-border hover:border-border-strong text-[14px] whitespace-nowrap disabled:opacity-50"
-          disabled={busy || !status.bundled}
-          onClick={install}
-        >
-          {cliButtonLabel(status)}
-        </button>
-        <span data-testid="cli-summary" className="text-dim">
-          {cliSummary(status)}
-        </span>
-      </div>
+      <div className="text-[14px] uppercase tracking-[0.07em] text-faint font-semibold mb-2">CLI</div>
+      {status ? (
+        <div className="flex items-center gap-3 text-[14px] text-muted flex-wrap">
+          <button
+            className="px-2.5 py-1 rounded-sm border border-border hover:border-border-strong text-[14px] whitespace-nowrap disabled:opacity-50"
+            disabled={busy || !status.bundled}
+            onClick={install}
+          >
+            {cliButtonLabel(status)}
+          </button>
+          <span data-testid="cli-summary" className="text-dim">
+            {cliSummary(status)}
+          </span>
+        </div>
+      ) : (
+        <div data-testid="cli-summary" className="text-[14px] text-dim">
+          {unavailable ? "The command-line tool's status is unavailable (this needs the desktop app)." : "Checking…"}
+        </div>
+      )}
     </div>
   );
 }
