@@ -18,6 +18,10 @@
   .btn-ghost {
     @apply border border-border text-muted rounded-sm px-3 py-1.5 text-[12px] hover:text-text hover:border-border-strong transition-colors;
   }
+  /* Square icon button for the top strip (notifications, settings) — one size for all of them. */
+  .icon-btn {
+    @apply relative inline-flex items-center justify-center w-9 h-9 rounded-sm border transition-colors shrink-0;
+  }
   .chip {
     @apply inline-flex items-center gap-1.5 border border-border bg-panel text-muted rounded-full px-2.5 py-1 text-[11px];
   }

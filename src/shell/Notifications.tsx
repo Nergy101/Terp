@@ -211,13 +211,14 @@ export function NotificationBell() {
 
   return (
     <button
-      className={`relative inline-flex items-center px-2.5 py-1.5 rounded-sm border transition-colors ${
+      className={`icon-btn ${
         open
           ? "border-accent/50 bg-accent-soft text-accent"
           : "border-border bg-panel text-faint hover:text-text hover:border-border-strong"
       }`}
       onClick={() => setOpen(!open)}
       title="Notifications — agents that need your attention"
+      aria-label="Notifications"
     >
       {doNotDisturb ? <BellOff size={15} className="text-warn" /> : <Bell size={15} />}
       {unread > 0 && (

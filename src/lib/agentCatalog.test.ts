@@ -35,3 +35,11 @@ describe("agent catalog", () => {
     expect(catalogAddable(AGENT_CATALOG.map((c) => c.id))).toEqual([]);
   });
 });
+
+describe("agentsLabel", () => {
+  it("names a single agent and says 'agents' for a mix", async () => {
+    const { agentsLabel } = await import("./agentCatalog");
+    expect(agentsLabel(["claude", "claude"])).toBe("Claude Code");
+    expect(agentsLabel(["claude", "codex"])).toBe("agents");
+  });
+});

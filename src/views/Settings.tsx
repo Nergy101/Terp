@@ -228,7 +228,8 @@ export function Settings() {
                   value={r.tracker ?? ""}
                   title="Tracker for tickets in this root"
                   onChange={async (e) => {
-                    await api.setRoot(path, e.target.value || null, r.agent);
+                    await api.setRoot(path, e.target.value || null, r.agent, r.args);
+                    await api.rescan().catch(() => {});
                     refresh();
                   }}
                 >
@@ -244,7 +245,8 @@ export function Settings() {
                   value={r.agent ?? ""}
                   title="Planning agent for this root"
                   onChange={async (e) => {
-                    await api.setRoot(path, r.tracker, e.target.value || null);
+                    await api.setRoot(path, r.tracker, e.target.value || null, r.args);
+                    await api.rescan().catch(() => {});
                     refresh();
                   }}
                 >

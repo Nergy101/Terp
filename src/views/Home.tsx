@@ -18,6 +18,7 @@ import { AgentTile } from "@/shell/AgentTile";
 import { HomeWorktrees } from "@/views/HomeWorktrees";
 import { HomePrs } from "@/views/HomePrs";
 import { AgentLogo } from "@/shell/AgentLogo";
+import { AgentTile } from "@/shell/AgentTile";
 import { describeCounts } from "@/lib/projectCounts";
 import { arrangeProjects, DEFAULT_PROJECT_VIEW, isFiltering, matchesView, type ProjectView, sortBookmarked } from "@/lib/projectView";
 import { ProjectFilterBar } from "@/views/HomeProjectFilter";
@@ -367,6 +368,9 @@ export function Home() {
           <HomeQuickActions projects={projects} />
         </BentoCard>
 
+        {/* Pull requests — open PRs across projects, with bot-PR fix buttons */}
+        <HomePrs projects={projects} />
+
         {/* Bookmarked projects */}
         <BentoCard
           title="Bookmarked"
@@ -657,9 +661,6 @@ export function Home() {
             </>
           }
         />
-
-        {/* Pull requests — open PRs across projects, with bot-PR fix buttons */}
-        <HomePrs projects={projects} />
 
         {/* Worktrees — full width at the bottom, grouped per configured folder */}
         <HomeWorktrees projects={projects} />

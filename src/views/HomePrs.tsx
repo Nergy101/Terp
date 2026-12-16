@@ -1,5 +1,5 @@
 //! Home → Pull requests: open PRs across every project (via `gh pr list`),
-//! with per-PR *Open* / *Fix* / *Merge* buttons and header buttons to have an
+//! with per-PR *Open* / *Let <agent> fix* / *Merge* buttons and header buttons to have an
 //! agent fix the detected dependency-bot PRs (*dependabot* / *renovate*) in
 //! the folder root — one session per folder, like the worktree cleanup.
 import { openProject } from "@/lib/openProject";
@@ -13,7 +13,6 @@ import {
   GitPullRequest,
   Loader2,
   Merge,
-  Sparkles,
   AlertTriangle,
   XCircle,
 } from "@/shell/icons";
@@ -23,6 +22,7 @@ import { BentoCard, Spinner } from "@/shell/BentoCard";
 import { EmptyState } from "@/shell/EmptyState";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { agentForRoot } from "@/lib/agents";
+import { agentDisplayName } from "@/lib/agentCatalog";
 
 const btn =
   "inline-flex items-center gap-1 px-2 h-7 rounded-sm border border-border text-[12.5px] text-muted hover:text-accent hover:border-accent/40 transition-colors disabled:opacity-50";
@@ -91,6 +91,7 @@ function Checks({ pr }: { pr: PrInfo }) {
   return null;
 }
 
+
 export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
   const { selectProject, selectRoot, setFocusTab, setFocusSessionId, setMode, pushToast } = useTerp();
   const qc = useQueryClient();
@@ -105,8 +106,6 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
 
   const list = prs ?? [];
-  const dependabotPrs = useMemo(() => list.filter((p) => p.bot === "dependabot"), [list]);
-  const renovatePrs = useMemo(() => list.filter((p) => p.bot === "renovate"), [list]);
 
   /** Group PRs by project (repo path) for display. */
   const groups = useMemo(() => {
@@ -154,12 +153,12 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
     }
   };
 
-  /** "Fix dependabot PRs" / "Fix renovate PRs": ONE session per folder root
-   *  (e.g. ~/code) with the context for every bot PR in that folder. */
-  const fixBotPrs = async (kind: "dependabot" | "renovate") => {
-    const botPrs = kind === "dependabot" ? dependabotPrs : renovatePrs;
+  /** Header "Let agents fix PRs": ONE session per folder root (e.g. ~/code) with the
+   *  context for every open PR in that folder. */
+  const fixAllPrs = async () => {
+    const botPrs = list;
     if (busyKey || botPrs.length === 0) return;
-    setBusyKey(`bot:${kind}`);
+    setBusyKey("all");
     try {
       // Group by configured folder root (projects under ~/code etc.).
       const byRoot = new Map<string, PrInfo[]>();
@@ -191,7 +190,7 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
         setFocusTab("sessions");
         setMode("focus");
         pushToast(
-          `Started ${started} agent session${started === 1 ? "" : "s"} to fix ${botPrs.length} ${kind} PR${botPrs.length === 1 ? "" : "s"} — one per folder root`,
+          `Started ${started} agent session${started === 1 ? "" : "s"} to fix ${botPrs.length} PR${botPrs.length === 1 ? "" : "s"} — one per folder root`,
           "ok",
         );
       }
@@ -237,8 +236,11 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
     }
   };
 
-  const liveBotCount = (kind: "dependabot" | "renovate") =>
-    kind === "dependabot" ? dependabotPrs.length : renovatePrs.length;
+  /** The agent CLI that would handle a PR: its folder's configured agent. */
+  const rootOfRepo = new Map(groups.map((g) => [g.repo, g.root]));
+  const agentOfPr = (pr: PrInfo) => agentForRoot(cfg, rootOfRepo.get(pr.repo) ?? "");
+  /** Distinct agents behind a set of PRs, in order of appearance (one logo each). */
+  const agentsOf = (prs: PrInfo[]) => [...new Set(prs.map(agentOfPr))];
 
   return (
     <BentoCard
@@ -247,31 +249,22 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
       loading={isLoading || isFetching}
       action={
         <span className="flex items-center gap-2 flex-wrap">
-          {liveBotCount("dependabot") > 0 && (
-            <button
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-sm border border-accent/40 bg-accent-soft text-[12.5px] text-accent hover:border-accent transition-colors disabled:opacity-50"
-              title="Starts one agent session per folder root to fix the dependabot PRs (resolve conflicts, rebase onto the base branch, merge when green)"
-              disabled={!!busyKey}
-              onClick={() => void fixBotPrs("dependabot")}
-            >
-              <Sparkles size={13} />
-              {busyKey === "bot:dependabot" ? "Asking…" : `Fix dependabot PRs (${liveBotCount("dependabot")})`}
-            </button>
-          )}
-          {liveBotCount("renovate") > 0 && (
-            <button
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-sm border border-warn/40 bg-warn/10 text-[12.5px] text-warn hover:border-warn transition-colors disabled:opacity-50"
-              title="Starts one agent session per folder root to fix the renovate PRs (resolve conflicts, rebase onto the base branch, merge when green)"
-              disabled={!!busyKey}
-              onClick={() => void fixBotPrs("renovate")}
-            >
-              <Sparkles size={13} />
-              {busyKey === "bot:renovate" ? "Asking…" : `Fix renovate PRs (${liveBotCount("renovate")})`}
-            </button>
-          )}
-          <span className="text-[12.5px] text-dim">
-            {list.length} open PR{list.length === 1 ? "" : "s"}
+          <span className="chip !py-0 !px-2 text-[11px] whitespace-nowrap" title={`${list.length} open pull request${list.length === 1 ? "" : "s"}`}>
+            {list.length}
           </span>
+          {list.length > 0 && (
+            <button
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-accent/40 bg-accent-soft text-[12.5px] text-accent hover:border-accent transition-colors disabled:opacity-50"
+              title="Starts one agent session per folder root to fix the open PRs there (resolve conflicts, rebase onto the base branch, merge when green)"
+              disabled={!!busyKey}
+              onClick={() => void fixAllPrs()}
+            >
+              {agentsOf(list).map((a) => (
+                <AgentLogo key={a} agent={a} size={13} />
+              ))}
+              {busyKey === "all" ? "Asking…" : "Let agents fix PRs"}
+            </button>
+          )}
         </span>
       }
     >
@@ -316,8 +309,10 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
                       disabled={!!busyKey}
                       onClick={() => void fixProject(g)}
                     >
-                      <Sparkles size={12} />
-                      {busyKey === `proj:${g.repo}` ? "Asking…" : `Fix all (${g.items.length})`}
+                      <AgentLogo agent={agentForRoot(cfg, g.root)} size={12} />
+                      {busyKey === `proj:${g.repo}`
+                        ? "Asking…"
+                        : `Let ${agentDisplayName(agentForRoot(cfg, g.root))} fix all (${g.items.length})`}
                     </button>
                   </span>
                 </div>
@@ -350,8 +345,8 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
                             disabled={!!busyKey}
                             onClick={() => void fixOne(pr)}
                           >
-                            <Sparkles size={12} />
-                            {busyKey === `pr:${key}` ? "Starting…" : "Fix"}
+                            <AgentLogo agent={agentOfPr(pr)} size={12} />
+                            {busyKey === `pr:${key}` ? "Starting…" : `Let ${agentDisplayName(agentOfPr(pr))} fix`}
                           </button>
                           <button
                             className={btn}
@@ -379,10 +374,10 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
       )}
       {list.length > 0 && (
         <p className="text-[12px] text-dim mt-3">
-          <span className="text-muted">Fix</span> starts an agent in the project's repo to resolve the
+          <span className="text-muted">Let &lt;agent&gt; fix</span> starts the folder's agent in the project's repo to resolve the
           PR (conflicts, checks, then merge).{" "}
-          <span className="text-muted">Fix dependabot / renovate PRs</span> starts one agent session in
-          each folder root with the context for every bot PR in that folder — it merges the base
+          <span className="text-muted">Let agents fix PRs</span> starts one agent session in
+          each folder root with the context for every open PR in that folder — it merges the base
           branch into each PR branch, resolves conflicts (lockfiles etc.), pushes and squash-merges
           when green, without force-pushing.
         </p>

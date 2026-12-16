@@ -10,7 +10,6 @@ import {
   ExternalLink,
   GitCompare,
   RotateCcw,
-  Sparkles,
   Split,
   Trash2,
   TerminalSquare,
@@ -18,7 +17,8 @@ import {
 import { api, type ProjectInfo } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { AgentLogo } from "@/shell/AgentLogo";
-import { agentForProject, isAgentCli } from "@/lib/agents";
+import { agentForProject, agentForRoot, isAgentCli } from "@/lib/agents";
+import { agentDisplayName, agentsLabel } from "@/lib/agentCatalog";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
 import { EmptyState } from "@/shell/EmptyState";
 import { PendingDots, PendingIcon, usePending } from "@/shell/Pending";
@@ -385,8 +385,12 @@ export function HomeOverview({
                 disabled={!!agentBusy}
                 onClick={() => void decideAndCleanupAll()}
               >
-                <Sparkles size={13} />
-                {agentBusy === "all" ? "Cleaning up…" : "Let agent decide and clean up"}
+                {[...new Set(attentionGroups.map((g) => agentForRoot(cfg, g.root)))].map((a) => (
+                  <AgentLogo key={a} agent={a} size={13} />
+                ))}
+                {agentBusy === "all"
+                  ? "Cleaning up…"
+                  : `Let ${agentsLabel(attentionGroups.map((g) => agentForRoot(cfg, g.root)))} clean up`}
               </button>
             </span>
           ) : undefined
@@ -419,8 +423,8 @@ export function HomeOverview({
                       disabled={!!agentBusy}
                       onClick={() => void decideAndCleanupGroup(g)}
                     >
-                      <Sparkles size={12} />
-                      {agentBusy === g.root ? "Cleaning up…" : "Let agent clean up"}
+                      <AgentLogo agent={agentForRoot(cfg, g.root)} size={12} />
+                      {agentBusy === g.root ? "Cleaning up…" : `Let ${agentDisplayName(agentForRoot(cfg, g.root))} clean up`}
                     </button>
                   </div>
                   <ul className="px-2 pb-1.5 pt-0.5 space-y-0.5">
@@ -497,8 +501,8 @@ export function HomeOverview({
             </div>
             <p className="text-[12px] text-dim mt-3">
               Populated from the current git state, grouped per folder. Both{" "}
-              <span className="text-muted">Let agent decide and clean up</span> (all folders) and a
-              folder's <span className="text-muted">Let agent clean up</span> start{" "}
+              <span className="text-muted">Let &lt;agent&gt; clean up</span> (all folders) and a
+              folder's <span className="text-muted">Let &lt;agent&gt; clean up</span> start{" "}
               <span className="text-muted">one agent session per folder root</span> (e.g.{" "}
               <span className="mono">~/code</span>) — never one per repo — with the context for the
               projects inside that need attention. the <span className="text-muted">Ask &lt;agent&gt;</span> button starts a session that first asks you

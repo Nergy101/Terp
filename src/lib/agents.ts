@@ -70,10 +70,12 @@ export function rootEntryForRoot(
 ): [string, RootConfig] | undefined {
   if (!cfg) return undefined;
   const norm = rootAbs.replace(/\/+$/, "");
-  return Object.entries(cfg.roots).find(([k]) => {
+  const matches = Object.entries(cfg.roots).filter(([k]) => {
     const rel = k.replace(/^~\//, "");
     return norm === rel || norm.endsWith(`/${rel}`);
   });
+  // Most specific (longest) key wins over a shallower parent root.
+  return matches.sort(([a], [b]) => b.length - a.length)[0];
 }
 
 /** Configured tracker for an absolute root directory, or null. */

@@ -69,12 +69,12 @@ export function TopStrip() {
       <div className="ml-auto flex items-center gap-1">
         <NotificationBell />
         <button
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm border border-border bg-panel text-[13.5px] text-faint hover:text-text hover:border-border-strong transition-colors shrink-0"
+          className="icon-btn border-border bg-panel text-faint hover:text-text hover:border-border-strong"
           onClick={() => setSettingsOpen(true)}
-          title="Open settings (⌘,)"
+          title={`Open settings (${shortcutLabel(",")})`}
+          aria-label="Settings"
         >
-          <Settings size={14} />
-          <span>Settings</span>
+          <Settings size={15} />
         </button>
       </div>
     </div>

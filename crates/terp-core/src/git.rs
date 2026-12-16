@@ -514,14 +514,16 @@ pub fn refresh_project(path: &Path) -> Option<ProjectInfo> {
 }
 
 fn find_root_for(path: &Path) -> PathBuf {
-    // Walk up until we hit a configured root; fall back to the project's parent.
+    // The deepest configured root containing the path wins; fall back to the project's parent.
     let cfg = crate::config::load_config().unwrap_or_default();
-    for key in cfg.roots.keys() {
-        if let Some(root) = crate::config::expand_root(key) {
-            if path.starts_with(&root) {
-                return root;
-            }
-        }
+    let deepest = cfg
+        .roots
+        .keys()
+        .filter_map(|key| crate::config::expand_root(key))
+        .filter(|root| path.starts_with(root))
+        .max_by_key(|root| root.components().count());
+    if let Some(root) = deepest {
+        return root;
     }
     path.parent()
         .map(|p| p.to_path_buf())

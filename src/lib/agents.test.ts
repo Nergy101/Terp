@@ -76,6 +76,16 @@ describe("root config resolution", () => {
     expect(rootEntryForRoot(cfg, "/opt/repos")).toBeDefined();
     expect(rootEntryForRoot(cfg, "/opt/repos2")).toBeUndefined();
   });
+  it("the deepest matching root wins over its parent", () => {
+    const nested = {
+      roots: {
+        "~/code": { tracker: null, agent: "vibe", team: null, args: null },
+        "~/code/sub": { tracker: null, agent: "pi", team: null, args: null },
+      },
+    } as unknown as Parameters<typeof agentForRoot>[0];
+    expect(agentForRoot(nested, "/Users/chris/code/sub")).toBe("pi");
+    expect(agentForRoot(nested, "/Users/chris/code")).toBe("vibe");
+  });
   it("agentForProject goes through the project root", () => {
     expect(agentForProject(cfg, { root: "/Users/chris/code" })).toBe("vibe");
     expect(agentForProject(undefined, { root: "/x" })).toBe("claude");

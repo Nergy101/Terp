@@ -66,6 +66,12 @@ export function agentDisplayName(id: string): string {
   return AGENT_CATALOG.find((a) => a.id === id)?.name ?? id;
 }
 
+/** "Claude Code" for one agent, "agents" when several different ones are involved (for "Let … fix"). */
+export function agentsLabel(agents: string[]): string {
+  const distinct = [...new Set(agents)];
+  return distinct.length === 1 ? agentDisplayName(distinct[0]) : "agents";
+}
+
 /** All agents to show: the 8 defaults plus any extras added in Settings. */
 export function agentsWithExtras(extra: string[] | undefined | null): string[] {
   const out: string[] = [...DEFAULT_AGENTS];

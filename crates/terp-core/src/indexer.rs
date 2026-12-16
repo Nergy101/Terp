@@ -22,13 +22,18 @@ pub fn scan_roots() -> Result<ScanResult> {
     let mut projects = Vec::new();
     let mut scanned_roots = Vec::new();
 
-    // Sort keys so the scan is deterministic and the UI groups roots predictably.
-    let mut keys: Vec<&String> = cfg.roots.keys().collect();
-    keys.sort();
-    for key in keys {
-        let Some(root_path) = expand_root(key) else {
-            continue;
-        };
+    // Deepest roots first: when roots are nested (`~/code` and `~/code/sub`),
+    // the more specific root claims a project before its parent can.
+    let mut roots: Vec<(&String, PathBuf)> = cfg
+        .roots
+        .keys()
+        .filter_map(|key| expand_root(key).map(|path| (key, path)))
+        .collect();
+    roots.sort_by(|(ka, a), (kb, b)| {
+        b.components().count().cmp(&a.components().count()).then_with(|| ka.cmp(kb))
+    });
+    let mut claimed: HashSet<PathBuf> = HashSet::new();
+    for (key, root_path) in roots {
         if !root_path.is_dir() {
             continue;
         }
@@ -40,6 +45,9 @@ pub fn scan_roots() -> Result<ScanResult> {
         const MAX_DEPTH: usize = 3;
         let hits = scan_git_dirs(&root_path, MAX_DEPTH);
         for p in hits {
+            if !claimed.insert(p.clone()) {
+                continue;
+            }
             if let Ok(info) = scan_project(&p, &root_path) {
                 // Keep the project name readable even when it came from a
                 // nested grouping folder.
@@ -49,6 +57,8 @@ pub fn scan_roots() -> Result<ScanResult> {
     }
 
     projects.sort_by_key(|a| a.name.to_lowercase());
+    // Deterministic order so the UI groups roots predictably.
+    scanned_roots.sort();
     Ok(ScanResult {
         projects,
         scanned_roots,
