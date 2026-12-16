@@ -4,12 +4,19 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.3] - 2026-12-16
+
+### Added
+
+- The website's Download page has an OS and architecture picker that detects your machine and links straight to the right installer.
 
 ### Changed
 
-- The website's Download page has an OS and architecture picker that detects your machine and links straight to the right installer.
 - Release downloads are named OS first (`terp-<version>-macos-aarch64.dmg`, `terp-<version>-macos-aarch64-cli.tar.gz`), so each OS's files sit together on the releases page.
+
+### Fixed
+
+- The macOS installer downloaded from a release now shows its background art and icon layout (the release build no longer skips that step).
 
 ## [0.1.2] - 2026-12-16
 
