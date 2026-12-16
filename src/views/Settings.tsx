@@ -114,12 +114,12 @@ export function Settings() {
           </div>
           <div className="text-[14px] text-dim mt-2">Theme is saved for the next launch.</div>
           <div className="flex items-center gap-2 mt-3 text-[14px] text-muted">
-            <span>Window icon</span>
+            <span className="whitespace-nowrap">Window icon</span>
             {(["scene", "delft"] as const).map((style) => (
               <button
                 key={style}
                 aria-pressed={windowIcon === style}
-                className={`px-2.5 py-1 rounded-sm border text-[14px] transition-colors ${
+                className={`px-2.5 py-1 rounded-sm border text-[14px] whitespace-nowrap transition-colors ${
                   windowIcon === style ? "border-accent/50 bg-accent-soft text-accent" : "border-border hover:border-border-strong"
                 }`}
                 onClick={() => setWindowIcon(style)}

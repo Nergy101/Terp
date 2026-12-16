@@ -81,8 +81,9 @@
 }
 
 /* Delft: tiled porcelain background, double plate rim on cards and dialogs */
-:root[data-theme="delft"] #root {
-  background: var(--delft-tile), var(--bg);
+:root[data-theme="delft"] #root > div {
+  /* the tile is strong on its own; a 70% porcelain wash keeps it a quiet texture */
+  background: linear-gradient(rgb(var(--bg-rgb) / 0.7), rgb(var(--bg-rgb) / 0.7)), var(--delft-tile), var(--bg);
 }
 :root[data-theme="delft"] .card,
 :root[data-theme="delft"] .shadow-overlay,

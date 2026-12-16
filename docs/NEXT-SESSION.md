@@ -28,3 +28,9 @@ Local git: `git tag` still has v0.2.0–v0.2.2 (Harbor-era); delete locally (`gi
 - Tauri dev: `npm run tauri dev` (log to scratchpad); stop only processes you started.
 - Release script flow and checks: see `scripts/release.sh`; `make check` = tsc + vite build + cargo fmt/clippy/test.
 - Brand rules: whole-number pixel scaling (`snapSize` in `src/brand/TerpMark.tsx`), clear space 1/8 (`ThemedMark`), only palettes from `ICON_PALETTES`.
+
+## Update 2026-12-16 (done this session)
+- Verified `~/.terp` migration in the running app (config identical, 65 projects in both DBs).
+- Cleanup done with the user's OK: signing secrets uploaded to `Nergy101/Terp`; `Nergy101/Harbor` archived; deleted `/Applications/Harbor.app`, `~/.harbor`, Harbor/`ai.mistral.harbor` caches + WebKit dirs; local `v0.2.x` tags removed. Still there: `~/.tauri/harbor.key*` (used by `make release-secrets`), old Claude project dir `-Users-chris-code-Harbor`.
+- Visual pass with headless Chromium + Tauri stub (scripts in the scratchpad, not in repo): found and fixed a regression — `--overlay` (dialog backdrop) was missing from all themes; Delft tile softened with a porcelain wash; Settings window-icon row no longer wraps. Dark/Light tokens verified identical to v0.2.2 by diffing the CSS variables.
+- Still open: push the latest commit and merge `brand/terp` → `main`; real-window checks that a stubbed browser can't show (dock/taskbar icon sharpness, particles' idle CPU, terminal colours per theme, status shapes with live data); quips; first `release.sh 0.1.0`.
