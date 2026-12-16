@@ -123,9 +123,17 @@ export interface WorktreeOverview {
 
 export interface CommandPreset {
   id: string;
+  /** The project directory, or the folder (workspace root) when `scope` is "folder". */
   project: string;
   label: string;
+  /** Shell command, or the prompt text when `kind` is "prompt". */
   command: string;
+  /** "command" (default) or "prompt" (start an agent CLI with the text). */
+  kind?: "command" | "prompt" | null;
+  /** Agent CLI for prompts; absent = the folder's configured agent. */
+  agent?: string | null;
+  /** "project" (default) or "folder" (every project in the workspace root). */
+  scope?: "project" | "folder" | null;
 }
 
 export interface AgentTaskResult {
@@ -328,6 +336,8 @@ export const api = {
     invoke<BeginWorkResult>("begin_work_plan", { repoPath, number }),
   listAllPrs: () => invoke<PrInfo[]>("list_all_prs"),
   mergePr: (path: string, number: number) => invoke<string>("merge_pr", { path, number }),
+  runAgentPrompt: (cwd: string, prompt: string, agent?: string, goal?: string) =>
+    trackBusy(invoke<AgentTaskResult>("run_agent_prompt", { cwd, prompt, agent: agent ?? null, goal: goal ?? null })),
   agentTask: (
     cwd: string,
     kind: "ask" | "decide" | "worktrees" | "prs",

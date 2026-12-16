@@ -227,6 +227,7 @@ pub fn run() {
             commands::sessions::clear_history,
             commands::boards::list_all_prs,
             commands::boards::merge_pr,
+            commands::agents::run_agent_prompt,
             commands::settings::list_presets,
             commands::settings::set_presets,
         ])

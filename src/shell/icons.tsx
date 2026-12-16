@@ -76,6 +76,7 @@ export {
   Loader2,
   LoaderCircle,
   Merge,
+  Pencil,
   Split,
   SquareTerminal,
   SunMoon,

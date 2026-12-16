@@ -1,7 +1,7 @@
 //! Home → Overview cards (no sub-tabs — each section is its own card):
 //!   Overview (stat tiles) · Needs attention · Recent activity · Worktrees · Stacks
 import { timeAgo } from "@/lib/time";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownToLine,
@@ -85,9 +85,12 @@ const iconBtn = `${btn} w-7 justify-center px-0`;
 export function HomeOverview({
   projects,
   scanLoading = false,
+  afterAttention,
 }: {
   projects: ProjectInfo[];
   scanLoading?: boolean;
+  /** Cards rendered between "Needs attention" and "Recent activity" (the Home page slots Quick actions and Folders here). */
+  afterAttention?: ReactNode;
 }) {
   const {
     selectProject,
@@ -493,6 +496,8 @@ export function HomeOverview({
           </>
         )}
       </BentoCard>
+
+      {afterAttention}
 
       {/* Recent activity — session history across projects */}
       <BentoCard

@@ -261,9 +261,20 @@ pub async fn set_integration(name: String, enabled: bool) -> Result<(), String> 
 #[derive(Debug, Clone, Serialize, serde::Deserialize)]
 pub struct CommandPreset {
     pub id: String,
+    /// The project directory, or the folder (workspace root) when `scope` is "folder".
     pub project: String,
     pub label: String,
+    /// Shell command, or the prompt text when `kind` is "prompt".
     pub command: String,
+    /// "command" (default) runs in a shell; "prompt" starts an agent CLI with the text as its prompt.
+    #[serde(default)]
+    pub kind: Option<String>,
+    /// Agent CLI for prompts (default: the folder's configured agent).
+    #[serde(default)]
+    pub agent: Option<String>,
+    /// "project" (default) or "folder": the whole folder, i.e. every project in a workspace root.
+    #[serde(default)]
+    pub scope: Option<String>,
 }
 
 #[tauri::command]

@@ -3,7 +3,6 @@
 import { EmptyState } from "@/shell/EmptyState";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Wordmark } from "@/brand";
 import { ThemedMark } from "@/shell/ThemedMark";
 import { Bookmark, ChevronDown, ChevronRight, Zap } from "@/shell/icons";
 import { api, type AgentSession, type ProjectInfo, type RootConfig } from "@/lib/tauri";
@@ -261,7 +260,7 @@ export function Home() {
         <div className="md:col-span-2 flex items-center gap-3">
           <ThemedMark scene="village" size={48} title="Terp" />
           <div className="min-w-0">
-            <Wordmark size={20} />
+            <h1 className="text-[20px] font-bold leading-none text-text">Home</h1>
             <div className="text-[13.5px] text-faint">Your calm spot above the swarm.</div>
           </div>
         </div>
@@ -351,6 +350,17 @@ export function Home() {
               );
             })()
           )}
+        </BentoCard>
+
+        {/* Overview · Needs attention · Quick actions · Folders · Board mini, then Recent activity · Stacks */}
+        <HomeOverview
+          projects={projects}
+          scanLoading={scanLoading}
+          afterAttention={
+            <>
+        {/* Quick actions — next to Needs attention */}
+        <BentoCard title="Quick actions" className="min-w-0">
+          <HomeQuickActions projects={projects} />
         </BentoCard>
 
         {/* Bookmarked projects */}
@@ -646,14 +656,9 @@ export function Home() {
             )}
           </BentoCard>
         )}
-
-        {/* Overview cards: stat tiles · Needs attention · Recent activity · Stacks */}
-        <HomeOverview projects={projects} scanLoading={scanLoading} />
-
-        {/* Quick actions — sits next to Stacks (same row on md+) */}
-        <BentoCard title="Quick actions" className="min-w-0">
-          <HomeQuickActions projects={projects} />
-        </BentoCard>
+            </>
+          }
+        />
 
         {/* Pull requests — open PRs across projects, with bot-PR fix buttons */}
         <HomePrs projects={projects} />

@@ -180,6 +180,63 @@ pub async fn agent_task(
     })
 }
 
+/// Start an agent CLI in `cwd` with a free-form prompt (Home → Quick actions).
+/// `agent` defaults to the folder's configured agent. The folder's extra CLI args
+/// (e.g. `--model opus`) only apply when the agent is that folder's own agent.
+#[tauri::command]
+pub async fn run_agent_prompt(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    cwd: String,
+    prompt: String,
+    agent: Option<String>,
+    goal: Option<String>,
+) -> Result<AgentTaskResult, String> {
+    if !std::path::Path::new(&cwd).is_dir() {
+        return Err(format!("not a directory: {cwd}"));
+    }
+    if prompt.trim().is_empty() {
+        return Err("the prompt is empty".to_string());
+    }
+    let cfg = config::load_config().map_err(|e| e.to_string())?;
+    let root = root_key_for(&cwd).and_then(|k| cfg.roots.get(&k).cloned());
+    let folder_agent = root.as_ref().and_then(|r| r.agent.clone());
+    let agent = agent
+        .filter(|a| !a.trim().is_empty())
+        .or_else(|| folder_agent.clone())
+        .unwrap_or_else(|| "claude".to_string());
+
+    let mut args: Vec<String> = if folder_agent.as_deref() == Some(agent.as_str()) {
+        root.and_then(|r| r.args)
+            .map(|a| a.split_whitespace().map(str::to_string).collect())
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let mode_flags = agent_mode_args(&cfg, &agent, &args);
+    if !mode_flags.is_empty() {
+        let mut v = mode_flags;
+        v.extend(args);
+        args = v;
+    }
+    args.push(prompt.clone());
+
+    let goal = goal
+        .filter(|g| !g.trim().is_empty())
+        .unwrap_or_else(|| summarize_goal(&prompt));
+    record_history(&state.db, &agent, &cwd, Some(&goal));
+    let session_id = state
+        .procs
+        .spawn_with_goal(app, &agent, &cwd, &args, Some(goal))
+        .map_err(|e| e.to_string())?;
+    Ok(AgentTaskResult {
+        session_id,
+        agent,
+        cwd,
+        prompt,
+    })
+}
+
 #[derive(serde::Serialize)]
 pub struct PlanWorkResult {
     pub session_id: u64,

@@ -1,121 +1,137 @@
-//! Home → Quick actions: user-pinned commands per project.
-//! Each preset is a one-click shell session running `zsh -l -c "<command>"`
-//! in the project directory. Stored in terp.db kv (`presets`).
-import { useEffect, useMemo, useState } from "react";
+//! Home → Quick actions: pinned shell commands and agent prompts, for one project or a whole folder.
+//! A command opens as a shell session (`zsh -l -c …`); for a whole folder it runs in every project of
+//! that folder, one after another. A prompt starts the chosen agent CLI with the text as its prompt.
+//! Stored in terp.db kv (`presets`).
+import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Play, Plus, Terminal, Trash2 } from "@/shell/icons";
+import { Folder, Pencil, Play, Plus, Sparkles, Trash2 } from "@/shell/icons";
+import { AgentLogo } from "@/shell/AgentLogo";
 import { api, type CommandPreset, type ProjectInfo } from "@/lib/tauri";
+import { agentsWithExtras } from "@/lib/agentCatalog";
+import { agentForRoot } from "@/lib/agents";
+import {
+  folderCommandScript,
+  folderOptions,
+  kindOf,
+  promptFor,
+  scopeOf,
+  shortPath,
+  type FolderOption,
+} from "@/lib/quickActions";
 import { useTerp } from "@/store";
+import { QuickActionForm, draftFromPreset, emptyDraft, type QuickActionDraft } from "@/views/QuickActionForm";
 
-const SUGGESTIONS: Record<string, { label: string; command: string }[]> = {
-  node: [
-    { label: "Dev", command: "npm run dev" },
-    { label: "Test", command: "npm test" },
-    { label: "Build", command: "npm run build" },
-  ],
-  rust: [
-    { label: "Test", command: "cargo test" },
-    { label: "Build", command: "cargo build" },
-    { label: "Check", command: "cargo check" },
-  ],
-  python: [
-    { label: "Pytest", command: "pytest" },
-    { label: "Ruff", command: "ruff check ." },
-  ],
-  go: [
-    { label: "Test", command: "go test ./..." },
-    { label: "Build", command: "go build ./..." },
-  ],
-  dotnet: [
-    { label: "Build", command: "dotnet build" },
-    { label: "Test", command: "dotnet test" },
-  ],
-};
+const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+function presetFromDraft(d: QuickActionDraft, id: string): CommandPreset {
+  const text = d.text.trim();
+  return {
+    id,
+    project: d.target,
+    label: d.label.trim() || text.slice(0, 40),
+    command: text,
+    kind: d.kind,
+    scope: d.scope,
+    agent: d.kind === "prompt" && d.agent ? d.agent : null,
+  };
+}
 
 export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
   const { setFocusTab, setFocusSessionId, setMode, pushToast } = useTerp();
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["presets"], queryFn: api.listPresets });
+  const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
   const presets = data ?? [];
+  const folders = useMemo(() => folderOptions(projects), [projects]);
+  const agents = agentsWithExtras(cfg?.extra_agents);
 
-  const [project, setProject] = useState("");
-  const [label, setLabel] = useState("");
-  const [command, setCommand] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-
-  // Default the project select to the first project once projects load.
-  useEffect(() => {
-    if (!project && projects.length > 0) setProject(projects[0].path);
-  }, [projects, project]);
-
-  const sortedProjects = useMemo(
-    () => [...projects].sort((a, b) => a.name.localeCompare(b.name)),
-    [projects],
-  );
-  const selected = projects.find((p) => p.path === project) ?? null;
-  const suggestions = selected?.stack ? SUGGESTIONS[selected.stack] ?? [] : [];
+  /** `null` = form closed; `""` = adding; otherwise the id being edited. */
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const firstProject = projects[0]?.path ?? "";
 
   const save = (next: CommandPreset[]) => {
     qc.setQueryData(["presets"], next);
-    api.setPresets(next).catch((e) => pushToast(`Could not save presets: ${String(e)}`, "error"));
+    api.setPresets(next).catch((e) => pushToast(`Could not save quick actions: ${String(e)}`, "error"));
   };
 
-  const add = (l: string, c: string) => {
-    const trimmedLabel = l.trim();
-    const trimmedCmd = c.trim();
-    if (!project || !trimmedCmd) return;
-    const item: CommandPreset = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      project,
-      label: trimmedLabel || trimmedCmd,
-      command: trimmedCmd,
-    };
-    save([...presets, item]);
-    setLabel("");
-    setCommand("");
-    setFormOpen(false);
+  const folderOf = (preset: CommandPreset): FolderOption | undefined =>
+    scopeOf(preset) === "folder" ? folders.find((f) => f.root === preset.project) : undefined;
+
+  const openSession = (id: number) => {
+    qc.invalidateQueries({ queryKey: ["sessions"] });
+    setFocusSessionId(id);
+    setFocusTab("sessions");
+    setMode("focus");
   };
 
   const run = (preset: CommandPreset) => {
-    api
-      .spawnAgent("zsh", preset.project, ["-l", "-c", preset.command], `▶ ${preset.label}`)
-      .then((id) => {
-        qc.invalidateQueries({ queryKey: ["sessions"] });
-        setFocusSessionId(id);
-        setFocusTab("sessions");
-        setMode("focus");
-      })
-      .catch((e) => pushToast(`Could not run "${preset.label}": ${String(e)}`, "error"));
+    const folder = folderOf(preset);
+    if (scopeOf(preset) === "folder" && !folder) {
+      pushToast(`"${preset.label}": no projects found in ${shortPath(preset.project)}`, "error");
+      return;
+    }
+    const started =
+      kindOf(preset) === "prompt"
+        ? api
+            .runAgentPrompt(preset.project, promptFor(preset, folder), preset.agent ?? undefined, preset.label)
+            .then((r) => r.session_id)
+        : api.spawnAgent(
+            "zsh",
+            preset.project,
+            ["-l", "-c", folder ? folderCommandScript(preset.command, folder.projects) : preset.command],
+            `▶ ${preset.label}`,
+          );
+    started.then(openSession).catch((e) => pushToast(`Could not run "${preset.label}": ${String(e)}`, "error"));
+  };
+
+  const onSave = (draft: QuickActionDraft) => {
+    const item = presetFromDraft(draft, editingId || newId());
+    save(editingId ? presets.map((p) => (p.id === editingId ? item : p)) : [...presets, item]);
+    setEditingId(null);
+  };
+
+  const editing = editingId !== null ? presets.find((p) => p.id === editingId) : undefined;
+
+  const subtitle = (p: CommandPreset) => {
+    const folder = scopeOf(p) === "folder";
+    const name = folder ? shortPath(p.project) : projects.find((x) => x.path === p.project)?.name ?? p.project.split("/").pop();
+    return folder ? `${name} · all projects` : name;
   };
 
   return (
     <div>
-      {presets.length === 0 ? (
+      {presets.length === 0 && editingId === null ? (
         <p className="text-dim text-[14px]">
-          Pin the commands you run all the time (dev server, tests, build). Each one opens as a
-          one-click shell session in its project.
+          Pin what you do all the time: a shell command, or a prompt for an agent CLI. Aim it at one project or at a whole
+          folder, and run it in one click.
         </p>
       ) : (
         <ul className="space-y-1.5">
           {presets.map((p) => {
-            const owner = projects.find((x) => x.path === p.project);
+            const prompt = kindOf(p) === "prompt";
+            const agent = p.agent || agentForRoot(cfg, folderOf(p)?.root ?? projects.find((x) => x.path === p.project)?.root ?? "");
             return (
               <li key={p.id} className="flex items-center gap-2 min-w-0">
                 <button
                   className="flex items-center gap-2 flex-1 min-w-0 text-left px-2 py-1.5 rounded-sm border border-border hover:border-accent/40 hover:bg-panel2 transition-colors"
-                  title={`${p.command}  (in ${p.project})`}
+                  title={`${p.command}\n(in ${p.project}${scopeOf(p) === "folder" ? ", every project" : ""})`}
                   onClick={() => run(p)}
                 >
-                  <Play size={13} className="text-accent shrink-0" />
+                  {prompt ? <Sparkles size={13} className="text-accent shrink-0" /> : <Play size={13} className="text-accent shrink-0" />}
                   <span className="text-[14px] text-text2 truncate">{p.label}</span>
-                  <span className="mono text-[12px] text-faint truncate">{p.command}</span>
-                  <span className="ml-auto text-[12.5px] text-dim truncate shrink-0 max-w-[30%]">
-                    {owner?.name ?? p.project.split("/").pop()}
+                  <span className={`text-[12px] text-faint truncate ${prompt ? "" : "mono"}`}>{p.command}</span>
+                  <span className="ml-auto flex items-center gap-1.5 text-[12.5px] text-dim shrink-0 max-w-[40%]">
+                    {prompt && agent && <AgentLogo agent={agent} size={13} />}
+                    {scopeOf(p) === "folder" && <Folder size={12} />}
+                    <span className="truncate">{subtitle(p)}</span>
                   </span>
+                </button>
+                <button className="p-1.5 rounded-sm text-faint hover:text-text shrink-0" title="Edit" onClick={() => setEditingId(p.id)}>
+                  <Pencil size={14} />
                 </button>
                 <button
                   className="p-1.5 rounded-sm text-faint hover:text-danger shrink-0"
-                  title="Remove preset"
+                  title="Remove"
                   onClick={() => save(presets.filter((x) => x.id !== p.id))}
                 >
                   <Trash2 size={14} />
@@ -126,86 +142,27 @@ export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
         </ul>
       )}
 
-      {/* Add preset */}
       <div className="mt-3">
-        {!formOpen ? (
+        {editingId === null ? (
           <button
-            className="inline-flex items-center gap-1.5 text-[13.5px] text-accent hover:underline"
-            onClick={() => setFormOpen(true)}
+            className="inline-flex items-center gap-1.5 text-[13.5px] text-accent hover:underline disabled:opacity-50"
+            disabled={projects.length === 0}
+            onClick={() => setEditingId("")}
           >
-            <Plus size={14} /> Add command
+            <Plus size={14} /> Add quick action
           </button>
         ) : (
-          <div className="rounded-sm border border-border bg-panel2/40 p-2.5 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                className="bg-panel2 border border-border rounded-sm text-[13px] text-muted px-2 py-1.5 hover:border-border-strong outline-none min-w-[160px]"
-                value={project}
-                onChange={(e) => setProject(e.target.value)}
-                title="Project this command runs in"
-              >
-                {sortedProjects.map((p) => (
-                  <option key={p.path} value={p.path}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-              <input
-                className="bg-input border border-border rounded-sm text-[13px] text-text px-2 py-1.5 outline-none focus:border-accent/50 w-[150px]"
-                placeholder="Label (e.g. Test)"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") add(label, command);
-                }}
-              />
-              <input
-                className="flex-1 min-w-[180px] bg-input border border-border rounded-sm text-[13px] mono text-text px-2 py-1.5 outline-none focus:border-accent/50"
-                placeholder="command, e.g. cargo test"
-                value={command}
-                onChange={(e) => setCommand(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") add(label, command);
-                }}
-              />
-            </div>
-            {suggestions.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[12px] text-dim">Suggestions:</span>
-                {suggestions.map((s) => (
-                  <button
-                    key={s.label}
-                    className="chip !text-[12px] !py-0.5 !px-2 hover:border-accent/40 hover:text-accent"
-                    onClick={() => {
-                      setLabel(s.label);
-                      setCommand(s.command);
-                    }}
-                  >
-                    {s.label}: <span className="mono">{s.command}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="flex items-center gap-2">
-              <button
-                className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50"
-                disabled={!project || !command.trim()}
-                onClick={() => add(label, command)}
-              >
-                <Terminal size={13} /> Pin command
-              </button>
-              <button
-                className="btn-ghost inline-flex items-center gap-1"
-                onClick={() => {
-                  setFormOpen(false);
-                  setLabel("");
-                  setCommand("");
-                }}
-              >
-                Cancel <ChevronDown size={12} className="rotate-90 text-faint" />
-              </button>
-            </div>
-          </div>
+          <QuickActionForm
+            key={editingId}
+            projects={projects}
+            folders={folders}
+            agents={agents}
+            initial={editing ? draftFromPreset(editing) : emptyDraft(firstProject)}
+            editing={Boolean(editing)}
+            onSave={onSave}
+            onRunOnce={(d) => run(presetFromDraft(d, "once"))}
+            onCancel={() => setEditingId(null)}
+          />
         )}
       </div>
     </div>
