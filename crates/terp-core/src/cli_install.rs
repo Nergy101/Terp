@@ -112,14 +112,16 @@ fn tempfile_probe(dir: &Path) -> bool {
     ok
 }
 
+fn same_bytes(a: &Path, b: &Path) -> bool {
+    matches!((std::fs::read(a), std::fs::read(b)), (Ok(a), Ok(b)) if a == b)
+}
+
 fn installed_matches(installed: &Path, bundled: &Path) -> bool {
     match (installed.canonicalize(), bundled.canonicalize()) {
         (Ok(a), Ok(b)) if a == b => true,
-        // A copy (Windows, or an older install): same size means same build for our purposes.
-        _ => match (std::fs::metadata(installed), std::fs::metadata(bundled)) {
-            (Ok(a), Ok(b)) => !installed.is_symlink() && a.len() == b.len(),
-            _ => false,
-        },
+        // A copy (Windows, or an older install) is current only when it is byte for byte the bundled
+        // one; a link to some other file is stale (it is not what the app ships now).
+        _ => !installed.is_symlink() && same_bytes(installed, bundled),
     }
 }
 
@@ -316,5 +318,18 @@ mod tests {
         assert_eq!(after.install_dir, home.join(".local/bin"));
         let on_path = std::env::join_paths([after.install_dir.clone()]).unwrap();
         assert!(status_in(&app, &home, &on_path, &system).on_path);
+    }
+
+    #[test]
+    fn a_copy_of_the_same_size_but_another_build_is_out_of_date() {
+        let dir = tempfile::tempdir().unwrap();
+        let bundled = dir.path().join("bundled-terp");
+        let installed = dir.path().join("installed-terp");
+        std::fs::write(&bundled, b"build-2").unwrap();
+        std::fs::write(&installed, b"build-1").unwrap();
+        assert!(!installed_matches(&installed, &bundled));
+
+        std::fs::write(&installed, b"build-2").unwrap();
+        assert!(installed_matches(&installed, &bundled));
     }
 }

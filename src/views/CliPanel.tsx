@@ -7,14 +7,14 @@ import { useTerp } from "@/store";
 export function cliSummary(status: CliStatus): string {
   if (!status.bundled) return "This build has no bundled command-line tool; release builds include it.";
   if (!status.installed) return `Not installed. It would go in ${status.install_dir}.`;
-  if (!status.up_to_date) return `Installed in ${status.install_dir}, but it is not this version. Reinstall to update it.`;
+  if (!status.up_to_date) return `Installed in ${status.install_dir}, but a newer version is available. Update the CLI to get it.`;
   if (!status.on_path) return `Installed in ${status.install_dir}, which is not on your PATH yet. Add it, then open a new terminal.`;
   return `Installed in ${status.install_dir}. Try \`terp\` in a new terminal.`;
 }
 
 export function cliButtonLabel(status: CliStatus): string {
   if (!status.installed) return "Install command-line tool";
-  return status.up_to_date ? "Reinstall" : "Update";
+  return status.up_to_date ? "Reinstall" : "Update CLI";
 }
 
 export function CliPanel({ active }: { active: boolean }) {
