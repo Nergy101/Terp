@@ -12,10 +12,14 @@ export interface ProjectLogoProps {
   className?: string;
   /** Tooltip (e.g. the agent CLI name) on the logo wrapper. */
   title?: string;
+  /** When the project has no `.ico` (or the override is "none"): fall back to the
+   *  agent icon (default) or render nothing (`false`) — project cards pass `false`. */
+  fallbackAgent?: boolean;
 }
 
-export function ProjectLogo({ cwd, agent, size = 16, className, title }: ProjectLogoProps) {
+export function ProjectLogo({ cwd, agent, size = 16, className, title, fallbackAgent = true }: ProjectLogoProps) {
   const dataUrl = useProjectLogo(cwd);
+  if (!dataUrl && !fallbackAgent) return null;
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center ${className ?? ""}`}
