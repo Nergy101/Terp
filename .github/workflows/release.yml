@@ -66,7 +66,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest
+          # Pinned to macos-15 (arm64): macos-latest/macos-26 arm64 capacity
+          # constraints caused this job to be cancelled after 15 min queued
+          # (v0.1.6, v0.1.7). Revisit when GitHub restores macos-latest capacity.
+          - platform: macos-15
             target: aarch64-apple-darwin
             artifact_name: aarch64-darwin
           # Intel macOS: native x64 runner (macos-13/14/15-intel label family).
