@@ -385,7 +385,7 @@ export function ContextPanel() {
           {p.ahead > 0 && <span className="text-ok">↑{p.ahead}</span>}
           {p.behind > 0 && <span className="text-danger">↓{p.behind}</span>}
         </div>
-        <div className="flex items-center gap-1 mt-2">
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-1 mt-2">
           <button
             className="btn-ghost !py-0.5 !px-1.5 text-[12px] inline-flex items-center gap-1"
             onClick={() => git("fetch", "Fetch")}
