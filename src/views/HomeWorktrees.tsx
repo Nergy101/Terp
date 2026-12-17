@@ -172,7 +172,7 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
               <ul className="px-3 pb-2.5 pt-0.5 space-y-0.5">
                 {g.items.map((w) => (
                   <li key={w.path} className="flex items-center gap-2 py-1 min-w-0">
-                    <ProjectLogo cwd={w.project} size={18} className="shrink-0" />
+                    <ProjectLogo cwd={w.project} size={18} className="shrink-0" fallbackAgent={false} />
                     <GitBranch size={14} className="text-faint shrink-0" />
                     <span className="mono text-[13px] text-text2 shrink-0">
                       {w.branch || w.path}

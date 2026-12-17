@@ -435,7 +435,7 @@ export function HomeOverview({
                           }`}
                           title={p.dirty ? "Uncommitted changes" : p.behind > 0 ? "Behind upstream" : "Clean"}
                         />
-                        <ProjectLogo cwd={p.path} agent={agentForProject(cfg, p)} size={18} className="shrink-0" />
+                        <ProjectLogo cwd={p.path} size={18} className="shrink-0" fallbackAgent={false} />
                         <button
                           className="text-[14.5px] text-text2 truncate hover:text-accent text-left"
                           onClick={() => openProject(p, "sessions")}
