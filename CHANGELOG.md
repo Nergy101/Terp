@@ -4,6 +4,20 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.19] - 2026-12-17
+
+### Added
+
+- Show 'Watching' status for shells running polling scripts/watchers
+
+### Changed
+
+- Rustfmt icons.rs line wrapping
+
+### Fixed
+
+- Clippy needless borrow in icons.rs project-name match
+
 ## [0.1.18] - 2026-12-17
 
 ### Fixed
