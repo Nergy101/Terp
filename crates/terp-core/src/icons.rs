@@ -125,7 +125,7 @@ fn score_candidate(path: &Path, depth: usize, bytes: u64, project_name: &str) ->
     } else if stem.contains("icon") {
         score += 60;
     }
-    if !project_name.is_empty() && stem.contains(&project_name) {
+    if !project_name.is_empty() && stem.contains(project_name) {
         score += 50;
     }
     // Shallower files win; each directory level costs 10 points.
