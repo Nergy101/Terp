@@ -14,10 +14,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Green dot on the Settings button when an update is available
 
-### Changed
-
-- Home: sessions are grouped by project, with branch, worktree and goal on every row.
-
 ## [0.1.9] - 2026-12-17
 
 ### Changed
