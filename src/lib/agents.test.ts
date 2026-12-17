@@ -11,6 +11,7 @@ import {
   sessionBelongsTo,
   sessionsForProject,
   sessionsForRoot,
+  sessionDotState,
 } from "@/lib/agents";
 import type { TerpConfig } from "@/lib/tauri";
 
@@ -62,6 +63,24 @@ describe("isRunningAgent / partitionSessions", () => {
     expect(agents.map((a) => a.cli)).toEqual(["claude"]);
     expect(sessions).toHaveLength(3);
     expect(partitionSessions(undefined).agents).toEqual([]);
+  });
+});
+
+describe("sessionDotState", () => {
+  const now = 1_000_000;
+  const base = { id: 7, last_output_at: now - 1_000 };
+  it("plain shells are just 'shell'", () => {
+    expect(sessionDotState({ ...base, cli: "zsh" }, now, false)).toBe("shell");
+  });
+  it("shells running a watcher/polling script show 'watching'", () => {
+    expect(sessionDotState({ ...base, cli: "zsh" }, now, false, { 7: true })).toBe("watching");
+    expect(sessionDotState({ ...base, cli: "bash" }, now, false, { 7: true })).toBe("watching");
+  });
+  it("agents keep their cadence states, watching outranks them but not needs-attention", () => {
+    expect(sessionDotState({ ...base, cli: "claude" }, now, false)).toBe("working");
+    expect(sessionDotState({ ...base, cli: "claude" }, now, false, { 7: true })).toBe("watching");
+    expect(sessionDotState({ ...base, cli: "claude" }, now, true, { 7: true })).toBe("needs-attention");
+    expect(sessionDotState({ ...base, cli: "claude", last_output_at: now - 60_000 }, now, false)).toBe("idle");
   });
 });
 

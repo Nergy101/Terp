@@ -13,7 +13,7 @@ const WATCH_COMMAND =
 
 /** Status lines watchers and CI monitors print while they wait. */
 const WATCH_STATUS =
-  /watching for (file )?changes|waiting for (file )?changes|waiting for events|waiting for (the )?(ci|checks?|workflow|deploy|build|jobs?|status)|checks? (are|is)( still)? (pending|in progress|queued)|workflow.*(pending|in progress|queued)|watch mode|press q to quit|\bmonitoring\b|\bpolling\b|^[ \t]*(in_progress|queued|waiting|requested|pending)\b/im;
+  /watching for (file )?changes|waiting for (file )?changes|waiting for events|waiting for (the )?(ci|checks?|workflow|deploy|build|jobs?|status)|checks? (are|is)( still)? (pending|in progress|queued)|workflow.*(pending|in progress|queued)|watch mode|press q to quit|\bmonitoring\b|\bpoll(ing)?\b|^[ \t]*(in_progress|queued|waiting|requested|pending)\b/im;
 
 /** True when the screen tail shows a watcher/monitor running rather than active work. */
 export function screenLooksLikeWatcher(lines: string[]): boolean {

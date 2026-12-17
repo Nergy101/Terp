@@ -186,16 +186,16 @@ export function sessionRank(state: AgentState | "shell"): number {
   return STATE_RANK[state];
 }
 
-/** The state shown on a session's dot: agents get a state, plain shells don't.
- *  `watching` (screen shows a watcher/monitor running) outranks the output-cadence states
- *  but not a needs-you flag. */
+/** The state shown on a session's dot: agents get a state, plain shells don't — unless the
+ *  shell is running a watcher or polling script, which shows as `watching` too.
+ *  `watching` outranks the output-cadence states but not a needs-you flag. */
 export function sessionDotState(
   session: Pick<AgentSession, "id" | "cli" | "last_output_at">,
   now: number,
   flaggedForAttention: boolean,
   watching: Record<number, true> = {},
 ): AgentState | "shell" {
-  if (!isAgentCli(session.cli)) return "shell";
+  if (!isAgentCli(session.cli)) return watching[session.id] ? "watching" : "shell";
   if (flaggedForAttention) return "needs-attention";
   if (watching[session.id]) return "watching";
   return agentState(session, now, false);

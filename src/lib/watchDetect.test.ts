@@ -32,6 +32,8 @@ describe("screenLooksLikeWatcher", () => {
     expect(screenLooksLikeWatcher(["workflow run queued"])).toBe(true);
     expect(screenLooksLikeWatcher(["Waiting for workflow to finish"])).toBe(true);
     expect(screenLooksLikeWatcher(["Monitoring deploy rollout…"])).toBe(true);
+    expect(screenLooksLikeWatcher(["polling CI every 5s…"])).toBe(true);
+    expect(screenLooksLikeWatcher(["$ ./poll.sh --interval 5"])).toBe(true);
   });
 
   it("ignores normal work output", () => {

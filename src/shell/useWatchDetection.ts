@@ -1,10 +1,10 @@
-//! Marks running agent sessions as "watching" when their terminal tail shows a watcher or
+//! Marks running sessions as "watching" when their terminal tail shows a watcher or
 //! monitor (cargo watch, vitest --watch, tail -f, kubectl --watch, "waiting for changes", …)
-//! instead of active work. Polls the screen tail of each running agent session; shells are skipped.
+//! instead of active work. Polls the screen tail of every running session — shells included,
+//! so a polling script in a plain shell is flagged too.
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/tauri";
-import { isAgentCli } from "@/lib/agents";
 import { readScreenLines } from "@/lib/sessionScreen";
 import { screenLooksLikeWatcher } from "@/lib/watchDetect";
 import { useTerp } from "@/store";
@@ -17,7 +17,7 @@ export function useWatchDetection() {
   useEffect(() => {
     let cancelled = false;
     const tick = async () => {
-      const running = (sessions ?? []).filter((s) => s.status === "running" && isAgentCli(s.cli));
+      const running = (sessions ?? []).filter((s) => s.status === "running");
       if (running.length === 0) {
         useTerp.getState().setWatchingIds([]);
         return;
