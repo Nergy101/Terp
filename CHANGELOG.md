@@ -4,6 +4,16 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.17] - 2026-12-17
+
+### Added
+
+- Project .ico logos across session lists, icon-first agent labels
+
+### Fixed
+
+- Home project cards show no icon when the project has no .ico
+
 ## [0.1.16] - 2026-12-17
 
 ### Added
