@@ -104,7 +104,6 @@ export function HomeOverview({
     setFocusSessionId,
     setMode,
     pushToast,
-    setSettingsOpen,
     } = useTerp();
   const qc = useQueryClient();
   const [agentBusy, setAgentBusy] = useState<string | null>(null);
@@ -357,11 +356,6 @@ export function HomeOverview({
         title="Overview"
         className="md:col-span-2 min-w-0"
         loading={scanLoading}
-        action={
-          <button className="text-[12.5px] text-accent hover:underline" onClick={() => setSettingsOpen(true)}>
-            Settings
-          </button>
-        }
       >
         <div className="grid grid-cols-2 min-[700px]:grid-cols-4 gap-2">
           {counts.map(([label, n, color, detail]) => (

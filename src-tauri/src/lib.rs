@@ -196,6 +196,7 @@ pub fn run() {
             commands::settings::get_config_text,
             commands::settings::save_config_text,
             commands::settings::get_config,
+            commands::settings::expand_root_path,
             commands::settings::set_root,
             commands::settings::set_project_override,
             commands::dock::set_app_icon,

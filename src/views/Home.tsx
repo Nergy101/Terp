@@ -5,7 +5,7 @@ import { rescanAndRefresh } from "@/lib/rootsRefresh";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ThemedMark } from "@/shell/ThemedMark";
-import { Bookmark, ChevronDown, ChevronRight, Zap } from "@/shell/icons";
+import { Bookmark, ChevronDown, ChevronRight, Plus, Zap } from "@/shell/icons";
 import { api, type AgentSession, type ProjectInfo, type RootConfig } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
@@ -26,7 +26,7 @@ import { HomeSessionRow, SessionCounts } from "@/views/HomeSessionRow";
 import { NoSessionsBanner } from "@/shell/NoSessionsBanner";
 import { StopAllButton } from "@/views/HomeStopAll";
 import { goIntoSession } from "@/lib/goIntoSession";
-import { agentsWithExtras } from "@/lib/agentCatalog";
+import { agentDisplayName, agentsWithExtras } from "@/lib/agentCatalog";
 import {
   agentForProject,
   agentForRoot,
@@ -40,6 +40,14 @@ const TRACKERS = ["linear", "azure-devops", "github"];
 
 /** Most columns the Sessions card ever shows. */
 const MAX_AGENT_COLS = 4;
+
+/** At most this many configured folders get their own one-click button in the
+ *  Sessions card header; more than that falls back to a single picker. */
+const MAX_ROOT_BUTTONS = 6;
+
+/** Sessions-card header: one-click "new session in this folder" button. */
+const newSessionBtn =
+  "inline-flex items-center gap-1 px-2 h-6 rounded-sm border border-border text-[12.5px] text-muted hover:text-accent hover:border-accent/40 transition-colors disabled:opacity-50";
 
 /** Number of columns used by the Sessions card at the current width. */
 function useAgentCols(): number {
@@ -225,6 +233,35 @@ export function Home() {
 
   const { pushToast } = useTerp();
 
+  // Quick "New session" in the Sessions card header: the folder picked there
+  // (defaults to the first configured root) starts its configured agent.
+  const [newSessionRoot, setNewSessionRoot] = useState("");
+  useEffect(() => {
+    if (!newSessionRoot && rootKeys.length > 0) setNewSessionRoot(rootKeys[0]);
+  }, [newSessionRoot, rootKeys]);
+
+  /** Start a new session with the given folder's configured default agent, then jump to it. */
+  const startNewSession = async (pick?: string) => {
+    const key = pick || newSessionRoot || rootKeys[0];
+    if (!key) return;
+    const entry = cfg?.roots[key];
+    const agent = entry?.agent ?? "claude";
+    const args = entry?.args?.trim().split(/\s+/).filter(Boolean) ?? [];
+    try {
+      const abs = await api.expandRootPath(key);
+      if (!abs) throw new Error(`cannot expand folder ${key}`);
+      const id = await api.spawnAgent(agent, abs, args);
+      qc.invalidateQueries({ queryKey: ["sessions"] });
+      selectRoot(abs);
+      setFocusSessionId(id);
+      setFocusTab("sessions");
+      setMode("focus");
+      pushToast(`Started ${agentDisplayName(agent)} in ${key}`, "ok");
+    } catch (e) {
+      pushToast(`Could not start ${agent}: ${String(e)}`, "error");
+    }
+  };
+
   /** Start a new agent session (the project's/folder's configured agent) in
    *  `dir` and jump straight into its Sessions tab. */
   const startAgentSession = (dir: string, agent: string, project?: ProjectInfo | null) => {
@@ -275,6 +312,47 @@ export function Home() {
           loading={sessionsLoading}
           action={
             <span className="flex items-center gap-3">
+              {rootKeys.length > 0 && rootKeys.length <= MAX_ROOT_BUTTONS ? (
+                // One button per folder: instantly starts that folder's configured agent.
+                rootKeys.map((k) => {
+                  const agent = cfg?.roots[k]?.agent ?? "claude";
+                  return (
+                    <button
+                      key={k}
+                      className={newSessionBtn}
+                      title={`Start a new session in ${k} with ${agentDisplayName(agent)}`}
+                      onClick={() => void startNewSession(k)}
+                    >
+                      <AgentLogo agent={agent} size={12} />
+                      {k}
+                    </button>
+                  );
+                })
+              ) : (
+                <>
+                  <select
+                    className="bg-panel2 border border-border rounded-sm text-[12px] text-muted px-1 py-0.5 max-w-[150px] outline-none hover:border-border-strong"
+                    value={newSessionRoot}
+                    title="Folder for the new session — its configured agent starts there"
+                    onChange={(e) => setNewSessionRoot(e.target.value)}
+                  >
+                    {rootKeys.length === 0 && <option value="">no folders configured</option>}
+                    {rootKeys.map((k) => (
+                      <option key={k} value={k}>
+                        {k} · {cfg?.roots[k]?.agent ?? "claude"}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    className={newSessionBtn}
+                    disabled={!newSessionRoot}
+                    title={`Start a new session with the folder's configured agent (${cfg?.roots[newSessionRoot]?.agent ?? "claude"})`}
+                    onClick={() => void startNewSession()}
+                  >
+                    <Plus size={12} /> New session
+                  </button>
+                </>
+              )}
               <SessionCounts sessions={sessions ?? []} attention={attentionSessionIds} />
               <StopAllButton count={runningSessionIds.length} onStopAll={stopAllSessions} />
             </span>

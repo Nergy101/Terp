@@ -73,6 +73,12 @@ pub async fn get_config() -> Result<config::TerpConfig, String> {
     config::load_config().map_err(|e| e.to_string())
 }
 
+/// Expand a config root key (`~/repos`, `/abs/path`) to its absolute path.
+#[tauri::command]
+pub async fn expand_root_path(key: String) -> Result<Option<String>, String> {
+    Ok(config::expand_root(&key).map(|p| p.display().to_string()))
+}
+
 /// Normalize a picked absolute path to a `~/...` key when it's under the home dir,
 /// so it merges with the default roots instead of duplicating them.
 fn normalize_root_key(path: &str) -> String {

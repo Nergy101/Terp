@@ -7,7 +7,8 @@ import { shortcutLabel } from "@/lib/shortcut";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Columns2, History, Plus, RotateCcw, Split, Square, TerminalSquare, X } from "@/shell/icons";
-import { api, type AgentSession, type SavedSession } from "@/lib/tauri";
+import { api, type AgentSession, type HistoryEntry, type SavedSession } from "@/lib/tauri";
+import { timeAgo } from "@/lib/time";
 import { XTermView } from "@/shell/XTermView";
 import { SplitDivider } from "@/shell/SplitDivider";
 import { useSplitPane } from "@/views/useSplitPane";
@@ -165,6 +166,40 @@ export function Sessions() {
     enabled: !!cwd,
     refetchInterval: historyOpen ? 3000 : false,
   });
+
+  // History dropdown: newest first, grouped by calendar day ("Today",
+  // "Yesterday", then a date) so entries get divider headers.
+  const historyGroups = useMemo(() => {
+    const dayKeyOf = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const now = new Date();
+    const todayKey = dayKeyOf(now);
+    const yesterdayKey = dayKeyOf(new Date(now.getTime() - 86400_000));
+    const groups: { key: string; label: string; items: HistoryEntry[] }[] = [];
+    for (const h of (history ?? []).slice(0, 20)) {
+      const d = new Date(h.started_at * 1000);
+      const key = dayKeyOf(d);
+      const label =
+        key === todayKey
+          ? "Today"
+          : key === yesterdayKey
+            ? "Yesterday"
+            : d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) last.items.push(h);
+      else groups.push({ key, label, items: [h] });
+    }
+    return groups;
+  }, [history]);
+
+  /** Short folder label for a history entry's cwd: relative to the current
+   *  scope when it sits inside it (worktree, project under a root), else the
+   *  folder's basename. Full path stays in the row tooltip. */
+  const folderOf = (hCwd: string) => {
+    if (!cwd) return hCwd;
+    if (hCwd === cwd) return cwd.split("/").pop() ?? cwd;
+    if (hCwd.startsWith(`${cwd}/`)) return hCwd.slice(cwd.length + 1);
+    return hCwd.split("/").pop() ?? hCwd;
+  };
 
   // Ordered tabs: explicit order first (filtered to existing), then any
   // remaining tabs (in arrival order) at the end.
@@ -459,42 +494,62 @@ export function Sessions() {
             <ChevronDown size={10} className="text-faint" />
           </button>
           {historyOpen && (
-            <div className="absolute right-0 top-full mt-1 z-20 w-[280px] max-h-[300px] overflow-y-auto card p-1 shadow-lg shadow-black/40">
+            <div className="absolute right-0 top-full mt-1 z-20 w-[320px] max-h-[320px] overflow-y-auto card p-1 shadow-lg shadow-black/40">
               {!history || history.length === 0 ? (
                 <div className="px-2 py-2 text-[13px] text-dim">No previous sessions in this project.</div>
               ) : (
-                history.slice(0, 20).map((h, i) => (
-                  <div
-                    key={`${h.cli}-${h.started_at}-${i}`}
-                    className="flex items-center gap-1.5 px-2 py-1.5 rounded-sm hover:bg-panel2"
-                  >
-                    <AgentLogo agent={h.cli} size={13} />
-                    <span className="mono text-[13px] text-text2 shrink-0">{h.cli}</span>
-                    <span className="truncate text-[12.5px] text-faint min-w-0" title={h.goal ?? h.cwd}>
-                      {h.goal ?? h.cwd}
-                    </span>
-                    <span className="ml-auto flex items-center gap-0.5 shrink-0">
-                      {isAgentCli(h.cli) ? (
-                        <button
-                          className="p-1 rounded-sm text-faint hover:text-accent hover:bg-panel"
-                          title={`Reopen: ${h.cli} --continue`}
-                          onClick={() => resume(h.cli, false)}
+                historyGroups.map((g, gi) => (
+                  <div key={g.key}>
+                    <div
+                      className={`px-2 pb-0.5 text-[10.5px] uppercase tracking-wide text-faint ${
+                        gi > 0 ? "mt-1 pt-2 border-t border-border/60" : "pt-1"
+                      }`}
+                    >
+                      {g.label}
+                    </div>
+                    {g.items.map((h, i) => (
+                      <div
+                        key={`${h.cli}-${h.started_at}-${i}`}
+                        className="flex items-center gap-1.5 px-2 py-1.5 rounded-sm hover:bg-panel2"
+                      >
+                        <AgentLogo agent={h.cli} size={13} />
+                        <span className="mono text-[13px] text-text2 shrink-0">{h.cli}</span>
+                        <span
+                          className="truncate text-[12.5px] text-faint min-w-0"
+                          title={`${h.cwd}${h.goal ? ` — ${h.goal}` : ""}`}
                         >
-                          <RotateCcw size={11} />
-                        </button>
-                      ) : (
-                        <span className="text-[11px] text-dim">shell</span>
-                      )}
-                      {h.cli.includes("claude") && (
-                        <button
-                          className="p-1 rounded-sm text-faint hover:text-accent hover:bg-panel"
-                          title={`Fork: ${h.cli} --continue --fork-session`}
-                          onClick={() => resume(h.cli, true)}
-                        >
-                          <Split size={11} />
-                        </button>
-                      )}
-                    </span>
+                          <span className="mono text-[11px] text-dim">{folderOf(h.cwd)}</span> {h.goal ?? "no goal"}
+                        </span>
+                        <span className="ml-auto flex items-center gap-1.5 shrink-0">
+                          <span
+                            className="mono text-[11px] text-dim tabular-nums"
+                            title={new Date(h.started_at * 1000).toLocaleString()}
+                          >
+                            {timeAgo(h.started_at)}
+                          </span>
+                          {isAgentCli(h.cli) ? (
+                            <button
+                              className="p-1 rounded-sm text-faint hover:text-accent hover:bg-panel"
+                              title={`Reopen: ${h.cli} --continue`}
+                              onClick={() => resume(h.cli, false)}
+                            >
+                              <RotateCcw size={11} />
+                            </button>
+                          ) : (
+                            <span className="text-[11px] text-dim">shell</span>
+                          )}
+                          {h.cli.includes("claude") && (
+                            <button
+                              className="p-1 rounded-sm text-faint hover:text-accent hover:bg-panel"
+                              title={`Fork: ${h.cli} --continue --fork-session`}
+                              onClick={() => resume(h.cli, true)}
+                            >
+                              <Split size={11} />
+                            </button>
+                          )}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 ))
               )}
@@ -524,7 +579,7 @@ export function Sessions() {
               >
                 <TerminalSquare size={13} className="text-faint" />
                 Shell
-                <span className="ml-auto mono text-[12px] text-faint">zsh</span>
+                <span className="ml-auto mono text-[12px] text-faint">zsh · {shortcutLabel("T")}</span>
               </button>
               <button
                 className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13.5px] text-muted hover:text-text hover:bg-panel2 text-left"
@@ -532,7 +587,9 @@ export function Sessions() {
               >
                 <AgentLogo agent={configuredAgent} size={13} />
                 Agent
-                <span className="ml-auto mono text-[12px] text-faint">{configuredAgent}</span>
+                <span className="ml-auto mono text-[12px] text-faint">
+                  {configuredAgent} · {shortcutLabel("Y")}
+                </span>
               </button>
               {configuredAgent !== "claude" && (
                 <button
