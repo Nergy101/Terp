@@ -489,7 +489,7 @@ impl Attention {
                     "session_id": session.id,
                     "cwd": session.cwd,
                     "cli": session.cli,
-                    "title": format!("{} needs attention", session.cli),
+                    "title": format!("{} in {} needs attention", session.cli, project),
                     "body": format!("{project} — waiting for your input"),
                     "summary": summary,
                     "loud": loud,
