@@ -73,7 +73,10 @@ pub fn find_project_icons(dir: &Path) -> Result<Vec<IconCandidate>> {
             .map(|r| r.display().to_string())
             .unwrap_or_else(|_| path.display().to_string());
         let bytes = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-        let depth = path.strip_prefix(dir).map(|r| r.components().count()).unwrap_or(0);
+        let depth = path
+            .strip_prefix(dir)
+            .map(|r| r.components().count())
+            .unwrap_or(0);
         let score = score_candidate(&path, depth, bytes, &project_name);
         out.push(IconCandidate {
             path: path.display().to_string(),
@@ -154,7 +157,10 @@ pub fn ico_png_data_url(path: &Path) -> Option<String> {
         image::ImageFormat::Png,
     )
     .ok()?;
-    Some(format!("data:image/png;base64,{}", B64.encode(png.into_inner())))
+    Some(format!(
+        "data:image/png;base64,{}",
+        B64.encode(png.into_inner())
+    ))
 }
 
 /// Resolve which icon a project should show: the explicit `logo` override
@@ -181,7 +187,9 @@ mod tests {
         let mut png = std::io::Cursor::new(Vec::new());
         image::write_buffer_with_format(
             &mut png,
-            &[255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255],
+            &[
+                255u8, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+            ],
             2,
             2,
             image::ColorType::Rgba8,
@@ -258,7 +266,10 @@ mod tests {
         let list = vec![c.clone(), c2];
         assert_eq!(logo_data_url(None, &list), Some(c.data_url.clone())); // auto = best
         assert_eq!(logo_data_url(Some(""), &list), None); // explicit none
-        assert_eq!(logo_data_url(Some("/p/other.ico"), &list), Some("data:image/png;base64,AA".into()));
+        assert_eq!(
+            logo_data_url(Some("/p/other.ico"), &list),
+            Some("data:image/png;base64,AA".into())
+        );
         assert_eq!(logo_data_url(Some("/gone.ico"), &list), Some(c.data_url)); // unknown path → best
     }
 }
