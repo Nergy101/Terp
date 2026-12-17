@@ -1,12 +1,17 @@
 //! Focus → Settings: lets one project deviate from its workspace root's ticket tracker, coding agent and args.
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, type ProjectOverride, type RootConfig } from "@/lib/tauri";
+import { api, type IconCandidate, type ProjectOverride, type RootConfig } from "@/lib/tauri";
 import { agentsWithExtras } from "@/lib/agentCatalog";
+import { logoChoiceFor, resolveLogoDataUrl } from "@/lib/projectLogos";
 import { useTerp } from "@/store";
 
 const TRACKERS = ["linear", "azure-devops", "github"];
-const NO_OVERRIDE: ProjectOverride = { tracker: null, agent: null, args: null };
+const NO_OVERRIDE: ProjectOverride = { tracker: null, agent: null, args: null, logo: null };
+/** Select value for "no explicit choice — auto-pick the best `.ico`". */
+const AUTO = "auto";
+/** Select value for "no project logo — use the agent icon". */
+const NONE = "none";
 const selectCls = "bg-input border border-border rounded-sm px-2 py-1 text-[14px] text-text outline-none focus:border-accent/50";
 
 /** What the project uses once its override is laid over the root, and where each value comes from. */
@@ -38,6 +43,13 @@ export function ProjectSettings() {
   const saved = (path && cfg?.projects?.[path]) || NO_OVERRIDE;
   const rootKey = selectedProject?.root ?? null;
   const root = rootKey ? cfg?.roots[rootKey] : undefined;
+  // `.ico` candidates found in this project (best first) for the logo picker.
+  const { data: icons } = useQuery({
+    queryKey: ["projectIcons", path],
+    queryFn: () => api.listProjectIcons(path!),
+    enabled: !!path,
+    staleTime: 60_000,
+  });
   const [args, setArgs] = useState(saved.args ?? "");
   const [error, setError] = useState<string | null>(null);
 
@@ -60,7 +72,12 @@ export function ProjectSettings() {
 
   const inherited = describeInheritance(root, saved);
   const followRoot = (value: string | null | undefined) => `Same as the root${value ? ` (${value})` : ""}`;
-  const deviates = saved.tracker || saved.agent || saved.args;
+  const deviates = saved.tracker || saved.agent || saved.args || saved.logo;
+  // Logo picker state: AUTO (no override), NONE ("" — agent icon), or a candidate path.
+  const logoValue = saved.logo === "" ? NONE : (saved.logo ?? AUTO);
+  const logoPreview = resolveLogoDataUrl(logoChoiceFor(cfg, path), icons);
+  const saveLogo = (value: string) =>
+    save({ ...saved, logo: value === AUTO ? null : value === NONE ? "" : value });
 
   return (
     <div className="max-w-xl flex flex-col gap-5">
@@ -111,6 +128,44 @@ export function ProjectSettings() {
           onBlur={() => args.trim() !== (saved.args ?? "") && save({ ...saved, args: args.trim() || null })}
           onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         />
+      </Field>
+
+      <Field
+        label="Logo"
+        hint={
+          logoValue === NONE
+            ? "Session lists show the agent icon."
+            : logoValue === AUTO
+              ? icons?.length
+                ? "Auto-picked from this project's .ico files."
+                : "No .ico found in this project — the agent icon is used."
+              : "Set for this project."
+        }
+      >
+        <span className="flex items-center gap-2">
+          {logoPreview && (
+            <img
+              src={logoPreview}
+              alt=""
+              className="w-6 h-6 rounded-[3px] border border-border bg-panel2 shrink-0"
+              style={{ objectFit: "contain" }}
+            />
+          )}
+          <select
+            className={selectCls}
+            value={logoValue}
+            onChange={(e) => saveLogo(e.target.value)}
+            disabled={!icons?.length && logoValue === AUTO}
+          >
+            <option value={AUTO}>Auto — best .ico in this project</option>
+            <option value={NONE}>None — use agent icon</option>
+            {(icons ?? []).map((c: IconCandidate) => (
+              <option key={c.path} value={c.path}>
+                {c.rel}
+              </option>
+            ))}
+          </select>
+        </span>
       </Field>
 
       {deviates && (

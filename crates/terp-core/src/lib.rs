@@ -17,6 +17,7 @@ pub mod deps;
 pub mod events;
 pub mod foreground;
 pub mod git;
+pub mod icons;
 pub mod indexer;
 pub mod ipc;
 pub mod migrate;

@@ -14,6 +14,7 @@ import { HintLayer } from "@/shell/HintLayer";
 import { Particles } from "@/brand";
 import { NotificationPanel, NotificationPopups } from "@/shell/Notifications";
 import { useAutoTitles } from "@/shell/useAutoTitles";
+import { useWatchDetection } from "@/shell/useWatchDetection";
 import { useAgentAttention } from "@/shell/useAgentAttention";
 import { useCliOpen } from "@/shell/useCliOpen";
 import { useSessionPersistence } from "@/shell/useSessionPersistence";
@@ -27,6 +28,7 @@ export default function App() {
   useAgentAttention();
   useCliOpen();
   useAutoTitles();
+  useWatchDetection();
   useSessionPersistence();
   useUpdateCheck();
 

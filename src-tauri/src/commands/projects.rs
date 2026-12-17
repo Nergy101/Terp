@@ -5,7 +5,15 @@ use std::sync::Arc;
 
 use super::AppState;
 use crate::stats::{Kind, Stats};
-use terp_core::{git, indexer};
+use terp_core::{git, icons, indexer};
+
+/// Every `.ico` found in a project, best candidate first, each with a PNG
+/// data-URL preview — drives the logo picker in Project settings and the
+/// auto-picked logo shown in the session lists.
+#[tauri::command]
+pub async fn list_project_icons(path: String) -> Result<Vec<icons::IconCandidate>, String> {
+    icons::find_project_icons(std::path::Path::new(&path)).map_err(|e| e.to_string())
+}
 
 #[tauri::command]
 pub async fn scan_projects(state: State<'_, AppState>) -> Result<indexer::ScanResult, String> {

@@ -1,8 +1,8 @@
 //! Home "Sessions" card as Project lanes: one lane per project, its running sessions inside.
 //! Lanes in a grid row grow to the tallest one; the spare height goes to the "+ New session in …" row.
 import { ArrowRight, Folder, Plus, Square } from "@/shell/icons";
+import { ProjectLogo } from "@/shell/ProjectLogo";
 import { AgentLogo } from "@/shell/AgentLogo";
-import { StackLogo } from "@/shell/StackLogo";
 import { AgentStateDot, AgentStateLabel } from "@/shell/AgentStateDot";
 import { SessionTimes } from "@/shell/SessionTimes";
 import { agentDisplayName } from "@/lib/agentCatalog";
@@ -46,7 +46,7 @@ function ProjectLane({ lane, onGoInto, onStop, onOpenLane, onNewSession, agentFo
         lane.needsYou ? "border-warn/60" : "border-border"
       } bg-panel2/30`}
     >
-      <LaneHeader lane={lane} name={name} count={count} onOpen={() => onOpenLane(lane)} />
+      <LaneHeader lane={lane} name={name} count={count} agent={agent} onOpen={() => onOpenLane(lane)} />
       <ul className="flex-1 flex flex-col">
         {lane.sessions.map((s) => (
           <LaneSessionRow key={s.session.id} item={s} onGoInto={() => onGoInto(s.session)} onStop={() => onStop(s.session)} />
@@ -65,13 +65,13 @@ function ProjectLane({ lane, onGoInto, onStop, onOpenLane, onNewSession, agentFo
   );
 }
 
-function LaneHeader({ lane, name, count, onOpen }: { lane: SessionLane; name: string; count: number; onOpen: () => void }) {
+function LaneHeader({ lane, name, count, agent, onOpen }: { lane: SessionLane; name: string; count: number; agent: string; onOpen: () => void }) {
   const p = lane.project;
   return (
     <header className="flex items-center gap-2.5 px-3 py-2 border-b border-border/70 bg-panel2/60 min-w-0">
       <button className="flex items-center gap-2.5 min-w-0 text-left group" title={`Open ${name}`} onClick={onOpen}>
         <span className="w-8 h-8 shrink-0 rounded-sm grid place-items-center bg-bg border border-border">
-          {p ? <StackLogo stack={p.stack} size={18} /> : <Folder size={16} className="text-faint" />}
+          {p ? <ProjectLogo cwd={p.path} agent={agent} size={18} /> : <Folder size={16} className="text-faint" />}
         </span>
         <span className="flex flex-col leading-tight min-w-0">
           <span className="text-[15px] font-semibold text-text truncate group-hover:text-accent">{name}</span>

@@ -176,6 +176,7 @@ pub fn run() {
             commands::projects::rescan,
             commands::projects::list_cached_projects,
             commands::projects::refresh_project,
+            commands::projects::list_project_icons,
             commands::projects::project_log,
             commands::projects::list_worktrees,
             commands::projects::create_worktree,

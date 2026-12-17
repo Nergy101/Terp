@@ -108,19 +108,28 @@ pub async fn set_root(
     Ok(())
 }
 
-/// Set (or, with all three empty, clear) a project's own tracker / agent / args, deviating from its root.
+/// Set (or, with all fields empty, clear) a project's own tracker / agent / args /
+/// logo, deviating from its root. `logo` follows the `ProjectOverride::logo`
+/// convention: `None` = auto-pick, `Some("")` = no logo (agent icon), else a path.
 #[tauri::command]
 pub async fn set_project_override(
     path: String,
     tracker: Option<String>,
     agent: Option<String>,
     args: Option<String>,
+    logo: Option<String>,
 ) -> Result<(), String> {
     let clean = |s: Option<String>| s.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
     let over = config::ProjectOverride {
         tracker: clean(tracker),
         agent: clean(agent),
         args: clean(args),
+        // `Some("")` ("none — use the agent icon") must survive `clean`, which
+        // only strips whitespace-only *paths*; keep it verbatim.
+        logo: match logo {
+            Some(l) if l.trim().is_empty() => Some(String::new()),
+            other => clean(other),
+        },
     };
     let mut cfg = config::load_config().map_err(|e| e.to_string())?;
     if over.is_empty() {

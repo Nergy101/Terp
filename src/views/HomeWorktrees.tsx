@@ -8,6 +8,7 @@ import { api, type ProjectInfo, type WorktreeOverview } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
 import { EmptyState } from "@/shell/EmptyState";
+import { ProjectLogo } from "@/shell/ProjectLogo";
 
 type AgeFilter = "2w" | "1w" | "all";
 const AGE_FILTERS: Record<AgeFilter, { label: string; secs: number }> = {
@@ -171,6 +172,7 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
               <ul className="px-3 pb-2.5 pt-0.5 space-y-0.5">
                 {g.items.map((w) => (
                   <li key={w.path} className="flex items-center gap-2 py-1 min-w-0">
+                    <ProjectLogo cwd={w.project} size={14} className="shrink-0" />
                     <GitBranch size={14} className="text-faint shrink-0" />
                     <span className="mono text-[13px] text-text2 shrink-0">
                       {w.branch || w.path}

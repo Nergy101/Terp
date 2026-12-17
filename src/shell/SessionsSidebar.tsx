@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/tauri";
 import { rankRunningSessions, type RankedSession } from "@/lib/agents";
 import { goIntoSession } from "@/lib/goIntoSession";
-import { AgentLogo } from "@/shell/AgentLogo";
+import { ProjectLogo } from "@/shell/ProjectLogo";
 import { AgentStateDot, AgentStateLabel } from "@/shell/AgentStateDot";
 import { SessionTimes } from "@/shell/SessionTimes";
 import { Trash2 } from "@/shell/icons";
@@ -41,7 +41,7 @@ function SessionItem({ ranked, current }: { ranked: RankedSession; current: bool
         onClick={() => goIntoSession(session)}
       >
         <AgentStateDot state={state} className="w-2.5 h-2.5" />
-        <AgentLogo agent={session.cli} size={15} className="shrink-0" />
+        <ProjectLogo cwd={session.cwd} agent={session.cli} size={15} className="shrink-0" />
         <span className="flex flex-col min-w-0 leading-tight">
           <span className="text-[13.5px] text-text2 truncate">{folderName(session.cwd)}</span>
           <span className="flex items-center gap-1.5 text-[12px]">
@@ -65,8 +65,9 @@ function SessionItem({ ranked, current }: { ranked: RankedSession; current: bool
 export function SessionsSidebar() {
   const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: 1500 });
   const attention = useTerp((s) => s.attentionSessionIds);
+  const watching = useTerp((s) => s.watchingSessionIds);
   const focusSessionId = useTerp((s) => s.focusSessionId);
-  const ranked = rankRunningSessions(sessions ?? [], Date.now(), attention);
+  const ranked = rankRunningSessions(sessions ?? [], Date.now(), attention, watching);
 
   return (
     <div className="h-full flex flex-col min-h-0">

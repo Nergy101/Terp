@@ -82,11 +82,16 @@ pub struct ProjectOverride {
     pub tracker: Option<String>,
     pub agent: Option<String>,
     pub args: Option<String>,
+    /// Which `.ico` from the project to show as its logo in the session lists.
+    /// `None` = auto-pick the best candidate, `Some("")` = "none — use the agent
+    /// icon", `Some(path)` = that specific file (absolute path).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo: Option<String>,
 }
 
 impl ProjectOverride {
     pub fn is_empty(&self) -> bool {
-        self.tracker.is_none() && self.agent.is_none() && self.args.is_none()
+        self.tracker.is_none() && self.agent.is_none() && self.args.is_none() && self.logo.is_none()
     }
 }
 
@@ -554,6 +559,7 @@ mod project_override_tests {
                 tracker: Some("linear".into()),
                 agent: None,
                 args: Some("--fast".into()),
+                logo: Some("".into()), // "none — use the agent icon" must survive serialization
             },
         );
         let text = toml::to_string(&cfg).unwrap();

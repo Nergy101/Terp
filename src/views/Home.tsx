@@ -108,7 +108,7 @@ function ArgsInput({
 }
 
 export function Home() {
-  const { setProjects, selectProject, selectRoot, bookmarks, setBookmarks, setFocusTab, setFocusSessionId, setMode, attentionSessionIds } =
+  const { setProjects, selectProject, selectRoot, bookmarks, setBookmarks, setFocusTab, setFocusSessionId, setMode, attentionSessionIds, watchingSessionIds } =
     useTerp();
   const qc = useQueryClient();
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
@@ -355,7 +355,7 @@ export function Home() {
                   </button>
                 </>
               )}
-              <SessionCounts sessions={sessions ?? []} attention={attentionSessionIds} />
+              <SessionCounts sessions={sessions ?? []} attention={attentionSessionIds} watching={watchingSessionIds} />
               <StopAllButton count={runningSessionIds.length} onStopAll={stopAllSessions} />
             </span>
           }
@@ -376,7 +376,7 @@ export function Home() {
               if (!(sessions ?? []).some((s) => s.status === "running")) {
                 return <NoSessionsBanner />;
               }
-              const lanes = buildSessionLanes(sessions ?? [], projects, worktrees ?? [], now, attentionSessionIds);
+              const lanes = buildSessionLanes(sessions ?? [], projects, worktrees ?? [], now, attentionSessionIds, watchingSessionIds);
               // At most LANE_ROWS rows of lanes, but never hide a lane that needs you
               // (they sort first, so the hidden ones are always calm).
               const capacity = Math.max(MIN_LANES, laneCols(agentCols) * LANE_ROWS, lanes.filter((l) => l.needsYou).length);

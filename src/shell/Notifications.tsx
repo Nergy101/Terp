@@ -130,7 +130,7 @@ function AlertToggles() {
         className={`${base} ${soundOn ? "text-accent" : "text-faint hover:text-text"}`}
         onClick={() => setSoundOn(!soundOn)}
         aria-pressed={soundOn}
-        title={soundOn ? "Sound on — click to mute" : "Play a chime when an agent needs attention"}
+        title={soundOn ? "Sound on — click to mute" : "Play a watery blub when an agent needs attention"}
       >
         {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}
       </button>

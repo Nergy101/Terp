@@ -198,6 +198,21 @@ export interface ProjectOverride {
   tracker: string | null;
   agent: string | null;
   args: string | null;
+  /** Which `.ico` from the project to show as its logo: `null`/absent = auto-pick
+   * the best candidate, `""` = none (use the agent icon), else an absolute path. */
+  logo?: string | null;
+}
+
+/** One `.ico` file found in a project, best candidate first, with a PNG data-URL preview. */
+export interface IconCandidate {
+  /** Absolute path — the value stored in the project's `logo` override. */
+  path: string;
+  /** Path relative to the project root, for display. */
+  rel: string;
+  bytes: number;
+  score: number;
+  /** `data:image/png;base64,…` preview of the largest embedded frame. */
+  data_url: string;
 }
 
 export interface TerpConfig {
@@ -307,6 +322,8 @@ export const api = {
   rescan: () => trackBusy(invoke<ScanResult>("rescan")),
   listCachedProjects: () => invoke<ProjectInfo[]>("list_cached_projects"),
   refreshProject: (path: string) => invoke<ProjectInfo | null>("refresh_project", { path }),
+  /** Every `.ico` in a project, best candidate first, each with a PNG data-URL preview. */
+  listProjectIcons: (path: string) => invoke<IconCandidate[]>("list_project_icons", { path }),
   projectLog: (path: string, n: number) => invoke<CommitInfo[]>("project_log", { path, n }),
   repoDiff: (path: string, base?: string) =>
     invoke<RepoDiff>("repo_diff", { path, base: base ?? null }),

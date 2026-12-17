@@ -51,8 +51,8 @@ function rootOf(cwd: string, projects: ProjectInfo[]): string {
 
 /**
  * Running sessions grouped into lanes. Lanes are ordered by their most urgent session
- * (needs you, then working, idle, shell — the same order as `rankRunningSessions`), ties broken by
- * the longest wait and then the project name, so the order is stable between polls.
+ * (needs you, then working, watching, idle, shell — the same order as `rankRunningSessions`),
+ * ties broken by the longest wait and then the project name, so the order is stable between polls.
  */
 export function buildSessionLanes(
   sessions: AgentSession[],
@@ -60,8 +60,9 @@ export function buildSessionLanes(
   worktrees: WorktreeOverview[],
   now: number,
   attention: Record<number, true>,
+  watching: Record<number, true> = {},
 ): SessionLane[] {
-  const ranked = rankRunningSessions(sessions, now, attention);
+  const ranked = rankRunningSessions(sessions, now, attention, watching);
   const allPaths = projects.map((p) => p.path);
   const lanes = new Map<string, SessionLane & { firstRank: number }>();
 

@@ -5414,6 +5414,8 @@ dependencies = [
  "clap_complete",
  "crossterm",
  "dirs 5.0.1",
+ "ico",
+ "image",
  "interprocess",
  "keyring",
  "notify",

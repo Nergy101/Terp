@@ -13,6 +13,7 @@ import { XTermView } from "@/shell/XTermView";
 import { SplitDivider } from "@/shell/SplitDivider";
 import { useSplitPane } from "@/views/useSplitPane";
 import { AgentLogo } from "@/shell/AgentLogo";
+import { ProjectLogo } from "@/shell/ProjectLogo";
 import { AgentStateDot } from "@/shell/AgentStateDot";
 import { agentForProject, agentForRoot, isAgentCli, sessionDotState, sessionsForProject, sessionsForRoot } from "@/lib/agents";
 import { useTerp } from "@/store";
@@ -20,6 +21,7 @@ import { useTerp } from "@/store";
 interface SessionTab {
   id: number;
   cli: string;
+  cwd: string;
   title: string;
   lastOutputAt: number;
 }
@@ -38,6 +40,7 @@ export function Sessions() {
     pushToast,
     setSessionActions,
     attentionSessionIds,
+    watchingSessionIds,
     setWatchedSessionId,
     openPalette,
   } = useTerp();
@@ -119,7 +122,7 @@ export function Sessions() {
           const folder = s.cwd.split("/").pop() || s.cwd;
           title = title ? `${title} · ${folder}` : `${s.cli} · ${folder}`;
         }
-        return { id: s.id, cli: s.cli, title, lastOutputAt: s.last_output_at };
+        return { id: s.id, cli: s.cli, cwd: s.cwd, title, lastOutputAt: s.last_output_at };
       }),
     [visibleSessions, planBySession, cwd, allPaths],
   );
@@ -434,8 +437,8 @@ export function Sessions() {
             {i < 9 && (
               <span className="mono text-[11px] text-faint tabular-nums">{i + 1}</span>
             )}
-            <AgentStateDot state={sessionDotState({ cli: t.cli, last_output_at: t.lastOutputAt }, Date.now(), Boolean(attentionSessionIds[t.id]))} className="w-2 h-2" />
-            <AgentLogo agent={t.cli} size={13} />
+            <AgentStateDot state={sessionDotState({ id: t.id, cli: t.cli, last_output_at: t.lastOutputAt }, Date.now(), Boolean(attentionSessionIds[t.id]), watchingSessionIds)} className="w-2 h-2" />
+            <ProjectLogo cwd={t.cwd} agent={t.cli} size={13} />
             <span className="mono">{t.cli}</span>
             {t.title && <span className="max-w-[26ch] truncate text-faint">{t.title}</span>}
             <span

@@ -7,21 +7,23 @@ import type { AgentSession } from "@/lib/tauri";
 export function SessionCounts({
   sessions,
   attention,
+  watching = {},
 }: {
   sessions: AgentSession[];
   attention: Record<number, true>;
+  watching?: Record<number, true>;
 }) {
   const now = Date.now();
   const running = sessions.filter((s) => s.status === "running");
   const perState = new Map<DotState, number>();
   const waits: (number | null)[] = [];
   for (const s of running) {
-    const state = sessionDotState(s, now, Boolean(attention[s.id]));
+    const state = sessionDotState(s, now, Boolean(attention[s.id]), watching);
     perState.set(state, (perState.get(state) ?? 0) + 1);
     waits.push(waitingFor(s, state, now));
   }
   const waiting = summarizeWaiting(waits);
-  const agentStates: DotState[] = ["needs-attention", "working", "idle"];
+  const agentStates: DotState[] = ["needs-attention", "working", "watching", "idle"];
   return (
     <span className="flex items-center gap-3 text-[12.5px] text-dim">
       {agentStates.map((state) =>

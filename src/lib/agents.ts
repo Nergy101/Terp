@@ -155,8 +155,8 @@ export function sessionsForRoot<T extends { cwd: string }>(
   );
 }
 
-/** What a running agent is doing right now, derived from its output cadence. */
-export type AgentState = "working" | "idle" | "needs-attention";
+/** What a running agent is doing right now, derived from its output cadence and screen. */
+export type AgentState = "working" | "idle" | "needs-attention" | "watching";
 
 /** Output within this window means the agent is busy. */
 export const WORKING_WINDOW_MS = 5_000;
@@ -173,25 +173,32 @@ export function agentState(
   return now - session.last_output_at < WORKING_WINDOW_MS ? "working" : "idle";
 }
 
-/** Lower sorts first: needs-attention, then working, then idle, then plain shells. */
+/** Lower sorts first: needs-attention, then working, then watching, idle, then plain shells. */
 const STATE_RANK: Record<AgentState | "shell", number> = {
   "needs-attention": 0,
   working: 1,
-  idle: 2,
-  shell: 3,
+  watching: 2,
+  idle: 3,
+  shell: 4,
 };
 
 export function sessionRank(state: AgentState | "shell"): number {
   return STATE_RANK[state];
 }
 
-/** The state shown on a session's dot: agents get a state, plain shells don't. */
+/** The state shown on a session's dot: agents get a state, plain shells don't.
+ *  `watching` (screen shows a watcher/monitor running) outranks the output-cadence states
+ *  but not a needs-you flag. */
 export function sessionDotState(
-  session: Pick<AgentSession, "cli" | "last_output_at">,
+  session: Pick<AgentSession, "id" | "cli" | "last_output_at">,
   now: number,
   flaggedForAttention: boolean,
+  watching: Record<number, true> = {},
 ): AgentState | "shell" {
-  return isAgentCli(session.cli) ? agentState(session, now, flaggedForAttention) : "shell";
+  if (!isAgentCli(session.cli)) return "shell";
+  if (flaggedForAttention) return "needs-attention";
+  if (watching[session.id]) return "watching";
+  return agentState(session, now, false);
 }
 
 export interface RankedSession {
@@ -199,14 +206,15 @@ export interface RankedSession {
   state: AgentState | "shell";
 }
 
-/** Running sessions, needs-attention first, then working, idle and plain shells (stable within a state). */
+/** Running sessions, needs-attention first, then working, watching, idle and plain shells (stable within a state). */
 export function rankRunningSessions(
   sessions: AgentSession[],
   now: number,
   attention: Record<number, true>,
+  watching: Record<number, true> = {},
 ): RankedSession[] {
   return sessions
     .filter((s) => s.status === "running")
-    .map((session) => ({ session, state: sessionDotState(session, now, Boolean(attention[session.id])) }))
+    .map((session) => ({ session, state: sessionDotState(session, now, Boolean(attention[session.id]), watching) }))
     .sort((a, b) => sessionRank(a.state) - sessionRank(b.state));
 }

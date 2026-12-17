@@ -6,6 +6,7 @@ export type DotState = AgentState | "shell";
 const DOT: Record<DotState, { color: string; text: string; label: string; hint: string }> = {
   "needs-attention": { color: "bg-warn animate-pulse", text: "text-warn", label: "Needs attention", hint: "Needs attention — the agent stopped and is waiting for you" },
   working: { color: "bg-ok", text: "text-ok", label: "Working", hint: "Working — the agent is producing output" },
+  watching: { color: "bg-accent", text: "text-accent", label: "Watching", hint: "Watching — a watcher or monitor is running, not active work" },
   idle: { color: "bg-accent/50", text: "text-accent", label: "Idle", hint: "Idle — the agent is quiet and you've seen its last output" },
   shell: { color: "bg-dim", text: "text-faint", label: "Shell", hint: "Plain shell session" },
 };
