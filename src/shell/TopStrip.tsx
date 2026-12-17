@@ -81,7 +81,7 @@ export function TopStrip() {
         >
           <Settings size={15} />
           {updateAvailable && (
-            <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-warn" />
+            <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-ok" />
           )}
         </button>
       </div>
