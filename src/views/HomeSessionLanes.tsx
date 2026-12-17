@@ -2,7 +2,6 @@
 //! Lanes in a grid row grow to the tallest one; the spare height goes to the "+ New session in …" row.
 import { ArrowRight, Folder, Plus, Square } from "@/shell/icons";
 import { ProjectLogo } from "@/shell/ProjectLogo";
-import { AgentLogo } from "@/shell/AgentLogo";
 import { AgentStateDot, AgentStateLabel } from "@/shell/AgentStateDot";
 import { SessionTimes } from "@/shell/SessionTimes";
 import { agentDisplayName } from "@/lib/agentCatalog";
@@ -71,7 +70,7 @@ function LaneHeader({ lane, name, count, agent, onOpen }: { lane: SessionLane; n
     <header className="flex items-center gap-2.5 px-3 py-2 border-b border-border/70 bg-panel2/60 min-w-0">
       <button className="flex items-center gap-2.5 min-w-0 text-left group" title={`Open ${name}`} onClick={onOpen}>
         <span className="w-8 h-8 shrink-0 rounded-sm grid place-items-center bg-bg border border-border">
-          {p ? <ProjectLogo cwd={p.path} agent={agent} size={18} /> : <Folder size={16} className="text-faint" />}
+          {p ? <ProjectLogo cwd={p.path} agent={agent} size={22} /> : <Folder size={16} className="text-faint" />}
         </span>
         <span className="flex flex-col leading-tight min-w-0">
           <span className="text-[15px] font-semibold text-text truncate group-hover:text-accent">{name}</span>
@@ -112,7 +111,7 @@ function LaneSessionRow({ item, onGoInto, onStop }: { item: LaneSession; onGoInt
     >
       <button className="flex items-center gap-2.5 flex-1 basis-[180px] min-w-0 text-left" title={`Go into: ${title}`} onClick={onGoInto}>
         <AgentStateDot state={state} className="w-2.5 h-2.5" />
-        <AgentLogo agent={session.cli} size={16} className="shrink-0" />
+        <ProjectLogo cwd={session.cwd} agent={session.cli} size={20} className="shrink-0" />
         <span className="flex flex-col leading-tight min-w-0">
           <span className={`text-[14px] truncate group-hover:text-accent ${state === "shell" && !session.goal ? "text-faint" : "text-text2"}`}>
             {title}

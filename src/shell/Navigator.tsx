@@ -24,6 +24,7 @@ import { api, type ProjectInfo, type WorktreeInfo } from "@/lib/tauri";
 import { useVirtualList } from "@/lib/virtual";
 import { AddRootButton } from "@/shell/AddRootButton";
 import { AgentLogo } from "@/shell/AgentLogo";
+import { ProjectLogo } from "@/shell/ProjectLogo";
 import {
   agentForProject,
   agentForRoot,
@@ -122,7 +123,7 @@ function CurrentCard() {
       </div>
       <div className="w-full text-left rounded-sm border border-border/70 bg-panel2/50 px-2 py-1.5">
         <div className="flex items-center gap-1.5 min-w-0">
-          <AgentLogo agent={logo} size={15} className="shrink-0" />
+          <ProjectLogo cwd={selectedProject?.path ?? selectedRoot} agent={logo} size={18} className="shrink-0" />
           <span className="mono text-[13.5px] text-text truncate">{title}</span>
           {selectedProject && selectedProject.dirty && (
             <span className="w-1.5 h-1.5 rounded-full bg-warn shrink-0" />

@@ -10,25 +10,29 @@ export interface ProjectLogoProps {
   agent?: string | null;
   size?: number;
   className?: string;
+  /** Tooltip (e.g. the agent CLI name) on the logo wrapper. */
+  title?: string;
 }
 
-export function ProjectLogo({ cwd, agent, size = 14, className }: ProjectLogoProps) {
+export function ProjectLogo({ cwd, agent, size = 16, className, title }: ProjectLogoProps) {
   const dataUrl = useProjectLogo(cwd);
-  if (!dataUrl) {
-    return <AgentLogo agent={agent} size={size} className={className} />;
-  }
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center ${className ?? ""}`}
       style={{ width: size, height: size }}
+      title={title}
     >
-      <img
-        src={dataUrl}
-        alt=""
-        draggable={false}
-        className="rounded-[2px]"
-        style={{ width: size, height: size, objectFit: "contain" }}
-      />
+      {dataUrl ? (
+        <img
+          src={dataUrl}
+          alt=""
+          draggable={false}
+          className="rounded-[2px]"
+          style={{ width: size, height: size, objectFit: "contain" }}
+        />
+      ) : (
+        <AgentLogo agent={agent} size={size} />
+      )}
     </span>
   );
 }

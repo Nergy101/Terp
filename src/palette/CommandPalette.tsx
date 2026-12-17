@@ -390,8 +390,9 @@ export function CommandPalette() {
         label: (
           <>
             <span className="w-1.5 h-1.5 rounded-full bg-ok shrink-0" />
-            <AgentLogo agent={s.cli} size={13} />
-            <span className="mono">{s.cli}</span>
+            <span title={s.cli} className="inline-flex">
+              <AgentLogo agent={s.cli} size={13} />
+            </span>
             <span className="truncate text-faint">{owner?.name ?? s.cwd}</span>
             {s.goal && <span className="truncate text-dim ml-auto">{s.goal}</span>}
           </>
@@ -486,7 +487,7 @@ export function CommandPalette() {
         rank: 5,
         label: (
           <>
-            <RotateCcw size={13} className="text-accent" /> {label} in …
+            <RotateCcw size={13} className="text-accent" /> Reopen last <AgentLogo agent={cli} size={13} className="align-middle" /> in …
           </>
         ),
         onSelect: () =>

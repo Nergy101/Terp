@@ -68,9 +68,8 @@ function AgentModeRow({
   return (
     <li className="min-w-0">
       <div className="flex items-center gap-1.5 min-w-0">
-        <AgentLogo agent={agent} size={16} className="shrink-0" />
-        <span className="mono text-[13.5px] text-text2 w-[70px] shrink-0 truncate" title={agent}>
-          {agent}
+        <span title={agent} className="inline-flex shrink-0">
+          <AgentLogo agent={agent} size={16} />
         </span>
         <select
           className="bg-panel2 border border-border rounded-sm text-[13px] text-muted px-1.5 py-1 hover:border-border-strong outline-none flex-1 min-w-0"

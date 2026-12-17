@@ -38,7 +38,7 @@ function Popup({ n }: { n: AppNotification }) {
       <TerpState state="finished" size={32} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 text-[14px] font-medium text-text">
-          <ProjectLogo cwd={n.cwd} size={15} />
+          <ProjectLogo cwd={n.cwd} size={18} />
           <span className="truncate">{n.title}</span>
         </div>
         <div className="text-[13px] text-muted truncate">{n.body}</div>
@@ -98,7 +98,7 @@ function NotificationItem({ n }: { n: AppNotification }) {
         title="Open this session's terminal"
       >
         <div className="flex items-center gap-1.5 text-[14px] font-medium text-text">
-          <ProjectLogo cwd={n.cwd} size={15} />
+          <ProjectLogo cwd={n.cwd} size={18} />
           <span className="truncate">{n.title}</span>
         </div>
         <div className="text-[13px] text-muted truncate">{n.body}</div>

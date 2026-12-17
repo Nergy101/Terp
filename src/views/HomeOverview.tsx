@@ -435,7 +435,7 @@ export function HomeOverview({
                           }`}
                           title={p.dirty ? "Uncommitted changes" : p.behind > 0 ? "Behind upstream" : "Clean"}
                         />
-                        <ProjectLogo cwd={p.path} agent={agentForProject(cfg, p)} size={14} className="shrink-0" />
+                        <ProjectLogo cwd={p.path} agent={agentForProject(cfg, p)} size={18} className="shrink-0" />
                         <button
                           className="text-[14.5px] text-text2 truncate hover:text-accent text-left"
                           onClick={() => openProject(p, "sessions")}
@@ -565,8 +565,7 @@ export function HomeOverview({
                     const owner = projectOf(h.cwd);
                     return (
                       <li key={`${h.cli}-${h.started_at}-${(page - 1) * PER_PAGE + i}`} className="flex items-center gap-2 py-1 min-w-0">
-                        <ProjectLogo cwd={h.cwd} agent={h.cli} size={16} className="shrink-0" />
-                        <span className="mono text-[13px] text-text2 shrink-0">{h.cli}</span>
+                        <ProjectLogo cwd={h.cwd} agent={h.cli} size={20} className="shrink-0" title={h.cli} />
                         <span className="text-[14px] text-muted truncate min-w-0">{owner?.name ?? h.cwd}</span>
                         {h.goal && <span className="text-[12.5px] text-faint truncate min-w-0">— {h.goal}</span>}
                         <span className="ml-auto text-[12px] text-dim shrink-0 tabular-nums text-right w-[52px]">{timeAgo(h.started_at)}</span>

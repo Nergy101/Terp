@@ -41,11 +41,10 @@ function SessionItem({ ranked, current }: { ranked: RankedSession; current: bool
         onClick={() => goIntoSession(session)}
       >
         <AgentStateDot state={state} className="w-2.5 h-2.5" />
-        <ProjectLogo cwd={session.cwd} agent={session.cli} size={15} className="shrink-0" />
+        <ProjectLogo cwd={session.cwd} agent={session.cli} size={18} className="shrink-0" title={session.cli} />
         <span className="flex flex-col min-w-0 leading-tight">
           <span className="text-[13.5px] text-text2 truncate">{folderName(session.cwd)}</span>
           <span className="flex items-center gap-1.5 text-[12px]">
-            <span className="mono text-faint">{session.cli}</span>
             <AgentStateLabel state={state} />
           </span>
           <SessionTimes session={session} state={state} />

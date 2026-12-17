@@ -167,9 +167,8 @@ export function Plan() {
           <GitBranch size={11} className="text-accent" />
           {rootLabel}
         </span>
-        <span className="chip inline-flex items-center gap-1.5">
+        <span className="chip inline-flex items-center gap-1.5" title={agent}>
           <AgentLogo agent={agent} size={13} />
-          <span className="mono text-text2">{agent}</span>
         </span>
         <span className="chip">
           tracker <span className="mono text-text2">{tracker ?? "none"}</span>
@@ -237,7 +236,7 @@ export function Plan() {
           </div>
           <p className="text-[12.5px] text-dim">
             Creates/reuses a branch + worktree for the ticket, gathers repo context, then starts a
-            planning session with <span className="mono">{agent}</span>.
+            planning session with <AgentLogo agent={agent} size={13} className="align-middle" />.
           </p>
           {/* Live ticket preview from the tracker (gh / az boards / Linear GraphQL) */}
           {ticketLookup === "loading" && (
@@ -350,7 +349,7 @@ export function Plan() {
           </div>
           <div className="flex items-center justify-between">
             <p className="text-[12.5px] text-dim">
-              Starts <span className="mono">{agent}</span> in planning mode (read-only suggestions,
+              Starts <AgentLogo agent={agent} size={13} className="align-middle" /> in planning mode (read-only suggestions,
               no edits). <span className="mono">⌘↵</span> to send · <span className="mono">Tab</span> completes paths.
             </p>
             <button

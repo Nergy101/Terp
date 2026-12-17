@@ -147,7 +147,7 @@ export function ProjectSettings() {
             <img
               src={logoPreview}
               alt=""
-              className="w-6 h-6 rounded-[3px] border border-border bg-panel2 shrink-0"
+              className="w-8 h-8 rounded-[3px] border border-border bg-panel2 shrink-0"
               style={{ objectFit: "contain" }}
             />
           )}

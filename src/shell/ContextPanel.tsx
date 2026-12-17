@@ -38,8 +38,7 @@ function SessionCards({
       {sessions.map((s) => (
         <li key={s.id} className="rounded-sm border border-border/70 bg-panel2/40 px-1.5 py-1">
           <div className="flex items-center gap-1.5">
-            <ProjectLogo cwd={s.cwd} agent={s.cli} size={12} className="shrink-0" />
-            <span className="mono text-[13px] text-text2">{s.cli}</span>
+            <ProjectLogo cwd={s.cwd} agent={s.cli} size={16} className="shrink-0" title={s.cli} />
             {isAgentCli(s.cli) && (
               <span className="chip !py-0 !px-1 text-[10.5px] text-accent">agent</span>
             )}

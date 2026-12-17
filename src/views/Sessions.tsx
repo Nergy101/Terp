@@ -316,10 +316,10 @@ export function Sessions() {
     }
     qc.invalidateQueries({ queryKey: ["sessions"] });
     if (activeId === id) {
-      // Activate the neighbour that takes this tab's slot (prefer the right one).
+      // Activate the tab above the closed one, else the one below; closing the
+      // last session leaves activeId null → the project's empty-sessions state.
       const idx = orderedTabs.findIndex((t) => t.id === id);
-      // A session shown beside the closed one takes over its place.
-      const next = orderedTabs.find((t) => t.id === split.splitId) ?? orderedTabs[idx + 1] ?? orderedTabs[idx - 1];
+      const next = orderedTabs[idx - 1] ?? orderedTabs[idx + 1];
       setActiveId(next?.id ?? null);
     }
   };
@@ -438,8 +438,7 @@ export function Sessions() {
               <span className="mono text-[11px] text-faint tabular-nums">{i + 1}</span>
             )}
             <AgentStateDot state={sessionDotState({ id: t.id, cli: t.cli, last_output_at: t.lastOutputAt }, Date.now(), Boolean(attentionSessionIds[t.id]), watchingSessionIds)} className="w-2 h-2" />
-            <ProjectLogo cwd={t.cwd} agent={t.cli} size={13} />
-            <span className="mono">{t.cli}</span>
+            <ProjectLogo cwd={t.cwd} agent={t.cli} size={16} title={t.cli} />
             {t.title && <span className="max-w-[26ch] truncate text-faint">{t.title}</span>}
             <span
               role="button"
@@ -516,7 +515,6 @@ export function Sessions() {
                         className="flex items-center gap-1.5 px-2 py-1.5 rounded-sm hover:bg-panel2"
                       >
                         <AgentLogo agent={h.cli} size={13} />
-                        <span className="mono text-[13px] text-text2 shrink-0">{h.cli}</span>
                         <span
                           className="truncate text-[12.5px] text-faint min-w-0"
                           title={`${h.cwd}${h.goal ? ` — ${h.goal}` : ""}`}
@@ -590,9 +588,7 @@ export function Sessions() {
               >
                 <AgentLogo agent={configuredAgent} size={13} />
                 Agent
-                <span className="ml-auto mono text-[12px] text-faint">
-                  {configuredAgent} · {shortcutLabel("Y")}
-                </span>
+                <span className="ml-auto mono text-[12px] text-faint">{shortcutLabel("Y")}</span>
               </button>
               {configuredAgent !== "claude" && (
                 <button
@@ -601,7 +597,6 @@ export function Sessions() {
                 >
                   <AgentLogo agent="claude" size={13} />
                   Agent
-                  <span className="ml-auto mono text-[12px] text-faint">claude</span>
                 </button>
               )}
               {configuredAgent !== "vibe" && (
@@ -611,7 +606,6 @@ export function Sessions() {
                 >
                   <AgentLogo agent="vibe" size={13} />
                   Agent
-                  <span className="ml-auto mono text-[12px] text-faint">vibe</span>
                 </button>
               )}
           </div>
@@ -652,9 +646,10 @@ export function Sessions() {
               <button
                 className="btn-ghost !py-1 !px-2.5 text-[13px] inline-flex items-center gap-1"
                 onClick={() => spawn(configuredAgent, [])}
+                title={`Start a ${configuredAgent} session`}
               >
                 <AgentLogo agent={configuredAgent} size={12} />
-                Start {configuredAgent}
+                Start agent
               </button>
               <button
                 className="btn-ghost !py-1 !px-2.5 text-[13px] inline-flex items-center gap-1"
