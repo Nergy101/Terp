@@ -19,7 +19,9 @@ env:
 jobs:
   macos:
     name: Terp aarch64-darwin (test)
-    runs-on: macos-latest
+    # Intel runner + cross-compile: aarch64-apple-darwin builds from x86_64
+    # macOS with stock Xcode, and the arm64 runner pools have capacity issues.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v7
 
