@@ -4,6 +4,18 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.8] - 2026-12-17
+
+### Added
+
+- Colored chip on Settings button when an update is available
+
+### Changed
+
+- Cross-compile aarch64-darwin on macos-15-intel
+- Build aarch64-darwin on the Intel macOS runner
+- Pin aarch64-darwin to macos-15
+
 ## [0.1.7] - 2026-12-17
 
 ### Added
