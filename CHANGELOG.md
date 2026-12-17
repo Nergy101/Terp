@@ -4,7 +4,15 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.10] - 2026-12-17
+
+### Added
+
+- Home sessions grouped by project, with branch, worktree and goal on every row
+
+### Changed
+
+- Green dot on the Settings button when an update is available
 
 ### Changed
 
