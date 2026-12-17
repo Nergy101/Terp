@@ -1,5 +1,6 @@
 //! In-app notification centre: top-right popups for new notifications and a bell with the history.
 import { EmptyState } from "@/shell/EmptyState";
+import { ProjectLogo } from "@/shell/ProjectLogo";
 import { TerpState } from "@/shell/TerpState";
 import { useEffect } from "react";
 import { AlarmClock, Bell, Sparkles, BellOff, BellRing, Volume2, VolumeX, X } from "@/shell/icons";
@@ -36,7 +37,10 @@ function Popup({ n }: { n: AppNotification }) {
     >
       <TerpState state="finished" size={32} />
       <div className="min-w-0 flex-1">
-        <div className="text-[14px] font-medium text-text">{n.title}</div>
+        <div className="flex items-center gap-1.5 text-[14px] font-medium text-text">
+          <ProjectLogo cwd={n.cwd} size={15} />
+          <span className="truncate">{n.title}</span>
+        </div>
         <div className="text-[13px] text-muted truncate">{n.body}</div>
         <button
           className="mt-1.5 text-[13px] text-accent hover:underline"
@@ -93,7 +97,10 @@ function NotificationItem({ n }: { n: AppNotification }) {
         }}
         title="Open this session's terminal"
       >
-        <div className="text-[14px] font-medium text-text">{n.title}</div>
+        <div className="flex items-center gap-1.5 text-[14px] font-medium text-text">
+          <ProjectLogo cwd={n.cwd} size={15} />
+          <span className="truncate">{n.title}</span>
+        </div>
         <div className="text-[13px] text-muted truncate">{n.body}</div>
         <div className="text-[12px] text-faint mt-0.5">{timeAgo(n.at)}</div>
       </button>
