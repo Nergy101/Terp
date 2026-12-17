@@ -4,6 +4,12 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7] - 2026-12-17
+
+### Added
+
+- Per-folder new-session buttons, hotkey hints, richer history menu
+
 ## [0.1.6] - 2026-12-16
 
 ### Added
