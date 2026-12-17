@@ -12,6 +12,17 @@ describe("screenLooksLikeWatcher", () => {
     expect(screenLooksLikeWatcher(["Waiting for file changes…"])).toBe(true);
     expect(screenLooksLikeWatcher(["$ gh run watch 12345", "Refreshing"] )).toBe(true);
     expect(screenLooksLikeWatcher(["$ gh pr checks 42 --watch", "some checks pending"])).toBe(true);
+    expect(
+      screenLooksLikeWatcher([
+        "$ cd /Users/chris/code/apps/Muorg-projects/Muorg && for i in $(seq 1 3); do sleep 35; gh run list --repo Nergy101/Muorg --limit 5",
+      ]),
+    ).toBe(true);
+    expect(screenLooksLikeWatcher(["$ while true; do sleep 10; curl -s ci.example.com/status; done"])).toBe(true);
+  });
+
+  it("detects gh run list output with runs still in flight", () => {
+    expect(screenLooksLikeWatcher(["completed success build main", "in_progress - test main", "---"])).toBe(true);
+    expect(screenLooksLikeWatcher(["queued - deploy main", "---"])).toBe(true);
   });
 
   it("detects waiting-on-CI / monitor status lines", () => {
