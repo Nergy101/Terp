@@ -17,6 +17,7 @@ import { useAutoTitles } from "@/shell/useAutoTitles";
 import { useAgentAttention } from "@/shell/useAgentAttention";
 import { useCliOpen } from "@/shell/useCliOpen";
 import { useSessionPersistence } from "@/shell/useSessionPersistence";
+import { useUpdateCheck } from "@/shell/useUpdateCheck";
 import { useTerp } from "@/store";
 import { api, type ProjectInfo } from "@/lib/tauri";
 
@@ -27,6 +28,7 @@ export default function App() {
   useCliOpen();
   useAutoTitles();
   useSessionPersistence();
+  useUpdateCheck();
 
   // Live project updates from the Rust watcher.
   useEffect(() => {

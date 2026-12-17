@@ -12,6 +12,7 @@ import { NotificationBell } from "@/shell/Notifications";
 
 export function TopStrip() {
   const { setMode, setPaletteOpen, setSettingsOpen, theme } = useTerp();
+  const updateAvailable = useTerp((s) => s.updateAvailable);
   const scene = useWorkspaceScene();
   useWindowIcon(scene);
   const icon = THEME_ICON[theme];
@@ -71,10 +72,17 @@ export function TopStrip() {
         <button
           className="icon-btn border-border bg-panel text-faint hover:text-text hover:border-border-strong"
           onClick={() => setSettingsOpen(true)}
-          title={`Open settings (${shortcutLabel(",")})`}
+          title={
+            updateAvailable
+              ? `New version v${updateAvailable} available — open settings (${shortcutLabel(",")})`
+              : `Open settings (${shortcutLabel(",")})`
+          }
           aria-label="Settings"
         >
           <Settings size={15} />
+          {updateAvailable && (
+            <span className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-warn" />
+          )}
         </button>
       </div>
     </div>

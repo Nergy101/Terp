@@ -203,6 +203,10 @@ interface TerpState {
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
 
+  /** Newer release found on the updater feed (its version, e.g. "0.1.8"); null = up to date / not checked yet. Drives the chip on the Settings button. */
+  updateAvailable: string | null;
+  setUpdateAvailable: (version: string | null) => void;
+
   // Focus pane tab
   focusTab: "settings" | "plan" | "sessions" | "diff" | "board";
   setFocusTab: (t: TerpState["focusTab"]) => void;
@@ -347,6 +351,9 @@ export const useTerp = create<TerpState>((set, get) => ({
 
   settingsOpen: false,
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+
+  updateAvailable: null,
+  setUpdateAvailable: (updateAvailable) => set({ updateAvailable }),
 
   focusTab: persistedUi.focusTab ?? "plan",
   setFocusTab: (focusTab) => set({ focusTab }),
