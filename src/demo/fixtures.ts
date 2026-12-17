@@ -55,6 +55,8 @@ export const SESSIONS: AgentSession[] = [
   session(2, "claude", "code/api", "Add rate limiting", 35, 2),
   session(3, "codex", "repos/infra", "Bump runners", 20, 1),
   session(4, "zsh", "code/terp", "", 90, 15),
+  session(5, "claude", "code/api.feat-rate-limit", "Write tests for the limiter", 18, 400),
+  session(6, "vibe", "repos/billing", "Migrate invoices to v2", 9, 1),
 ];
 
 /** Session 1 is the one waiting for the user. */

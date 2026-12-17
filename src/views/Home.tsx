@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ThemedMark } from "@/shell/ThemedMark";
 import { Bookmark, ChevronDown, ChevronRight, Plus, Zap } from "@/shell/icons";
-import { api, type AgentSession, type ProjectInfo, type RootConfig } from "@/lib/tauri";
+import { api, type ProjectInfo, type RootConfig } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
 import { AddRootButton } from "@/shell/AddRootButton";
@@ -22,18 +22,14 @@ import { describeCounts } from "@/lib/projectCounts";
 import { arrangeProjects, DEFAULT_PROJECT_VIEW, isFiltering, matchesView, type ProjectView, sortBookmarked } from "@/lib/projectView";
 import { ProjectFilterBar } from "@/views/HomeProjectFilter";
 import { BookmarkToggle, ProjectRow } from "@/views/HomeProjectRow";
-import { HomeSessionRow, SessionCounts } from "@/views/HomeSessionRow";
+import { SessionCounts } from "@/views/HomeSessionCounts";
+import { HomeSessionLanes } from "@/views/HomeSessionLanes";
+import { buildSessionLanes } from "@/lib/sessionLanes";
 import { NoSessionsBanner } from "@/shell/NoSessionsBanner";
 import { StopAllButton } from "@/views/HomeStopAll";
 import { goIntoSession } from "@/lib/goIntoSession";
 import { agentDisplayName, agentsWithExtras } from "@/lib/agentCatalog";
-import {
-  agentForProject,
-  agentForRoot,
-  sessionBelongsTo,
-  sessionDotState,
-  rankRunningSessions,
-} from "@/lib/agents";
+import { agentForProject, agentForRoot } from "@/lib/agents";
 
 const TRACKERS = ["linear", "azure-devops", "github"];
 
@@ -70,8 +66,12 @@ function useAgentCols(): number {
   return cols;
 }
 
-/** Rows per column in the Sessions card (columns are filled top to bottom). */
-const AGENTS_PER_COL = 5;
+/** Rows of project lanes shown before "Show all projects". */
+const LANE_ROWS = 2;
+/** Never fewer lanes than this before "Show all projects", even in one column. */
+const MIN_LANES = 4;
+/** Lanes are wider than the old rows: half as many columns, at least one. */
+const laneCols = (agentCols: number) => Math.max(1, Math.ceil(agentCols / 2));
 
 const selectCls =
   "bg-panel2 border border-border rounded-sm text-[13px] text-muted px-2 py-1 hover:border-border-strong outline-none";
@@ -116,6 +116,8 @@ export function Home() {
   const [projectView, setProjectView] = useState<ProjectView>(DEFAULT_PROJECT_VIEW);
   const [agentsExpanded, setAgentsExpanded] = useState(false);
   const agentCols = useAgentCols();
+  // Worktree → main project, so a worktree session joins its project's lane (shared with the Worktrees card).
+  const { data: worktrees } = useQuery({ queryKey: ["allWorktrees"], queryFn: api.allWorktrees, staleTime: 30_000 });
 
   const { data: scan, isLoading: scanLoading, isFetching: scanFetching } = useQuery({
     queryKey: ["scan"],
@@ -369,52 +371,35 @@ export function Home() {
             </ul>
           ) : (
             (() => {
-              // All running sessions (agents and plain shells), 5 rows per column;
-              // "Load more" reveals the rest. Agents first — needs attention, then
-              // working, then idle — then shells.
+              // Running sessions grouped into project lanes (see lib/sessionLanes.ts).
               const now = Date.now();
-              const stateOf = (s: AgentSession) =>
-                sessionDotState(s, now, Boolean(attentionSessionIds[s.id]));
-              const running = rankRunningSessions(sessions ?? [], now, attentionSessionIds).map((r) => r.session);
-              if (running.length === 0) {
+              if (!(sessions ?? []).some((s) => s.status === "running")) {
                 return <NoSessionsBanner />;
               }
-              const allPaths = projects.map((p) => p.path);
-              const capacity = agentCols * AGENTS_PER_COL;
-              const shown = agentsExpanded ? running : running.slice(0, capacity);
-              // Column-major grid: column 1 fills with AGENTS_PER_COL entries before
-              // column 2 starts, and so on. Rows only grow past that once the list is
-              // expanded beyond the capacity.
-              const rows = Math.max(AGENTS_PER_COL, Math.ceil(shown.length / agentCols));
+              const lanes = buildSessionLanes(sessions ?? [], projects, worktrees ?? [], now, attentionSessionIds);
+              // At most LANE_ROWS rows of lanes, but never hide a lane that needs you
+              // (they sort first, so the hidden ones are always calm).
+              const capacity = Math.max(MIN_LANES, laneCols(agentCols) * LANE_ROWS, lanes.filter((l) => l.needsYou).length);
+              const shown = agentsExpanded ? lanes : lanes.slice(0, capacity);
               return (
                 <>
-                  <ul
-                    className="grid gap-x-3 gap-y-2"
-                    style={{
-                      gridTemplateColumns: `repeat(${agentCols}, minmax(0, 1fr))`,
-                      gridTemplateRows: `repeat(${rows}, auto)`,
-                      gridAutoFlow: "column",
+                  <HomeSessionLanes
+                    lanes={shown}
+                    cols={laneCols(agentCols)}
+                    agentFor={(lane) => (lane.project ? agentForProject(cfg, lane.project) : agentForRoot(cfg, lane.root ?? ""))}
+                    onGoInto={goIntoSession}
+                    onStop={(s) => {
+                      api.killSession(s.id).catch(() => {});
+                      qc.invalidateQueries({ queryKey: ["sessions"] });
                     }}
-                  >
-                    {shown.map((s) => {
-                      const project =
-                        projects.find((p) => sessionBelongsTo(s.cwd, p.path, allPaths)) ?? null;
-                      return (
-                        <HomeSessionRow
-                          key={s.id}
-                          session={s}
-                          state={stateOf(s)}
-                          projectName={project?.name ?? null}
-                          onGoInto={() => goIntoSession(s)}
-                          onStop={() => {
-                            api.killSession(s.id).catch(() => {});
-                            qc.invalidateQueries({ queryKey: ["sessions"] });
-                          }}
-                        />
-                      );
-                    })}
-                  </ul>
-                  {running.length > capacity && (
+                    onOpenLane={(lane) => (lane.project ? selectProject(lane.project) : selectRoot(lane.root ?? ""))}
+                    onNewSession={(lane) =>
+                      lane.project
+                        ? startAgentSession(lane.project.path, agentForProject(cfg, lane.project), lane.project)
+                        : startAgentSession(lane.root ?? "", agentForRoot(cfg, lane.root ?? ""))
+                    }
+                  />
+                  {lanes.length > capacity && (
                     <button
                       className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] text-accent hover:underline"
                       onClick={() => setAgentsExpanded((v) => !v)}
@@ -423,7 +408,7 @@ export function Home() {
                         <>Show less</>
                       ) : (
                         <>
-                          Load more <span className="text-faint">({running.length - capacity} more)</span>
+                          Show all projects <span className="text-faint">({lanes.length - capacity} more)</span>
                         </>
                       )}
                     </button>
