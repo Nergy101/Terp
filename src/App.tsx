@@ -107,7 +107,14 @@ export default function App() {
     <div className="h-full w-full flex flex-col bg-bg text-text overflow-hidden">
       <TopStrip />
       <div className="flex-1 min-h-0 mode-switch">
-        <ErrorBoundary>{mode === "home" ? <Home /> : <Focus />}</ErrorBoundary>
+        <ErrorBoundary>
+          {/* Home stays mounted (hidden in Focus) so going back never remounts
+              it — no refetch flash, expanded folders and scroll position survive. */}
+          <div className={mode === "home" ? "h-full min-h-0" : "hidden"}>
+            <Home />
+          </div>
+          {mode === "focus" && <Focus />}
+        </ErrorBoundary>
       </div>
       <CommandPalette />
       <Settings />

@@ -62,7 +62,6 @@ function readStored(key: string): string | null {
 }
 
 interface PersistedUi {
-  mode?: Mode;
   focusTab?: TerpState["focusTab"];
   navWidth?: number;
   doNotDisturb?: boolean;
@@ -85,7 +84,6 @@ function loadPersistedUi(): PersistedUi {
 function persistUi(st: TerpState) {
   try {
     const p: PersistedUi = {
-      mode: st.mode,
       focusTab: st.focusTab,
       navWidth: st.navWidth,
       doNotDisturb: st.doNotDisturb,
@@ -307,7 +305,8 @@ export const useTerp = create<TerpState>((set, get) => ({
   sceneOverride: initialSceneOverride(),
   setSceneOverride: (sceneOverride) => set({ sceneOverride }),
 
-  mode: persistedUi.mode === "focus" ? "focus" : "home",
+  // Always start on Home — the mode is intentionally not persisted.
+  mode: "home",
   setMode: (mode) => set({ mode }),
 
   navWidth: clampNavWidth(persistedUi.navWidth ?? DEFAULT_NAV_WIDTH),
