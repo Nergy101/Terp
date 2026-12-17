@@ -4,6 +4,12 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.12] - 2026-12-17
+
+### Added
+
+- System theme option that follows the OS light/dark setting
+
 ## [0.1.11] - 2026-12-17
 
 ### Changed
