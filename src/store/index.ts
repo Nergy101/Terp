@@ -98,24 +98,34 @@ function persistUi(st: TerpState) {
   }
 }
 
-function initialTheme(): Theme {
+/** Stored theme choice: a concrete theme, or "system" to follow the OS light/dark setting. */
+export type ThemePreference = Theme | "system";
+
+function initialThemePref(): ThemePreference {
   try {
     const t = readStored(THEME_KEY);
-    if (THEMES.some((x) => x.id === t)) return t as Theme;
+    if (t === "system" || THEMES.some((x) => x.id === t)) return t as ThemePreference;
   } catch {
     /* ignore */
   }
   return "dark";
 }
 
+/** The OS-level light/dark setting (works in the Tauri webview and in a browser). */
+export function systemTheme(): Theme {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
+
+/** Concrete theme a preference resolves to right now. */
+export function resolveTheme(pref: ThemePreference): Theme {
+  return pref === "system" ? systemTheme() : pref;
+}
+
 /** Apply the theme to <html> (data-theme drives the CSS variables). */
 export function applyTheme(t: Theme) {
   document.documentElement.dataset.theme = t;
-  try {
-    localStorage.setItem(THEME_KEY, t);
-  } catch {
-    /* ignore */
-  }
 }
 
 export interface PlanSession {
@@ -161,8 +171,11 @@ interface TerpState {
   setAmbientMotion: (on: boolean) => void;
   windowIcon: WindowIconStyle;
   setWindowIcon: (s: WindowIconStyle) => void;
+  /** Effective theme actually applied to <html>; always a concrete ThemeId. */
   theme: Theme;
-  setTheme: (t: Theme) => void;
+  /** Stored choice: a concrete theme or "system" (follow the OS light/dark setting). */
+  themePref: ThemePreference;
+  setTheme: (t: ThemePreference) => void;
   /** Pinned brand scene (header lockup + app icon); null = follow workspace status. */
   sceneOverride: SceneId | null;
   setSceneOverride: (s: SceneId | null) => void;
@@ -297,10 +310,17 @@ export const useTerp = create<TerpState>((set, get) => ({
     }
     set({ windowIcon });
   },
-  theme: initialTheme(),
-  setTheme: (theme) => {
+  themePref: initialThemePref(),
+  theme: resolveTheme(initialThemePref()),
+  setTheme: (themePref) => {
+    const theme = resolveTheme(themePref);
+    try {
+      localStorage.setItem(THEME_KEY, themePref);
+    } catch {
+      /* ignore */
+    }
     applyTheme(theme);
-    set({ theme });
+    set({ themePref, theme });
   },
   sceneOverride: initialSceneOverride(),
   setSceneOverride: (sceneOverride) => set({ sceneOverride }),

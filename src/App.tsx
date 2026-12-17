@@ -30,6 +30,17 @@ export default function App() {
   useSessionPersistence();
   useUpdateCheck();
 
+  // When the theme preference is "system", follow the OS light/dark switch live.
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => {
+      const st = useTerp.getState();
+      if (st.themePref === "system") st.setTheme("system");
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
   // Live project updates from the Rust watcher.
   useEffect(() => {
     const unlisten = listen<ProjectInfo[]>("projects://updated", (ev) => {

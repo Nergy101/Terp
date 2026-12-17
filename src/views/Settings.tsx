@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { open } from "@tauri-apps/plugin-dialog";
-import { FolderPlus, X } from "@/shell/icons";
+import { FolderPlus, SunMoon, X } from "@/shell/icons";
 import { TerpMark, THEMES, THEME_ICON, SCENE_CHOICES } from "@/brand";
 import { THEME_SWATCH } from "@/theme/swatches";
 import { api } from "@/lib/tauri";
@@ -23,7 +23,7 @@ function withoutRoot<T>(roots: Record<string, T>, path: string): Record<string, 
 }
 
 export function Settings() {
-  const { settingsOpen, setSettingsOpen, theme, setTheme, windowIcon, setWindowIcon, sceneOverride, setSceneOverride, ambientMotion, setAmbientMotion } =
+  const { settingsOpen, setSettingsOpen, theme, themePref, setTheme, windowIcon, setWindowIcon, sceneOverride, setSceneOverride, ambientMotion, setAmbientMotion } =
     useTerp();
   const qc = useQueryClient();
   const { data: text } = useQuery({
@@ -116,6 +116,35 @@ export function Settings() {
             Appearance
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+            <button
+              key="system"
+              title="Follow the operating system light/dark setting"
+              aria-pressed={themePref === "system"}
+              className={`flex items-center gap-3 p-2 rounded-sm border text-left transition-colors ${
+                themePref === "system"
+                  ? "border-accent/50 bg-accent-soft text-accent"
+                  : "border-border text-muted hover:text-text hover:border-border-strong"
+              }`}
+              onClick={() => setTheme("system")}
+            >
+              <span className="w-12 h-12 shrink-0 grid place-items-center rounded-sm bg-panel2 border border-border">
+                <SunMoon size={26} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-medium truncate">System</span>
+                <span className="block text-[12.5px] text-dim">light / dark</span>
+                <span className="mt-1 flex items-center gap-1" aria-hidden>
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-border-strong"
+                    style={{ background: THEME_SWATCH.dark.bg }}
+                  />
+                  <span
+                    className="w-2.5 h-2.5 rounded-full border border-border-strong"
+                    style={{ background: THEME_SWATCH.light.bg }}
+                  />
+                </span>
+              </span>
+            </button>
             {THEMES.map((t) => {
               const icon = THEME_ICON[t.id];
               const sw = THEME_SWATCH[t.id];
