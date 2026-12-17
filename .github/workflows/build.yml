@@ -7,6 +7,10 @@ name: Build
 #   frontend  tsc + vite build   (same as `make check` / `npm run build`)
 #   rust      cargo check, clippy -D warnings, cargo test, cargo fmt --check
 #   build     aggregate job — the one to require in branch protection
+#
+# Release commits (🔖 chore(release): …, pushed together with their tag) are
+# skipped here: release.yml runs these same checks as stage 1 of the release
+# pipeline, so a release must not run the checks twice in parallel.
 
 on:
   push:
@@ -22,9 +26,12 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
 
+# Skip release commits: release.yml's stage 1 runs these checks as part of the
+# release pipeline. (PRs and workflow_dispatch have no head_commit — they run.)
 jobs:
   frontend:
     name: Frontend (TypeScript + Vite)
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, 'chore(release)')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +50,7 @@ jobs:
 
   rust:
     name: Rust (Tauri backend)
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, 'chore(release)')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -79,7 +87,7 @@ jobs:
   build:
     name: Build
     needs: [frontend, rust]
-    if: always()
+    if: always() && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'chore(release)'))
     runs-on: ubuntu-latest
     steps:
       - name: Verify no build job failed

@@ -6,6 +6,11 @@ name: Release
 # pushes. This workflow runs on that tag and publishes a single GitHub Release
 # with every platform's installers.
 #
+# One pipeline, two stages: stage 1 runs the code checks (frontend + rust, same
+# as build.yml), and only if they pass does stage 2 build the per-platform
+# installers and publish. build.yml skips release commits, so a release runs
+# here only.
+#
 # workflow_dispatch builds + publishes any version without pushing a tag.
 
 on:
@@ -59,9 +64,63 @@ jobs:
             echo "prerelease=${PRERELEASE}"
           } >> "$GITHUB_OUTPUT"
 
+  # ── Stage 1: code checks (same as build.yml) — stage 2 waits for these. ──
+  frontend:
+    name: Frontend (TypeScript + Vite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check + build
+        run: npm run build
+
+  rust:
+    name: Rust (Tauri backend)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: . -> target
+
+      # Tauri v2 on Linux needs webkit2gtk + friends to compile (the tauri
+      # crate links them even for `cargo check` / `cargo test`).
+      - name: Install Linux system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+            patchelf pkg-config libssl-dev
+
+      - name: cargo fmt --check
+        run: cargo fmt --all --check
+
+      - name: cargo clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: cargo test
+        run: cargo test --workspace
+
+  # ── Stage 2: per-platform builds + publish, only after stage 1 passes. ──
   desktop:
     name: Terp ${{ matrix.artifact_name }}
-    needs: version
+    needs: [version, frontend, rust]
     strategy:
       fail-fast: false
       matrix:
