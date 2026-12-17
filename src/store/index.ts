@@ -101,6 +101,19 @@ function persistUi(st: TerpState) {
 /** Stored theme choice: a concrete theme, or "system" to follow the OS light/dark setting. */
 export type ThemePreference = Theme | "system";
 
+/** Which concrete theme "system" resolves to on each OS mode. */
+export interface SystemThemePicks {
+  light: Theme;
+  dark: Theme;
+}
+const SYSTEM_THEME_KEY = "terp.theme.system";
+const DEFAULT_SYSTEM_PICKS: SystemThemePicks = { light: "light", dark: "dark" };
+
+/** A theme may only be picked for its own mode, so it can never appear on both sides. */
+export function pickForMode(mode: "light" | "dark", id: Theme): Theme | null {
+  return THEMES.find((t) => t.id === id)?.mode === mode ? id : null;
+}
+
 function initialThemePref(): ThemePreference {
   try {
     const t = readStored(THEME_KEY);
@@ -111,6 +124,22 @@ function initialThemePref(): ThemePreference {
   return "dark";
 }
 
+function initialSystemThemePicks(): SystemThemePicks {
+  try {
+    const raw = readStored(SYSTEM_THEME_KEY);
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<SystemThemePicks>;
+      return {
+        light: (p.light && pickForMode("light", p.light)) || DEFAULT_SYSTEM_PICKS.light,
+        dark: (p.dark && pickForMode("dark", p.dark)) || DEFAULT_SYSTEM_PICKS.dark,
+      };
+    }
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_SYSTEM_PICKS;
+}
+
 /** The OS-level light/dark setting (works in the Tauri webview and in a browser). */
 export function systemTheme(): Theme {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches
@@ -118,9 +147,10 @@ export function systemTheme(): Theme {
     : "light";
 }
 
-/** Concrete theme a preference resolves to right now. */
-export function resolveTheme(pref: ThemePreference): Theme {
-  return pref === "system" ? systemTheme() : pref;
+/** Concrete theme a preference resolves to right now. "system" picks per OS mode. */
+export function resolveTheme(pref: ThemePreference, picks: SystemThemePicks = DEFAULT_SYSTEM_PICKS): Theme {
+  if (pref !== "system") return pref;
+  return systemTheme() === "light" ? picks.light : picks.dark;
 }
 
 /** Apply the theme to <html> (data-theme drives the CSS variables). */
@@ -176,6 +206,9 @@ interface TerpState {
   /** Stored choice: a concrete theme or "system" (follow the OS light/dark setting). */
   themePref: ThemePreference;
   setTheme: (t: ThemePreference) => void;
+  /** Concrete themes used when themePref is "system" — one per OS mode, never the same theme on both. */
+  systemThemePicks: SystemThemePicks;
+  setSystemThemePick: (mode: "light" | "dark", id: Theme) => void;
   /** Pinned brand scene (header lockup + app icon); null = follow workspace status. */
   sceneOverride: SceneId | null;
   setSceneOverride: (s: SceneId | null) => void;
@@ -314,9 +347,10 @@ export const useTerp = create<TerpState>((set, get) => ({
     set({ windowIcon });
   },
   themePref: initialThemePref(),
-  theme: resolveTheme(initialThemePref()),
+  systemThemePicks: initialSystemThemePicks(),
+  theme: resolveTheme(initialThemePref(), initialSystemThemePicks()),
   setTheme: (themePref) => {
-    const theme = resolveTheme(themePref);
+    const theme = resolveTheme(themePref, get().systemThemePicks);
     try {
       localStorage.setItem(THEME_KEY, themePref);
     } catch {
@@ -324,6 +358,18 @@ export const useTerp = create<TerpState>((set, get) => ({
     }
     applyTheme(theme);
     set({ themePref, theme });
+  },
+  setSystemThemePick: (mode, id) => {
+    const picked = pickForMode(mode, id);
+    if (!picked) return;
+    const systemThemePicks = { ...get().systemThemePicks, [mode]: picked };
+    try {
+      localStorage.setItem(SYSTEM_THEME_KEY, JSON.stringify(systemThemePicks));
+    } catch {
+      /* ignore */
+    }
+    const { themePref, theme } = get();
+    set({ systemThemePicks, theme: themePref === "system" ? resolveTheme(themePref, systemThemePicks) : theme });
   },
   sceneOverride: initialSceneOverride(),
   setSceneOverride: (sceneOverride) => set({ sceneOverride }),

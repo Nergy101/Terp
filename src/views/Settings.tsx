@@ -23,7 +23,7 @@ function withoutRoot<T>(roots: Record<string, T>, path: string): Record<string, 
 }
 
 export function Settings() {
-  const { settingsOpen, setSettingsOpen, theme, themePref, setTheme, windowIcon, setWindowIcon, sceneOverride, setSceneOverride, ambientMotion, setAmbientMotion } =
+  const { settingsOpen, setSettingsOpen, theme, themePref, setTheme, systemThemePicks, setSystemThemePick, windowIcon, setWindowIcon, sceneOverride, setSceneOverride, ambientMotion, setAmbientMotion } =
     useTerp();
   const qc = useQueryClient();
   const { data: text } = useQuery({
@@ -178,6 +178,39 @@ export function Settings() {
               );
             })}
           </div>
+          {themePref === "system" && (
+            <div className="mt-3 space-y-3">
+              {(["light", "dark"] as const).map((mode) => (
+                <div key={mode}>
+                  <div className="text-[12px] uppercase tracking-[0.07em] text-faint font-semibold mb-1.5">
+                    When the system is {mode}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {THEMES.filter((t) => t.mode === mode).map((t) => {
+                      const icon = THEME_ICON[t.id];
+                      const selected = systemThemePicks[mode] === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          title={t.note}
+                          aria-pressed={selected}
+                          className={`flex items-center gap-2 px-2 py-1.5 rounded-sm border text-left transition-colors ${
+                            selected
+                              ? "border-accent/50 bg-accent-soft text-accent"
+                              : "border-border text-muted hover:text-text hover:border-border-strong"
+                          }`}
+                          onClick={() => setSystemThemePick(mode, t.id)}
+                        >
+                          <TerpMark palette={icon.palette} scene={icon.scene} padding={icon.padding} size={28} title={t.name} />
+                          <span className="text-[13.5px] font-medium">{t.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="text-[14px] text-dim mt-2">Theme is saved for the next launch.</div>
           <div className="flex items-center gap-2 mt-3 text-[14px] text-muted">
             <span className="whitespace-nowrap">App icon</span>
