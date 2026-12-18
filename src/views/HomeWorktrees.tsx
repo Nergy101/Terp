@@ -3,7 +3,7 @@
 //! starts the agent in the folder root itself (e.g. ~/code).
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, GitBranch, Sparkles, TerminalSquare } from "@/shell/icons";
+import { ExternalLink, GitBranch, Sparkles, TerminalSquare, Trash2 } from "@/shell/icons";
 import { api, type ProjectInfo, type WorktreeOverview } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
@@ -29,6 +29,9 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
   // Age filter: recent worktrees are kept for a bit (default: only list worktrees
   // with no activity in the last 2 weeks; 1 week / all loosen that).
   const [ageFilter, setAgeFilter] = useState<AgeFilter>("2w");
+  // Multi-select for bulk removal: worktree paths selected via checkboxes.
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [removing, setRemoving] = useState(false);
 
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
   const { data: worktrees, isLoading: wtLoading } = useQuery({
@@ -106,6 +109,59 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
     }
   };
 
+  /** Remove all selected worktrees at once (skip dirty ones). */
+  const removeSelected = async () => {
+    if (selected.size === 0 || removing) return;
+    setRemoving(true);
+    try {
+      let removed = 0;
+      let skipped = 0;
+      for (const w of visibleWorktrees) {
+        if (!selected.has(w.path)) continue;
+        if (w.dirty) {
+          skipped++;
+          continue;
+        }
+        try {
+          await api.removeWorktree(w.project, w.branch || w.path);
+          removed++;
+        } catch {
+          skipped++;
+        }
+      }
+      setSelected(new Set());
+      qc.invalidateQueries({ queryKey: ["allWorktrees"] });
+      qc.invalidateQueries({ queryKey: ["projects"] });
+      pushToast(
+        removed > 0
+          ? `Removed ${removed} worktree${removed === 1 ? "" : "s"}${skipped > 0 ? ` (${skipped} skipped)` : ""}`
+          : `Nothing removed${skipped > 0 ? ` — ${skipped} skipped (dirty or failed)` : ""}`,
+        removed > 0 ? "ok" : "info",
+      );
+    } finally {
+      setRemoving(false);
+    }
+  };
+
+  const toggleOne = (path: string) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setSelected((prev) => {
+      const allClean = visibleWorktrees.filter((w) => !w.dirty).map((w) => w.path);
+      const allSelected = allClean.every((p) => prev.has(p)) && allClean.length > 0;
+      return allSelected ? new Set() : new Set(allClean);
+    });
+  };
+
+  const selectedCount = visibleWorktrees.filter((w) => selected.has(w.path) && !w.dirty).length;
+
   return (
     <BentoCard
       title="Worktrees"
@@ -113,6 +169,17 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
       loading={wtLoading}
       titleAside={
         <span className="inline-flex items-center gap-2">
+          {selectedCount > 0 && (
+            <button
+              className="inline-flex items-center gap-1 px-2 h-7 rounded-sm border border-danger/40 bg-danger/10 text-[12.5px] text-danger hover:border-danger transition-colors disabled:opacity-50"
+              onClick={removeSelected}
+              disabled={removing}
+              title={`Remove ${selectedCount} selected worktree${selectedCount === 1 ? "" : "s"} (dirty ones are skipped)`}
+            >
+              <Trash2 size={12} />
+              {removing ? "Removing…" : `Remove ${selectedCount}`}
+            </button>
+          )}
           <span className="text-[12px] text-dim">older than</span>
           <select
             className="bg-panel2 border border-border rounded-sm text-[12.5px] text-muted px-1.5 py-0.5 outline-none hover:border-border-strong"
@@ -153,6 +220,24 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
           {groups.map((g) => (
             <div key={g.root} className="rounded-sm border border-border/70 bg-panel2/40 min-w-0">
               <div className="flex items-center gap-2 px-3 py-2 flex-wrap">
+                <input
+                  type="checkbox"
+                  className="accent-accent cursor-pointer shrink-0"
+                  checked={g.items.filter((w) => !w.dirty).length > 0 && g.items.filter((w) => !w.dirty).every((w) => selected.has(w.path))}
+                  onChange={() => {
+                    setSelected((prev) => {
+                      const next = new Set(prev);
+                      const clean = g.items.filter((w) => !w.dirty);
+                      const allSel = clean.length > 0 && clean.every((w) => prev.has(w.path));
+                      for (const w of clean) {
+                        if (allSel) next.delete(w.path);
+                        else next.add(w.path);
+                      }
+                      return next;
+                    });
+                  }}
+                  title="Select all clean worktrees in this folder"
+                />
                 <span className="mono text-[13.5px] text-text2 truncate" title={g.root}>
                   {g.label}
                 </span>
@@ -172,6 +257,14 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
               <ul className="px-3 pb-2.5 pt-0.5 space-y-0.5">
                 {g.items.map((w) => (
                   <li key={w.path} className="flex items-center gap-2 py-1 min-w-0">
+                    <input
+                      type="checkbox"
+                      className="accent-accent cursor-pointer shrink-0"
+                      checked={selected.has(w.path)}
+                      disabled={w.dirty}
+                      onChange={() => toggleOne(w.path)}
+                      title={w.dirty ? "Dirty — cannot bulk-remove" : "Select for bulk removal"}
+                    />
                     <ProjectLogo cwd={w.project} size={18} className="shrink-0" fallbackAgent={false} />
                     <GitBranch size={14} className="text-faint shrink-0" />
                     <span className="mono text-[13px] text-text2 shrink-0">

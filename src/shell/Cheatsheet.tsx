@@ -7,6 +7,7 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
     title: "Navigation",
     rows: [
       ["⌘K", "Command palette"],
+      ["⌘P", "Quick project switcher"],
       ["⌘,", "Open settings"],
       ["?", "Toggle this cheatsheet"],
       ["Esc", "Go Home (closes overlays first)"],
@@ -14,7 +15,10 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
   },
   {
     title: "Planning",
-    rows: [["⌘⇧N", "Open the Plan tab for the selected project"]],
+    rows: [
+      ["⌘⇧N", "Open the Plan tab for the selected project"],
+      ["⌘⇧L", "Toggle light / dark theme"],
+    ],
   },
   {
     title: "Sessions / terminals",
@@ -27,6 +31,8 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
       ["⌘C / ⌘V", "Copy selection / paste"],
       ["⌥-click a tab", "Show that session beside the active one (split view)"],
       ["Split / Unsplit", "Toggle two terminals side by side (Sessions header button)"],
+      ["Drag a tab", "Reorder session tabs"],
+      ["Double-click a tab", "Rename the session tab"],
     ],
   },
   {

@@ -6,7 +6,7 @@
 import { shortcutLabel } from "@/lib/shortcut";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Columns2, History, Plus, RotateCcw, Split, Square, TerminalSquare, X } from "@/shell/icons";
+import { ChevronDown, Columns2, Copy, History, Pencil, Plus, RotateCcw, Search, Split, Square, TerminalSquare, X } from "@/shell/icons";
 import { api, type AgentSession, type HistoryEntry, type SavedSession } from "@/lib/tauri";
 import { timeAgo } from "@/lib/time";
 import { XTermView } from "@/shell/XTermView";
@@ -16,6 +16,7 @@ import { AgentLogo } from "@/shell/AgentLogo";
 import { ProjectLogo } from "@/shell/ProjectLogo";
 import { AgentStateDot } from "@/shell/AgentStateDot";
 import { agentForProject, agentForRoot, isAgentCli, sessionDotState, sessionsForProject, sessionsForRoot } from "@/lib/agents";
+import { loadSplitPresets, saveSplitPreset, deleteSplitPreset, type SplitPreset } from "@/lib/splitPresets";
 import { useTerp } from "@/store";
 
 interface SessionTab {
@@ -58,6 +59,19 @@ export function Sessions() {
   // Where the next spawned session should be placed: id of the tab it
   // should follow (-1 = at the end, 0 = at the very front).
   const insertAfterRef = useRef<number | null>(null);
+  // Drag-to-reorder state: the id being dragged and the id it would land before.
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [dropBeforeId, setDropBeforeId] = useState<number | null>(null);
+  // Inline rename state: session id being renamed and its draft text.
+  const [renamingId, setRenamingId] = useState<number | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
+  // Tab filter: a small search input that narrows the visible tabs.
+  const [tabFilter, setTabFilter] = useState("");
+  const [filterOpen, setFilterOpen] = useState(false);
+  // Split layout presets.
+  const [presets, setPresets] = useState<SplitPreset[]>(() => loadSplitPresets());
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const presetsRef = useRef<HTMLDivElement>(null);
 
   // Selected project, or — when a root folder is selected in the left sidebar
   // — the root folder itself (sessions that live directly in it, e.g. the
@@ -229,6 +243,18 @@ export function Sessions() {
     if (added.length > 0) setOrder([...order, ...added]);
   }, [tabs, order]);
 
+  // Apply the tab filter (matches title, cli, or cwd).
+  const filteredTabs = useMemo(() => {
+    const f = tabFilter.trim().toLowerCase();
+    if (!f) return orderedTabs;
+    return orderedTabs.filter(
+      (t) =>
+        t.title.toLowerCase().includes(f) ||
+        t.cli.toLowerCase().includes(f) ||
+        t.cwd.toLowerCase().includes(f),
+    );
+  }, [orderedTabs, tabFilter]);
+
   const active = orderedTabs.find((t) => t.id === activeId) ?? orderedTabs[0] ?? null;
 
   const tabIds = orderedTabs.map((t) => t.id);
@@ -253,6 +279,40 @@ export function Sessions() {
     await qc.invalidateQueries({ queryKey: ["sessions"] });
     setActiveId(id);
     setFocusSessionId(id);
+  };
+
+  /** Move `fromId` to just before `beforeId` in the tab order (null = end). */
+  const reorderTab = (fromId: number, beforeId: number | null) => {
+    setOrder((prev) => {
+      const without = prev.filter((id) => id !== fromId);
+      if (beforeId == null || !without.includes(beforeId)) return [...without, fromId];
+      const at = without.indexOf(beforeId);
+      return [...without.slice(0, at), fromId, ...without.slice(at)];
+    });
+  };
+
+  /** Commit the inline rename via the backend. */
+  const commitRename = async (id: number) => {
+    const title = renameDraft.trim();
+    setRenamingId(null);
+    try {
+      await api.renameSession(id, title === "" ? null : title);
+      qc.invalidateQueries({ queryKey: ["sessions"] });
+    } catch (e) {
+      pushToast(`Could not rename: ${String(e)}`, "error");
+    }
+  };
+
+  /** Copy the shell command that launched this session to the clipboard. */
+  const copySessionCommand = async (t: SessionTab) => {
+    const isShell = !isAgentCli(t.cli);
+    const cmd = isShell ? `${t.cli} -l` : t.cli;
+    try {
+      await navigator.clipboard.writeText(`cd ${t.cwd} && ${cmd}`);
+      pushToast("Session command copied to clipboard", "ok");
+    } catch {
+      pushToast("Could not copy to clipboard", "error");
+    }
   };
 
   const spawn = async (cli: string, args: string[], goal?: string): Promise<number | null> => {
@@ -305,6 +365,41 @@ export function Sessions() {
     setActiveId(mainId);
     split.showBeside(shellId);
   };
+
+  /** Save the current split layout as a named preset. */
+  const savePreset = () => {
+    if (split.splitId == null || active == null) return;
+    const name = window.prompt("Preset name:", "My layout");
+    if (!name || !name.trim()) return;
+    setPresets(saveSplitPreset({ name: name.trim(), mainId: active.id, sideId: split.splitId, ratio: split.ratio }));
+    pushToast(`Saved layout “${name.trim()}”`, "ok");
+  };
+
+  /** Apply a saved preset: select the main tab and show the side tab beside it. */
+  const applyPreset = (p: SplitPreset) => {
+    if (!tabIds.includes(p.mainId) || !tabIds.includes(p.sideId)) {
+      pushToast("That layout's sessions are no longer open", "error");
+      return;
+    }
+    setActiveId(p.mainId);
+    split.showBeside(p.sideId);
+    split.setRatio(p.ratio);
+    setPresetsOpen(false);
+  };
+
+  const removePreset = (name: string) => {
+    setPresets(deleteSplitPreset(name));
+  };
+
+  // Close presets dropdown on outside click.
+  useEffect(() => {
+    if (!presetsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (presetsRef.current && !presetsRef.current.contains(e.target as Node)) setPresetsOpen(false);
+    };
+    window.addEventListener("mousedown", onDown);
+    return () => window.removeEventListener("mousedown", onDown);
+  }, [presetsOpen]);
 
   const closeTab = async (id: number) => {
     await api.killSession(id).catch(() => {});
@@ -421,29 +516,101 @@ export function Sessions() {
       {/* Session tab bar (outer is relative so the + menu can overflow the scroll area) */}
       <div className="relative z-30 shrink-0 border-b border-border bg-panel/60 flex items-center">
       <div className="flex-1 min-w-0 flex items-center gap-1 px-2 py-1 overflow-x-auto overflow-y-hidden">
-        {orderedTabs.map((t, i) => (
+        {filteredTabs.map((t) => {
+          const i = orderedTabs.findIndex((x) => x.id === t.id);
+          return (
           <button
             key={t.id}
+            draggable
+            onDragStart={(e) => {
+              setDragId(t.id);
+              e.dataTransfer.effectAllowed = "move";
+            }}
+            onDragOver={(e) => {
+              if (dragId == null || dragId === t.id) return;
+              e.preventDefault();
+              e.dataTransfer.dropEffect = "move";
+              setDropBeforeId(t.id);
+            }}
+            onDragLeave={() => setDropBeforeId((cur) => (cur === t.id ? null : cur))}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (dragId != null && dragId !== t.id) reorderTab(dragId, t.id);
+              setDragId(null);
+              setDropBeforeId(null);
+            }}
+            onDragEnd={() => {
+              setDragId(null);
+              setDropBeforeId(null);
+            }}
             className={`group inline-flex items-center gap-1.5 px-2 py-1 rounded-sm shrink-0 text-[13px] transition-colors ${
+              dropBeforeId === t.id && dragId !== t.id ? "border-l-2 border-l-accent " : ""
+            }${dragId === t.id ? "opacity-50 " : ""}${
               t.id === active?.id
                 ? "bg-panel2 text-text border border-border-strong"
                 : t.id === split.splitId
                   ? "bg-panel2/60 text-text border border-accent/40"
                   : "text-muted hover:text-text hover:bg-panel2/60 border border-transparent"
             }`}
-            title={`${t.title || t.cli}  (${i < 9 ? `⌘${i + 1}` : ""})\n⌥-click: show it beside the current terminal`}
+            title={`${t.title || t.cli}  (${i < 9 ? `⌘${i + 1}` : ""})\n⌥-click: show it beside the current terminal\nDouble-click: rename\nDrag: reorder`}
             onClick={(e) => (e.altKey && t.id !== active?.id ? split.showBeside(t.id) : split.selectTab(t.id))}
+            onDoubleClick={() => {
+              setRenamingId(t.id);
+              setRenameDraft(t.title);
+            }}
           >
             {i < 9 && (
               <span className="mono text-[11px] text-faint tabular-nums">{i + 1}</span>
             )}
             <AgentStateDot state={sessionDotState({ id: t.id, cli: t.cli, last_output_at: t.lastOutputAt }, Date.now(), Boolean(attentionSessionIds[t.id]), watchingSessionIds)} className="w-2 h-2" />
             <ProjectLogo cwd={t.cwd} agent={t.cli} size={16} title={t.cli} />
-            {t.title && <span className="max-w-[26ch] truncate text-faint">{t.title}</span>}
+            {renamingId === t.id ? (
+              <input
+                autoFocus
+                value={renameDraft}
+                onChange={(e) => setRenameDraft(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                onDoubleClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void commitRename(t.id);
+                  if (e.key === "Escape") setRenamingId(null);
+                  e.stopPropagation();
+                }}
+                onBlur={() => void commitRename(t.id)}
+                className="max-w-[26ch] bg-panel border border-accent/40 rounded-sm px-1 py-0 text-[13px] text-text outline-none"
+              />
+            ) : (
+              t.title && <span className="max-w-[26ch] truncate text-faint">{t.title}</span>
+            )}
             <span
               role="button"
               tabIndex={-1}
-              className="ml-1 p-0.5 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-danger hover:bg-panel"
+              className="ml-1 p-0.5 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-accent hover:bg-panel"
+              title="Copy session command"
+              onClick={(e) => {
+                e.stopPropagation();
+                copySessionCommand(t);
+              }}
+            >
+              <Copy size={10} />
+            </span>
+            <span
+              role="button"
+              tabIndex={-1}
+              className="p-0.5 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-accent hover:bg-panel"
+              title="Rename tab (double-click)"
+              onClick={(e) => {
+                e.stopPropagation();
+                setRenamingId(t.id);
+                setRenameDraft(t.title);
+              }}
+            >
+              <Pencil size={10} />
+            </span>
+            <span
+              role="button"
+              tabIndex={-1}
+              className="p-0.5 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-danger hover:bg-panel"
               title="Close session (⌘W)"
               onClick={(e) => {
                 e.stopPropagation();
@@ -453,23 +620,101 @@ export function Sessions() {
               <X size={10} />
             </span>
           </button>
-        ))}
+          );
+        })}
         {active && (
-          <button
-            className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[13px] border transition-colors ${
-              split.splitId != null
-                ? "border-accent/50 bg-accent-soft text-accent"
-                : "border-transparent text-muted hover:text-text hover:bg-panel2"
-            }`}
-            title={split.splitId != null ? "Back to one terminal" : "Show two terminals side by side (⌥-click a tab to pick the second one)"}
-            aria-pressed={split.splitId != null}
-            onClick={() => void toggleSplit()}
-          >
-            <Columns2 size={13} />
-            {split.splitId != null ? "Unsplit" : "Split"}
-          </button>
+          <div className="relative shrink-0" ref={presetsRef}>
+            <div className="flex items-center">
+              <button
+                className={`shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[13px] border transition-colors ${
+                  split.splitId != null
+                    ? "border-accent/50 bg-accent-soft text-accent"
+                    : "border-transparent text-muted hover:text-text hover:bg-panel2"
+                }`}
+                title={split.splitId != null ? "Back to one terminal" : "Show two terminals side by side (⌥-click a tab to pick the second one)"}
+                aria-pressed={split.splitId != null}
+                onClick={() => void toggleSplit()}
+              >
+                <Columns2 size={13} />
+                {split.splitId != null ? "Unsplit" : "Split"}
+              </button>
+              {split.splitId != null && (
+                <button
+                  className={`shrink-0 inline-flex items-center px-1 py-1 rounded-sm text-[13px] border transition-colors ${
+                    presetsOpen
+                      ? "border-accent/50 bg-accent-soft text-accent"
+                      : "border-transparent text-faint hover:text-text hover:bg-panel2"
+                  }`}
+                  title="Split layout presets"
+                  onClick={() => setPresetsOpen((o) => !o)}
+                >
+                  <ChevronDown size={10} />
+                </button>
+              )}
+            </div>
+            {presetsOpen && split.splitId != null && (
+              <div className="absolute left-0 top-full mt-1 z-20 min-w-[180px] card p-1 shadow-lg shadow-black/40">
+                <button
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13px] text-muted hover:text-text hover:bg-panel2 text-left"
+                  onClick={savePreset}
+                >
+                  <Plus size={12} className="text-faint" />
+                  Save current layout…
+                </button>
+                {presets.length > 0 && <div className="border-t border-border/60 my-1" />}
+                {presets.map((p) => (
+                  <div key={p.name} className="flex items-center gap-1 group">
+                    <button
+                      className="flex-1 flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13px] text-muted hover:text-text hover:bg-panel2 text-left truncate"
+                      onClick={() => applyPreset(p)}
+                      title={`Apply “${p.name}”`}
+                    >
+                      <Columns2 size={12} className="text-faint shrink-0" />
+                      <span className="truncate">{p.name}</span>
+                    </button>
+                    <button
+                      className="p-1 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-danger hover:bg-panel"
+                      title={`Delete preset “${p.name}”`}
+                      onClick={() => removePreset(p.name)}
+                    >
+                      <X size={10} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
       </div>
+        {/* Tab filter */}
+        <div className="shrink-0 flex items-center">
+          {filterOpen ? (
+            <input
+              autoFocus
+              value={tabFilter}
+              onChange={(e) => setTabFilter(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setTabFilter("");
+                  setFilterOpen(false);
+                }
+              }}
+              onBlur={() => {
+                if (!tabFilter) setFilterOpen(false);
+              }}
+              placeholder="Filter tabs…"
+              className="w-32 bg-panel2 border border-border rounded-sm px-2 py-1 text-[13px] text-text placeholder:text-dim outline-none"
+            />
+          ) : (
+            <button
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[13px] text-muted hover:text-text hover:bg-panel2 border border-transparent hover:border-border transition-colors"
+              title="Filter session tabs"
+              onClick={() => setFilterOpen(true)}
+            >
+              <Search size={12} />
+            </button>
+          )}
+        </div>
         {/* Command palette */}
         <div className="shrink-0">
           <button
@@ -613,6 +858,11 @@ export function Sessions() {
       </div>
 
       {err && <div className="px-2.5 py-1 text-danger text-[12.5px] border-b border-border">{err}</div>}
+      {tabFilter && filteredTabs.length === 0 && orderedTabs.length > 0 && (
+        <div className="px-2.5 py-1 text-dim text-[12.5px] border-b border-border">
+          No tabs match “{tabFilter}”.
+        </div>
+      )}
 
       {/* Terminals — every tab stays mounted (hidden when inactive) so each
           xterm keeps its scrollback when switching tabs. */}

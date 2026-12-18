@@ -111,6 +111,16 @@ export default function App() {
           st.setMode("focus");
         }
       }
+      // ⌘P → quick project switcher (palette in project-only mode).
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        useTerp.getState().openPalette("switch-project");
+      }
+      // ⌘⇧L → toggle between light and dark themes.
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        useTerp.getState().toggleLightDark();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

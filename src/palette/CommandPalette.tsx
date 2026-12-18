@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTerp } from "@/store";
+import { loadRecentCommands, pushRecentCommand } from "@/lib/recentCommands";
 import { api, type AgentSession } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { agentForProject, agentForRoot, rootEntryForRoot } from "@/lib/agents";
@@ -50,6 +51,7 @@ interface PendingAction {
 }
 
 const GROUPS = [
+  "Recent",
   "Actions",
   "Sessions",
   "Running sessions",
@@ -106,6 +108,10 @@ export function CommandPalette() {
   // Second-stage picker: a command that needs a target (project or folder root)
   // opens a nested palette-like list to choose that target.
   const [pending, setPending] = useState<PendingAction | null>(null);
+  // ⌘P mode: show only projects (and folders), no actions/sessions/etc.
+  const [projectOnly, setProjectOnly] = useState(false);
+  // Recently used command ids (for the empty-query "Recent" group).
+  const [recentIds, setRecentIds] = useState<string[]>(() => loadRecentCommands());
 
   // On open: start fresh, or go straight to the picker if a preset was set
   // (⌘T → new shell, ⌘Y → new agent). The preset is consumed (cleared), so we
@@ -124,11 +130,18 @@ export function CommandPalette() {
     if (palettePreset) {
       useTerp.getState().setPalettePreset(null);
       setQuery("");
-      pickerOpeningRef.current = true;
-      setPending(palettePreset === "new-shell" ? newShellAction : newAgentAction);
+      if (palettePreset === "switch-project") {
+        setProjectOnly(true);
+        setPending(null);
+      } else {
+        setProjectOnly(false);
+        pickerOpeningRef.current = true;
+        setPending(palettePreset === "new-shell" ? newShellAction : newAgentAction);
+      }
     } else {
       setQuery("");
       setPending(null);
+      setProjectOnly(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paletteOpen, palettePreset]);
@@ -587,7 +600,19 @@ export function CommandPalette() {
 
   const visible = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const allowedGroups = projectOnly ? new Set(["Projects"]) : null;
+    // When the query is empty and we're not in project-only mode, surface
+    // recently used commands at the very top in a "Recent" group.
+    if (!q && !projectOnly && recentIds.length > 0) {
+      const byId = new Map(entries.map((e) => [e.id, e]));
+      const recent = recentIds
+        .map((id) => byId.get(id))
+        .filter((e): e is Entry => !!e)
+        .map((e) => ({ ...e, group: "Recent" }));
+      return [...recent, ...entries.filter((e) => !recentIds.includes(e.id))];
+    }
     const score = (e: Entry): number => {
+      if (allowedGroups && !allowedGroups.has(e.group)) return Infinity;
       let total = e.rank ?? 9;
       if (!words.length) return total;
       const hay = `${e.keywords} ${typeof e.label === "string" ? e.label : ""}`.toLowerCase();
@@ -615,7 +640,7 @@ export function CommandPalette() {
       .filter((x) => x.sc !== Infinity)
       .sort((a, b) => a.sc - b.sc)
       .map((x) => x.e);
-  }, [entries, q]);
+  }, [entries, q, projectOnly, recentIds]);
 
   // Best match first for non-empty queries by group ordering: actions first.
   const grouped = useMemo(() => {
@@ -749,7 +774,7 @@ export function CommandPalette() {
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search projects, sessions, worktrees, cards, actions…"
+              placeholder={projectOnly ? "Switch to project…" : "Search projects, sessions, worktrees, cards, actions…"}
               className="w-full bg-transparent py-3 text-[15.5px] text-text placeholder:text-dim outline-none"
             />
           </div>
@@ -773,9 +798,11 @@ export function CommandPalette() {
                       pickerOpeningRef.current = false;
                       try {
                         const r = e.onSelect();
-                        // Commands that ask for a target (openPicker) keep the
-                        // palette open; everything else closes it.
-                        if (!pickerOpeningRef.current) close();
+                        // Record the command as recently used (only for non-picker commands).
+                        if (!pickerOpeningRef.current) {
+                          setRecentIds(pushRecentCommand(e.id));
+                          close();
+                        }
                         await r;
                       } catch (err) {
                         pushToast(String(err), "error");

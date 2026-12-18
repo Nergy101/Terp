@@ -2,8 +2,8 @@
 import { EmptyState } from "@/shell/EmptyState";
 import { ProjectLogo } from "@/shell/ProjectLogo";
 import { TerpState } from "@/shell/TerpState";
-import { useEffect } from "react";
-import { AlarmClock, Bell, Sparkles, BellOff, BellRing, Volume2, VolumeX, X } from "@/shell/icons";
+import { useEffect, useMemo, useState } from "react";
+import { AlarmClock, Bell, ChevronDown, ChevronRight, Sparkles, BellOff, BellRing, Volume2, VolumeX, X } from "@/shell/icons";
 import { QuestionSummary, QuickReply } from "@/shell/QuickReply";
 import { SNOOZE_MS } from "@/lib/alerting";
 import { useTerp, type AppNotification } from "@/store";
@@ -157,6 +157,70 @@ function AlertToggles() {
   );
 }
 
+/** Notifications grouped by project (cwd), with collapsible headers. */
+function NotificationGroups({ notifications }: { notifications: AppNotification[] }) {
+  const groups = useMemo(() => {
+    const byCwd = new Map<string, AppNotification[]>();
+    for (const n of notifications) {
+      const arr = byCwd.get(n.cwd) ?? [];
+      arr.push(n);
+      byCwd.set(n.cwd, arr);
+    }
+    return [...byCwd.entries()].map(([cwd, items]) => ({
+      cwd,
+      label: cwd.split("/").pop() || cwd,
+      items,
+    }));
+  }, [notifications]);
+
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+
+  if (groups.length <= 1) {
+    return (
+      <ul className="flex-1 overflow-y-auto">
+        {notifications.map((n) => (
+          <NotificationItem key={n.id} n={n} />
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <div className="flex-1 overflow-y-auto">
+      {groups.map((g) => {
+        const isCollapsed = collapsed.has(g.cwd);
+        return (
+          <div key={g.cwd}>
+            <button
+              className="w-full flex items-center gap-1.5 px-4 py-2 border-b border-border/60 bg-panel2/40 hover:bg-panel2 text-left sticky top-0"
+              onClick={() =>
+                setCollapsed((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(g.cwd)) next.delete(g.cwd);
+                  else next.add(g.cwd);
+                  return next;
+                })
+              }
+            >
+              {isCollapsed ? <ChevronRight size={12} className="text-faint" /> : <ChevronDown size={12} className="text-faint" />}
+              <ProjectLogo cwd={g.cwd} size={16} />
+              <span className="mono text-[12.5px] text-text2 truncate">{g.label}</span>
+              <span className="text-[11px] text-faint">({g.items.length})</span>
+            </button>
+            {!isCollapsed && (
+              <ul>
+                {g.items.map((n) => (
+                  <NotificationItem key={n.id} n={n} />
+                ))}
+              </ul>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Right-hand drawer listing every notification; they only leave by being discarded. */
 export function NotificationPanel() {
   const open = useTerp((s) => s.notificationsPanelOpen);
@@ -199,11 +263,7 @@ export function NotificationPanel() {
       {notifications.length === 0 ? (
         <EmptyState className="px-4 py-4">Nothing here. Agents that need you show up in this list.</EmptyState>
       ) : (
-        <ul className="flex-1 overflow-y-auto">
-          {notifications.map((n) => (
-            <NotificationItem key={n.id} n={n} />
-          ))}
-        </ul>
+        <NotificationGroups notifications={notifications} />
       )}
     </aside>
   );
