@@ -162,6 +162,9 @@ export function XTermView({
   const fitRef = useRef<FitAddon | null>(null);
   const fontSizeRef = useRef(loadTerminalFontSize());
   const sessionRef = useRef<number | null>(null);
+  const cliRef = useRef(cli);
+  cliRef.current = cli;
+  const wheelAccRef = useRef(0);
   const [status, setStatus] = useState<"idle" | "running" | "exited" | "error">("idle");
   const [err, setErr] = useState<string | null>(null);
   const [restartTick, setRestartTick] = useState(0);
@@ -323,6 +326,32 @@ export function XTermView({
             (definition.scope === "global" || definition.scope === "sessions") && matches(definition),
         );
       return appMatch ? false : true;
+    });
+    // OpenCode's TUI (opentui) runs in the alternate screen with mouse
+    // reporting on, so xterm forwards wheel ticks as mouse reports to its
+    // scrollbox — which scrolls unreliably (trackpad pixel deltas are
+    // dropped below a line of movement). Its documented transcript scroll
+    // keys are PageUp/PageDown, so in the alternate buffer translate the
+    // wheel into those instead. Other agents (claude handles its own
+    // wheel scrolling) and the normal buffer keep xterm's behaviour.
+    term.attachCustomWheelEventHandler((ev) => {
+      const cliBase = (cliRef.current ?? "").split(/[\\/]/).pop()?.toLowerCase();
+      if (cliBase !== "opencode") return true;
+      if (term.buffer.active.type !== "alternate") return true;
+      ev.preventDefault();
+      const linePx = Math.max(1, (term.options.fontSize ?? 13) * (term.options.lineHeight ?? 1.25));
+      const lines = ev.deltaMode === 1 ? ev.deltaY * 3 : ev.deltaY / linePx;
+      wheelAccRef.current += lines;
+      const threshold = 3;
+      while (wheelAccRef.current <= -threshold) {
+        writeToSession(sessionRef.current, "\x1b[5~"); // PageUp
+        wheelAccRef.current += threshold;
+      }
+      while (wheelAccRef.current >= threshold) {
+        writeToSession(sessionRef.current, "\x1b[6~"); // PageDown
+        wheelAccRef.current -= threshold;
+      }
+      return false;
     });
     termRef.current = term;
 

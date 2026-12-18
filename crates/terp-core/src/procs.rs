@@ -540,6 +540,10 @@ impl Procs {
         // "not found" when started from /Applications. Give children the
         // login shell's PATH.
         cmd.env("PATH", user_path());
+        // Per-agent environment from `[agent_env.<agent>]` in the config.
+        for (key, value) in config::env_for_agent(cfg, cli) {
+            cmd.env(key, value);
+        }
         // Lets agent lifecycle hooks call `terp signal` without guessing their session id.
         cmd.env("TERP_SESSION_ID", id.to_string());
 

@@ -264,6 +264,8 @@ export interface TerpConfig {
   agent_executables?: Record<string, string>;
   /** Named multi-agent workflows (sequences and races). */
   workflows?: WorkflowDef[];
+  /** Extra environment variables per agent CLI (`[agent_env.<agent>]`). */
+  agent_env?: Record<string, Record<string, string>>;
 }
 
 export type WorkflowKind = "sequence" | "race";
@@ -521,6 +523,7 @@ export const api = {
   expandRootPath: (key: string) => invoke<string | null>("expand_root_path", { key }),
   agentModeChoices: () => invoke<AgentModesInfo[]>("agent_mode_choices"),
   setAgentMode: (agent: string, mode: string | null) => invoke<void>("set_agent_mode", { agent, mode }),
+  setAgentEnv: (agent: string, env: Record<string, string>) => invoke<void>("set_agent_env", { agent, env }),
   addExtraAgent: (agent: string, executable?: string | null) =>
     invoke<void>("add_extra_agent", { agent, executable: executable ?? null }),
   removeExtraAgent: (agent: string) => invoke<void>("remove_extra_agent", { agent }),

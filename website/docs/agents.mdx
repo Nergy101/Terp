@@ -18,6 +18,15 @@ When an agent goes quiet and waits for your input, Terp tells you. The window in
 
 Sessions are real interactive terminals (xterm) for shells and agent CLIs, one tab bar per folder or project. Each workspace folder picks its own agent, and every agent has a default permission mode (for example `vibe` starts in `smart-approve`) under **Settings, Agent modes**. Past sessions live in history, where you can **Reopen** or **Fork** them.
 
+## Agent environment
+
+Settings, **Agent environment** sets extra environment variables for every session started with a given agent CLI (`[agent_env.<agent>]` in `~/.terp/config.toml`). For example, to turn off OpenCode's own session tab strip inside Terp (its tabs duplicate Terp's session tabs):
+
+```toml
+[agent_env.opencode]
+OPENCODE_CLI_CONFIG_CONTENT = '{"tabs":{"mode":"off"}}'
+```
+
 ## Plan
 
 Start work from a ticket number (Linear, Azure DevOps, GitHub) or a free-text prompt. For tickets Terp spawns the folder's agent in a fresh worktree, with a live ticket preview.

@@ -187,6 +187,9 @@ agent = "claude"
 vibe = "smart-approve"      # default passed to every vibe session (--approval-policy)
 claude = "acceptEdits"      # --permission-mode (default = no flag)
 
+[agent_env.opencode]
+OPENCODE_CLI_CONFIG_CONTENT = '{"tabs":{"mode":"off"}}'  # extra env for every opencode session
+
 [integrations]
 swrm = false                # optional swarmboard kanban integration
 

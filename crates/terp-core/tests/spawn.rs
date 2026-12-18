@@ -119,3 +119,56 @@ fn custom_agent_executable_is_spawned_and_marked_as_an_agent() {
     assert!(session.is_agent);
     let _ = core.procs.kill(started.id);
 }
+
+#[cfg(unix)]
+#[test]
+fn agent_env_reaches_the_spawned_process() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("code");
+    let repo = root.join("app");
+    std::fs::create_dir_all(&repo).unwrap();
+    let marker = dir.path().join("env-out.txt");
+    let executable = dir.path().join("env-agent");
+    std::fs::write(
+        &executable,
+        format!(
+            "#!/bin/sh\nprintf %s \"$TERP_TEST_MARKER\" > '{}'\nsleep 30\n",
+            marker.display()
+        ),
+    )
+    .unwrap();
+    let mut permissions = std::fs::metadata(&executable).unwrap().permissions();
+    permissions.set_mode(0o755);
+    std::fs::set_permissions(&executable, permissions).unwrap();
+
+    let mut cfg = config_with_root(&root);
+    cfg.agent_executables.insert(
+        "env-agent".into(),
+        executable.to_string_lossy().into_owned(),
+    );
+    cfg.agent_env.insert(
+        "env-agent".into(),
+        [("TERP_TEST_MARKER".to_string(), "from-config".to_string())]
+            .into_iter()
+            .collect(),
+    );
+    let core = core_in(dir.path());
+    let started = spawn_with_config(&core, &cfg, request("env-agent", &repo))
+        .expect("agent with env should spawn");
+    // The PTY reader runs on its own thread; the script writes immediately.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        if let Ok(contents) = std::fs::read_to_string(&marker) {
+            assert_eq!(contents, "from-config");
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "agent env marker file never appeared"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let _ = core.procs.kill(started.id);
+}

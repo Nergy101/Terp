@@ -370,6 +370,35 @@ pub async fn set_agent_mode(agent: String, mode: Option<String>) -> Result<(), S
     config::save_config(&cfg).map_err(|e| e.to_string())
 }
 
+/// Set (or clear, when empty) the extra environment variables for a coding
+/// agent's sessions (`[agent_env.<agent>]` in the config).
+#[tauri::command]
+pub async fn set_agent_env(
+    agent: String,
+    env: std::collections::HashMap<String, String>,
+) -> Result<(), String> {
+    let base = config::agent_base(&agent);
+    if base.is_empty() {
+        return Err("agent is required".into());
+    }
+    for (key, value) in &env {
+        if key.trim().is_empty() || key.contains('=') || key.contains('\0') {
+            return Err(format!("invalid environment variable name {key:?}"));
+        }
+        if value.contains('\0') {
+            return Err(format!("value for {key} contains a NUL byte"));
+        }
+    }
+    let mut cfg = config::load_config().map_err(|e| e.to_string())?;
+    if env.is_empty() {
+        cfg.agent_env.remove(&base);
+        cfg.agent_env.remove(&agent);
+    } else {
+        cfg.agent_env.insert(base, env);
+    }
+    config::save_config(&cfg).map_err(|e| e.to_string())
+}
+
 /// Add (or replace) a user-defined mode for a coding agent: a `name` shown in
 /// Settings and the raw CLI `args` passed to the agent when that mode is on.
 #[tauri::command]

@@ -53,6 +53,11 @@ pub struct TerpConfig {
     /// `[[workflows]] name = "review-fix"` with `[[workflows.steps]]` tables.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub workflows: Vec<WorkflowDef>,
+    /// Extra environment variables per agent CLI, applied to every session
+    /// Terp spawns for that agent: `[agent_env.opencode] OPENCODE_CLI_CONFIG_CONTENT = "{...}"`.
+    /// Keys are agent IDs (matched by base name, like `agent_executables`).
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub agent_env: HashMap<String, HashMap<String, String>>,
 }
 
 /// Whether a workflow's steps run one after another (`sequence`) or the same
@@ -473,6 +478,7 @@ pub fn default_config() -> TerpConfig {
         open_with_agents: None,
         agent_executables: HashMap::new(),
         workflows: Vec::new(),
+        agent_env: HashMap::new(),
     }
 }
 
@@ -588,6 +594,18 @@ pub fn executable_for_agent(cfg: &TerpConfig, cli: &str) -> String {
         }
     }
     cli.to_string()
+}
+
+/// Extra environment variables configured for an agent (exact ID first, then
+/// its base name), sorted by key. Empty when the agent has none.
+pub fn env_for_agent(cfg: &TerpConfig, cli: &str) -> Vec<(String, String)> {
+    let base = agent_base(cli);
+    let Some(map) = cfg.agent_env.get(cli).or_else(|| cfg.agent_env.get(&base)) else {
+        return Vec::new();
+    };
+    let mut out: Vec<(String, String)> = map.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+    out.sort();
+    out
 }
 
 /// User-defined modes for an agent (empty when none were added).
@@ -796,6 +814,31 @@ mod mode_tests {
         );
         assert!(agent_mode_args(&cfg, "claude", None).is_empty());
         assert!(agent_mode_args(&cfg, "zsh", Some("smart-approve")).is_empty());
+    }
+
+    #[test]
+    fn agent_env_resolves_by_id_and_base_and_round_trips() {
+        let text = r#"
+[agent_env.opencode]
+OPENCODE_CLI_CONFIG_CONTENT = '{"tabs":{"mode":"off"}}'
+B = "2"
+A = "1"
+"#;
+        let cfg: TerpConfig = toml::from_str(text).unwrap();
+        let expected = vec![
+            ("A".to_string(), "1".to_string()),
+            ("B".to_string(), "2".to_string()),
+            (
+                "OPENCODE_CLI_CONFIG_CONTENT".to_string(),
+                "{\"tabs\":{\"mode\":\"off\"}}".to_string(),
+            ),
+        ];
+        assert_eq!(env_for_agent(&cfg, "opencode"), expected);
+        // Base-name match for a full path, like executable overrides.
+        assert_eq!(env_for_agent(&cfg, "/opt/homebrew/bin/opencode"), expected);
+        assert!(env_for_agent(&cfg, "claude").is_empty());
+        let back: TerpConfig = toml::from_str(&toml::to_string(&cfg).unwrap()).unwrap();
+        assert_eq!(back.agent_env, cfg.agent_env);
     }
 
     #[test]

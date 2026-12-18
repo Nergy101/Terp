@@ -290,6 +290,7 @@ pub fn run() {
             commands::agents::agent_task,
             commands::settings::agent_mode_choices,
             commands::settings::set_agent_mode,
+            commands::settings::set_agent_env,
             commands::settings::add_agent_mode,
             commands::settings::remove_agent_mode,
             commands::settings::add_extra_agent,

@@ -11,6 +11,7 @@ import { UpdatesPanel } from "@/views/UpdatesPanel";
 import { CliPanel } from "@/views/CliPanel";
 import { DepsPanel } from "@/views/DepsPanel";
 import { AgentModesSection } from "@/views/AgentModes";
+import { AgentEnvSection } from "@/views/AgentEnvSettings";
 import { OpenWithAgentsSection } from "@/views/OpenWithAgents";
 import { ShortcutSettings } from "@/views/ShortcutSettings";
 import { WrappedSection } from "@/views/WrappedSettings";
@@ -396,6 +397,9 @@ export function Settings() {
 
             {/* Agent modes — per-agent default CLI mode (2 columns) + custom modes */}
             <AgentModesSection />
+
+            {/* Agent environment — extra env vars per agent CLI */}
+            <AgentEnvSection />
 
             {/* Open with — persisted agent choices for New tab and right-click menus */}
             <OpenWithAgentsSection />
