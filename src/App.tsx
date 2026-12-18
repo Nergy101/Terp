@@ -6,6 +6,7 @@ import { TopStrip } from "@/shell/TopStrip";
 import { Home } from "@/views/Home";
 import { Focus } from "@/views/Focus";
 import { CommandPalette } from "@/palette/CommandPalette";
+import { ThemePicker } from "@/palette/ThemePicker";
 import { Settings } from "@/views/Settings";
 import { Toasts } from "@/shell/Toasts";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
@@ -69,6 +70,10 @@ export default function App() {
           st.setCheatsheetOpen(false);
           return;
         }
+        if (st.themePickerOpen) {
+          st.closeThemePicker(false);
+          return;
+        }
         if (st.paletteOpen) {
           st.setPaletteOpen(false);
           return;
@@ -99,6 +104,14 @@ export default function App() {
         if (inSessions && openDirectly) openDirectly();
         else st.openPalette(k === "t" ? "new-shell" : "new-agent");
       }
+      // ⌘F → quick-find a project and open it in its session. Inside a terminal
+      // the key stays with xterm (in-terminal find), so skip those events.
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
+        const t = e.target as HTMLElement | null;
+        if (t?.closest?.(".xterm")) return;
+        e.preventDefault();
+        useTerp.getState().openPalette("open-project");
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === ",") {
         e.preventDefault();
         useTerp.getState().setSettingsOpen(true);
@@ -116,10 +129,10 @@ export default function App() {
         e.preventDefault();
         useTerp.getState().openPalette("switch-project");
       }
-      // ⌘⇧L → toggle between light and dark themes.
+      // ⌘⇧L → theme picker modal (arrows preview, Enter applies, Esc reverts).
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "l") {
         e.preventDefault();
-        useTerp.getState().toggleLightDark();
+        useTerp.getState().openThemePicker();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -140,6 +153,7 @@ export default function App() {
         </ErrorBoundary>
       </div>
       <CommandPalette />
+      <ThemePicker />
       <Settings />
       <Cheatsheet />
       <Toasts />

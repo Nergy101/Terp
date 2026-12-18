@@ -23,3 +23,18 @@ export function shiftEnterNewline(ev: KeyEventLike): string | null {
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return null;
   return "\n";
 }
+
+/**
+ * ⌘⌫ / ⌘⌦ (Cmd+Delete / Cmd+Forward-Delete) in a session terminal: the
+ * bytes to write to the PTY to clear the input line, like other editors.
+ * macOS "delete" is Backspace — ⌘⌫ clears before the cursor (readline
+ * Ctrl+U), ⌘⌦ clears after it (Ctrl+K). Returns null when the key should fall
+ * through to xterm's default handling.
+ */
+export function cmdLineKill(ev: KeyEventLike): string | null {
+  if (ev.type !== "keydown") return null;
+  if (!ev.metaKey || ev.shiftKey || ev.ctrlKey || ev.altKey) return null;
+  if (ev.key === "Backspace") return "\x15"; // Ctrl+U — kill to start of line
+  if (ev.key === "Delete") return "\x0b"; // Ctrl+K — kill to end of line
+  return null;
+}

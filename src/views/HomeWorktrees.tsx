@@ -265,12 +265,12 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
                       onChange={() => toggleOne(w.path)}
                       title={w.dirty ? "Dirty — cannot bulk-remove" : "Select for bulk removal"}
                     />
-                    <ProjectLogo cwd={w.project} size={18} className="shrink-0" fallbackAgent={false} />
+                    <ProjectLogo cwd={w.project} size={24} className="shrink-0" fallbackAgent={false} />
                     <GitBranch size={14} className="text-faint shrink-0" />
                     <span className="mono text-[13px] text-text2 shrink-0">
                       {w.branch || w.path}
                     </span>
-                    <span className="text-[13px] text-faint truncate min-w-0">{w.project_name}</span>
+                    <span className="text-[15px] font-semibold text-text truncate min-w-0">{w.project_name}</span>
                     {w.dirty && (
                       <span
                         className="w-2 h-2 rounded-full bg-warn shrink-0"

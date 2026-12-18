@@ -287,10 +287,10 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
           {groups.map((g) => (
               <div key={g.repo} className="rounded-sm border border-border/70 bg-panel2/40">
                 <div className="flex items-center gap-2 px-2.5 py-1.5">
-                  <GitPullRequest size={13} className="text-accent shrink-0" />
-                  <AgentLogo agent={cfg ? agentForRoot(cfg, g.root) : null} size={14} className="shrink-0" />
+                  <GitPullRequest size={14} className="text-accent shrink-0" />
+                  <ProjectLogo cwd={g.repo} size={24} className="shrink-0" fallbackAgent={false} />
                   <button
-                    className="text-[14px] text-text2 hover:text-accent truncate"
+                    className="text-[16px] font-semibold text-text hover:text-accent truncate"
                     title={g.repo}
                     onClick={() => {
                       const project = projects.find((p) => p.path === g.repo);
@@ -299,6 +299,7 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
                   >
                     {g.name}
                   </button>
+                  <AgentLogo agent={cfg ? agentForRoot(cfg, g.root) : null} size={14} className="shrink-0" />
                   <span className="text-[12px] text-faint">{g.root.replace(/^\/Users\/[^/]+/, "~")}</span>
                   <span className="ml-auto flex items-center gap-2 shrink-0">
                     <span className="text-[12px] text-dim">
@@ -323,7 +324,6 @@ export function HomePrs({ projects }: { projects: ProjectInfo[] }) {
                     const mergeDisabled = pr.mergeable !== "MERGEABLE" || merging !== null || pr.draft;
                     return (
                       <li key={key} className="flex items-center gap-2 py-1 min-w-0 flex-wrap">
-                        <ProjectLogo cwd={pr.repo} size={18} className="shrink-0" fallbackAgent={false} />
                         <span className="mono text-[13px] text-accent shrink-0">#{pr.number}</span>
                         <span className="text-[14px] text-text2 truncate min-w-0 flex-1 basis-[180px]" title={pr.title}>
                           {pr.draft && <span className="chip !py-0 !px-1.5 text-[10.5px] text-faint mr-1">draft</span>}

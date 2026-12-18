@@ -11,7 +11,7 @@ import { useTerp } from "@/store";
 import { loadRecentCommands, pushRecentCommand } from "@/lib/recentCommands";
 import { api, type AgentSession } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
-import { agentForProject, agentForRoot, rootEntryForRoot } from "@/lib/agents";
+import { agentForProject, agentForRoot, rootEntryForRoot, sessionBelongsTo } from "@/lib/agents";
 import {
   GitBranch,
   GitCompare,
@@ -48,6 +48,8 @@ interface PendingAction {
   title: string;
   placeholder: string;
   run: (t: PaletteTarget) => void | Promise<void>;
+  /** Only offer projects as targets (⌘F quick-find), not folder roots. */
+  projectsOnly?: boolean;
 }
 
 const GROUPS = [
@@ -136,7 +138,13 @@ export function CommandPalette() {
       } else {
         setProjectOnly(false);
         pickerOpeningRef.current = true;
-        setPending(palettePreset === "new-shell" ? newShellAction : newAgentAction);
+        setPending(
+          palettePreset === "new-shell"
+            ? newShellAction
+            : palettePreset === "new-agent"
+              ? newAgentAction
+              : openProjectAction,
+        );
       }
     } else {
       setQuery("");
@@ -283,6 +291,26 @@ export function CommandPalette() {
     },
   };
 
+  // ⌘F: quick-find a project and open it in its session — go into the running
+  // session when the project has one, otherwise land on its Sessions tab.
+  const openProjectAction: PendingAction = {
+    title: "Open project…",
+    placeholder: "Pick a project to open in its session…",
+    projectsOnly: true,
+    run: (t) => {
+      const p = projects.find((x) => x.path === t.path);
+      if (!p) return;
+      const allPaths = projects.map((x) => x.path);
+      const running = (sessions ?? []).find(
+        (s) => s.status === "running" && sessionBelongsTo(s.cwd, p.path, allPaths),
+      );
+      selectProject(p);
+      if (running) setFocusSessionId(running.id);
+      setFocusTab("sessions");
+      setMode("focus");
+    },
+  };
+
   // ===== All entries =====
   const entries: Entry[] = useMemo(() => {
     const out: Entry[] = [];
@@ -328,6 +356,19 @@ export function CommandPalette() {
       onSelect: () => {
         useTerp.getState().setTheme(nextTheme(useTerp.getState().theme).id);
       },
+    });
+    out.push({
+      id: "act-open-project",
+      group: "Actions",
+      keywords: "open project find quick jump session search",
+      rank: 2.2,
+      label: (
+        <>
+          <FolderGit2 size={13} className="text-accent" /> Quick-find project…{" "}
+          <kbd className="ml-auto mono text-[12px] text-dim">⌘F</kbd>
+        </>
+      ),
+      onSelect: () => openPicker(openProjectAction),
     });
     out.push({
       id: "act-settings",
@@ -666,9 +707,20 @@ export function CommandPalette() {
   // ── Second stage: pick the target (folder root or project) for a command ──
   if (pending) {
     const ql = query.trim();
-    const matches = targets.filter(
-      (t) => !ql || fuzzy(`${t.name} ${t.path} ${t.kind}`, ql),
-    );
+    // Rank matches: exact name, then name prefix, then name/path contains —
+    // otherwise a common query leaves the wanted project buried alphabetically.
+    const rank = (t: PaletteTarget): number => {
+      if (!ql) return 0;
+      const name = t.name.toLowerCase();
+      if (name === ql.toLowerCase()) return 0;
+      if (name.startsWith(ql.toLowerCase())) return 1;
+      if (name.includes(ql.toLowerCase())) return 2;
+      return 3; // matched via path or fuzzy only
+    };
+    const matches = targets
+      .filter((t) => !pending.projectsOnly || t.kind === "project")
+      .filter((t) => !ql || fuzzy(`${t.name} ${t.path} ${t.kind}`, ql))
+      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
     const rootTargets = matches.filter((t) => t.kind === "root");
     const projectTargets = matches.filter((t) => t.kind === "project");
     const runTarget = async (t: PaletteTarget) => {

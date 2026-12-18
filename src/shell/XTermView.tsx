@@ -9,7 +9,7 @@ import { CanvasAddon } from "xterm-addon-canvas";
 import { listen } from "@tauri-apps/api/event";
 import "xterm/css/xterm.css";
 import { api } from "@/lib/tauri";
-import { shiftEnterNewline } from "@/lib/keys";
+import { shiftEnterNewline, cmdLineKill } from "@/lib/keys";
 import { useTerp, type Theme } from "@/store";
 import {
   isPermissionGranted,
@@ -213,6 +213,14 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
         ev.preventDefault();
         const id = sessionRef.current;
         if (id !== null) api.sessionWrite(id, newline).catch(() => {});
+        return false;
+      }
+      // ⌘⌫ / ⌘⌦ → clear the line before / after the cursor, like other editors.
+      const kill = cmdLineKill(ev);
+      if (kill !== null) {
+        ev.preventDefault();
+        const id = sessionRef.current;
+        if (id !== null) api.sessionWrite(id, kill).catch(() => {});
         return false;
       }
       const meta = ev.metaKey && !ev.shiftKey && !ev.altKey;

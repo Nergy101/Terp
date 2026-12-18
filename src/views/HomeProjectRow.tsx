@@ -119,12 +119,12 @@ export function ProjectRow({
         />
         <span className="flex flex-col justify-center gap-1.5 flex-1 min-w-0 px-3 py-2">
           <span className="flex items-center gap-2.5 min-w-0">
-            <ProjectLogo cwd={p.path} agent={agent} size={18} className="shrink-0" fallbackAgent={false} />
+            <ProjectLogo cwd={p.path} agent={agent} size={24} className="shrink-0" fallbackAgent={false} />
             {/* The name opens the project's sessions — underline it on hover so it's clear the name and the agent tile are separate. */}
             <span
               role="button"
               tabIndex={-1}
-              className="text-[14.5px] text-text2 truncate group-hover/name:underline underline-offset-2 decoration-accent/70 cursor-pointer"
+              className="text-[16px] font-semibold text-text truncate group-hover/name:underline underline-offset-4 decoration-accent/70 cursor-pointer"
               title={`Open ${p.name}'s sessions`}
               onClick={(e) => {
                 e.stopPropagation();

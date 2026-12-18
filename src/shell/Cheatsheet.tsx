@@ -8,6 +8,7 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
     rows: [
       ["⌘K", "Command palette"],
       ["⌘P", "Quick project switcher"],
+      ["⌘F", "Quick-find a project and open it in its session"],
       ["⌘,", "Open settings"],
       ["?", "Toggle this cheatsheet"],
       ["Esc", "Go Home (closes overlays first)"],
@@ -17,7 +18,7 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
     title: "Planning",
     rows: [
       ["⌘⇧N", "Open the Plan tab for the selected project"],
-      ["⌘⇧L", "Toggle light / dark theme"],
+      ["⌘⇧L", "Pick a theme (arrow keys preview, Enter applies)"],
     ],
   },
   {
@@ -27,8 +28,9 @@ const GROUPS: { title: string; rows: [string, string][] }[] = [
       ["⌘Y", "New agent — right away in the Sessions tab, else pick a folder or project"],
       ["⌘W", "Close the active session tab"],
       ["⌘1 … ⌘9", "Jump to session tab N"],
-      ["⌘F", "Find in the terminal"],
+      ["⌘F", "Find in the terminal (outside terminals: quick-find a project)"],
       ["⌘C / ⌘V", "Copy selection / paste"],
+      ["⌘⌫ / ⌘⌦", "Clear line before / after the cursor"],
       ["⌥-click a tab", "Show that session beside the active one (split view)"],
       ["Split / Unsplit", "Toggle two terminals side by side (Sessions header button)"],
       ["Drag a tab", "Reorder session tabs"],

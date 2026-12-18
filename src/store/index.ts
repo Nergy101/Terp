@@ -40,6 +40,9 @@ export interface SessionActions {
 
 export type Mode = "home" | "focus";
 
+/** Palette preset opened directly on the second-stage target picker. */
+export type PalettePreset = "new-shell" | "new-agent" | "switch-project" | "open-project";
+
 export type Theme = ThemeId;
 const THEME_KEY = "terp.theme";
 /** Keys used while the app was called Harbor; read once so a dev/web profile keeps its settings. */
@@ -209,8 +212,13 @@ interface TerpState {
   /** Concrete themes used when themePref is "system" — one per OS mode, never the same theme on both. */
   systemThemePicks: SystemThemePicks;
   setSystemThemePick: (mode: "light" | "dark", id: Theme) => void;
-  /** Toggle between the light and dark default themes (⌘⇧L). */
-  toggleLightDark: () => void;
+  /** ⌘⇧L theme picker modal. */
+  themePickerOpen: boolean;
+  /** Preference that was active when the picker opened — closing without commit restores it. */
+  themePickerOrigin: ThemePreference | null;
+  openThemePicker: () => void;
+  /** commit=true keeps the previewed theme; false restores themePickerOrigin. */
+  closeThemePicker: (commit: boolean) => void;
   /** Pinned brand scene (header lockup + app icon); null = follow workspace status. */
   sceneOverride: SceneId | null;
   setSceneOverride: (s: SceneId | null) => void;
@@ -240,11 +248,12 @@ interface TerpState {
 
   paletteOpen: boolean;
   setPaletteOpen: (open: boolean) => void;
-  /** Preset that opens the palette directly on the second-stage target picker
-   *  (⌘T → "New shell in…", ⌘Y → "New agent in…", ⌘P → project switcher). Cleared by the palette. */
-  palettePreset: "new-shell" | "new-agent" | "switch-project" | null;
-  setPalettePreset: (p: "new-shell" | "new-agent" | "switch-project" | null) => void;
-  openPalette: (preset?: "new-shell" | "new-agent" | "switch-project") => void;
+  /** Preset that opens the palette in a specific mode (⌘T → "New shell in…",
+   *  ⌘Y → "New agent in…", ⌘P → project switcher, ⌘F → "Open project…" target
+   *  picker). Cleared by the palette. */
+  palettePreset: PalettePreset | null;
+  setPalettePreset: (p: PalettePreset | null) => void;
+  openPalette: (preset?: PalettePreset) => void;
 
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
@@ -373,17 +382,13 @@ export const useTerp = create<TerpState>((set, get) => ({
     const { themePref, theme } = get();
     set({ systemThemePicks, theme: themePref === "system" ? resolveTheme(themePref, systemThemePicks) : theme });
   },
-  toggleLightDark: () => {
-    const { theme, themePref, setTheme, systemThemePicks } = get();
-    const currentMode = THEMES.find((t) => t.id === theme)?.mode ?? "dark";
-    const targetMode = currentMode === "dark" ? "light" : "dark";
-    if (themePref === "system") {
-      setTheme("system");
-      return;
-    }
-    const fallback = targetMode === "light" ? "light" : "dark";
-    const next = THEMES.find((t) => t.mode === targetMode && t.id !== theme)?.id ?? fallback;
-    setTheme(next);
+  themePickerOpen: false,
+  themePickerOrigin: null,
+  openThemePicker: () => set({ themePickerOpen: true, themePickerOrigin: get().themePref }),
+  closeThemePicker: (commit) => {
+    const { themePickerOrigin, setTheme } = get();
+    if (!commit && themePickerOrigin) setTheme(themePickerOrigin);
+    set({ themePickerOpen: false, themePickerOrigin: null });
   },
   sceneOverride: initialSceneOverride(),
   setSceneOverride: (sceneOverride) => set({ sceneOverride }),

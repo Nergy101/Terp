@@ -25,7 +25,6 @@ import { BookmarkToggle, ProjectRow } from "@/views/HomeProjectRow";
 import { SessionCounts } from "@/views/HomeSessionCounts";
 import { HomeSessionLanes } from "@/views/HomeSessionLanes";
 import { buildSessionLanes } from "@/lib/sessionLanes";
-import { NoSessionsBanner } from "@/shell/NoSessionsBanner";
 import { StopAllButton } from "@/views/HomeStopAll";
 import { goIntoSession } from "@/lib/goIntoSession";
 import { agentDisplayName, agentsWithExtras } from "@/lib/agentCatalog";
@@ -374,7 +373,11 @@ export function Home() {
               // Running sessions grouped into project lanes (see lib/sessionLanes.ts).
               const now = Date.now();
               if (!(sessions ?? []).some((s) => s.status === "running")) {
-                return <NoSessionsBanner />;
+                return (
+                  <EmptyState state="empty" className="py-1">
+                    No sessions running — start one from a folder or project below.
+                  </EmptyState>
+                );
               }
               const lanes = buildSessionLanes(sessions ?? [], projects, worktrees ?? [], now, attentionSessionIds, watchingSessionIds);
               // At most LANE_ROWS rows of lanes, but never hide a lane that needs you
@@ -486,7 +489,7 @@ export function Home() {
                           />
                           <span className="flex flex-col justify-center gap-1.5 flex-1 min-w-0 px-3 py-2">
                             <span className="flex items-center gap-2.5 min-w-0">
-                              <span className="mono text-[14.5px] text-text2 truncate group-hover/name:underline underline-offset-2 decoration-accent/70">
+                              <span className="mono text-[16px] font-semibold text-text truncate group-hover/name:underline underline-offset-4 decoration-accent/70">
                                 {label}
                               </span>
                               <BookmarkToggle what="folder" bookmarked onToggle={() => onToggleBookmark(abs)} />
@@ -592,7 +595,7 @@ export function Home() {
                           className={`text-faint transition-transform ${open ? "rotate-90" : ""}`}
                         />
                         <AgentLogo agent={cfg ? agentForRoot(cfg, abs) : null} size={16} className="shrink-0" />
-                        <span className="mono text-[14.5px] text-text2 truncate">{key}</span>
+                        <span className="mono text-[16px] font-semibold text-text truncate">{key}</span>
                         <BookmarkToggle what="folder" bookmarked={bookmarks.includes(abs)} onToggle={() => onToggleBookmark(abs)} />
                         <span className="text-faint text-[13px]">
                           {describeCounts(list)}

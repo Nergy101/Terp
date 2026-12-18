@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shiftEnterNewline, type KeyEventLike } from "@/lib/keys";
+import { shiftEnterNewline, cmdLineKill, type KeyEventLike } from "@/lib/keys";
 
 const key = (over: Partial<KeyEventLike> = {}): KeyEventLike => ({
   type: "keydown",
@@ -29,5 +29,27 @@ describe("shiftEnterNewline", () => {
     expect(shiftEnterNewline(key({ shiftKey: true, metaKey: true }))).toBeNull();
     expect(shiftEnterNewline(key({ shiftKey: true, ctrlKey: true }))).toBeNull();
     expect(shiftEnterNewline(key({ shiftKey: true, altKey: true }))).toBeNull();
+  });
+});
+
+describe("cmdLineKill", () => {
+  it("maps ⌘Backspace (macOS delete) to Ctrl+U — clear to start of line", () => {
+    expect(cmdLineKill(key({ key: "Backspace", metaKey: true }))).toBe("\x15");
+  });
+
+  it("maps ⌘Forward-Delete to Ctrl+K — clear to end of line", () => {
+    expect(cmdLineKill(key({ key: "Delete", metaKey: true }))).toBe("\x0b");
+  });
+
+  it("ignores unmodified or otherwise-modified keys", () => {
+    expect(cmdLineKill(key({ key: "Backspace" }))).toBeNull();
+    expect(cmdLineKill(key({ key: "Backspace", metaKey: true, shiftKey: true }))).toBeNull();
+    expect(cmdLineKill(key({ key: "Backspace", metaKey: true, ctrlKey: true }))).toBeNull();
+    expect(cmdLineKill(key({ key: "Backspace", metaKey: true, altKey: true }))).toBeNull();
+    expect(cmdLineKill(key({ key: "a", metaKey: true }))).toBeNull();
+  });
+
+  it("ignores keyup", () => {
+    expect(cmdLineKill(key({ key: "Backspace", metaKey: true, type: "keyup" }))).toBeNull();
   });
 });
