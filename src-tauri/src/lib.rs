@@ -200,6 +200,7 @@ pub fn run() {
             commands::settings::complete_onboarding,
             commands::settings::complete_tutorial,
             commands::settings::detect_agents,
+            commands::settings::set_open_with_agents,
             commands::settings::expand_root_path,
             commands::settings::set_root,
             commands::settings::set_project_override,

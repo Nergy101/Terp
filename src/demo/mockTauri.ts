@@ -41,6 +41,10 @@ const handlers: Record<string, Handler> = {
   all_worktrees: () => WORKTREES,
   list_all_prs: () => PRS,
   get_config: () => CONFIG,
+  set_open_with_agents: (a) => {
+    CONFIG.open_with_agents = a.agents as string[] | null;
+    return null;
+  },
   complete_tutorial: () => null,
   set_project_override: (a) => {
     const { path, tracker, agent, args } = a as { path: string; tracker: string | null; agent: string | null; args: string | null };

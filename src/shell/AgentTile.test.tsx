@@ -59,4 +59,14 @@ describe("AgentTile", () => {
     fireEvent.scroll(window);
     expect(screen.queryByRole("menu")).toBeNull();
   });
+
+  it("explains when the configured allowlist is empty", () => {
+    render(
+      <AgentTile agent="claude" agents={[]} title="Start a session" onStart={vi.fn()} />,
+    );
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Start a session" }));
+
+    expect(screen.getByText("No agents selected in Settings")).toBeTruthy();
+    expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
+  });
 });

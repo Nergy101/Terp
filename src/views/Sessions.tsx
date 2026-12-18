@@ -17,7 +17,7 @@ import { ProjectLogo } from "@/shell/ProjectLogo";
 import { AgentStateDot } from "@/shell/AgentStateDot";
 import { agentForProject, agentForRoot, isAgentSession, sessionDotState, sessionsForProject, sessionsForRoot } from "@/lib/agents";
 import { agentDisplayName } from "@/lib/agentCatalog";
-import { availableAgents, useAgentDetection } from "@/lib/agentDetection";
+import { openWithAgents, useAgentDetection } from "@/lib/agentDetection";
 import { loadSplitPresets, saveSplitPreset, deleteSplitPreset, type SplitPreset } from "@/lib/splitPresets";
 import { reportError } from "@/lib/errors";
 import { shellQuote } from "@/lib/shell";
@@ -129,7 +129,7 @@ export function Sessions() {
   });
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
   const { data: detectedAgents } = useAgentDetection();
-  const agentChoices = availableAgents(cfg, detectedAgents);
+  const openWithAgentChoices = openWithAgents(cfg, detectedAgents);
 
   // Sessions living in this project — exact cwd match, or a worktree/subdir
   // that no more specific project owns. Only *running* sessions get a tab:
@@ -1078,15 +1078,17 @@ export function Sessions() {
                 Shell
                 <span className="ml-auto mono text-[12px] text-faint">zsh · {shortcutLabelFor("new-shell", shortcutBindings)}</span>
               </button>
-              <button
-                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13.5px] text-muted hover:text-text hover:bg-panel2 text-left"
-                onClick={() => spawn(configuredAgent, [])}
-              >
-                <AgentLogo agent={configuredAgent} size={13} />
-                Agent
-                <span className="ml-auto mono text-[12px] text-faint">{shortcutLabelFor("new-agent", shortcutBindings)}</span>
-              </button>
-              {agentChoices
+              {openWithAgentChoices.includes(configuredAgent) && (
+                <button
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13.5px] text-muted hover:text-text hover:bg-panel2 text-left"
+                  onClick={() => spawn(configuredAgent, [])}
+                >
+                  <AgentLogo agent={configuredAgent} size={13} />
+                  Agent
+                  <span className="ml-auto mono text-[12px] text-faint">{shortcutLabelFor("new-agent", shortcutBindings)}</span>
+                </button>
+              )}
+              {openWithAgentChoices
                 .filter((agent) => agent !== configuredAgent)
                 .map((agent) => (
                   <button
@@ -1098,6 +1100,9 @@ export function Sessions() {
                     <span className="truncate">{agentDisplayName(agent)}</span>
                   </button>
                 ))}
+              {openWithAgentChoices.length === 0 && (
+                <div className="px-2 py-1.5 text-[12px] text-dim">No agents selected in Settings</div>
+              )}
           </div>
         </div>
       </div>

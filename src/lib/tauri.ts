@@ -248,6 +248,8 @@ export interface TerpConfig {
   agent_modes?: Record<string, string>;
   /** Agents added from the extended CLI catalog (awesome-cli-coding-agents). */
   extra_agents?: string[];
+  /** Explicit “Open with…” allowlist; null/undefined uses automatic detection. */
+  open_with_agents?: string[] | null;
   /** Optional executable overrides, keyed by agent ID. */
   agent_executables?: Record<string, string>;
 }
@@ -398,6 +400,8 @@ export const api = {
   completeOnboarding: (folders: string[]) => invoke<void>("complete_onboarding", { folders }),
   completeTutorial: () => invoke<void>("complete_tutorial"),
   detectAgents: (agents: string[]) => invoke<DetectedAgent[]>("detect_agents", { agents }),
+  setOpenWithAgents: (agents: string[] | null) =>
+    invoke<void>("set_open_with_agents", { agents }),
   expandRootPath: (key: string) => invoke<string | null>("expand_root_path", { key }),
   agentModeChoices: () => invoke<AgentModesInfo[]>("agent_mode_choices"),
   setAgentMode: (agent: string, mode: string | null) =>

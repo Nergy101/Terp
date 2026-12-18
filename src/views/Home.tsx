@@ -30,7 +30,7 @@ import { goIntoSession } from "@/lib/goIntoSession";
 import { killSessionWithConfirmation } from "@/lib/sessionActions";
 import { shortcutLabelFor } from "@/lib/shortcut";
 import { agentDisplayName } from "@/lib/agentCatalog";
-import { availableAgents, useAgentDetection } from "@/lib/agentDetection";
+import { availableAgents, openWithAgents, useAgentDetection } from "@/lib/agentDetection";
 import { agentForProject, agentForRoot } from "@/lib/agents";
 
 const TRACKERS = ["linear", "azure-devops", "github"];
@@ -132,6 +132,7 @@ export function Home() {
   });
   const { data: detectedAgents } = useAgentDetection();
   const agentChoices = availableAgents(cfg, detectedAgents);
+  const openWithAgentChoices = openWithAgents(cfg, detectedAgents);
   const {
     data: sessions,
     isLoading: sessionsLoading,
@@ -498,7 +499,7 @@ export function Home() {
                         >
                           <AgentTile
                             agent={cfg ? agentForRoot(cfg, abs) : null}
-                            agents={agentChoices}
+                            agents={openWithAgentChoices}
                             title={`New ${agentForRoot(cfg, abs)} session in ${label} — click to start it now`}
                             onStart={(nextAgent) => startAgentSession(abs, nextAgent ?? agentForRoot(cfg, abs))}
                           />
@@ -531,7 +532,7 @@ export function Home() {
                         key={p.path}
                         p={p}
                         agent={cfg ? agentForProject(cfg, p) : null}
-                        agents={agentChoices}
+                        agents={openWithAgentChoices}
                         bookmarked
                         onToggleBookmark={() => onToggleBookmark(p.path)}
                         onOpen={() => openProject(p, "settings")}
@@ -688,7 +689,7 @@ export function Home() {
                                 key={p.path}
                                 p={p}
                                 agent={cfg ? agentForProject(cfg, p) : null}
-                                agents={agentChoices}
+                                agents={openWithAgentChoices}
                                 bookmarked={bookmarks.includes(p.path)}
                                 onToggleBookmark={() => onToggleBookmark(p.path)}
                                 onOpen={() => openProject(p, "settings")}

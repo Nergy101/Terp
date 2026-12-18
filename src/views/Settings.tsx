@@ -12,6 +12,7 @@ import { UpdatesPanel } from "@/views/UpdatesPanel";
 import { CliPanel } from "@/views/CliPanel";
 import { DepsPanel } from "@/views/DepsPanel";
 import { AgentModesSection } from "@/views/AgentModes";
+import { OpenWithAgentsSection } from "@/views/OpenWithAgents";
 import { ShortcutSettings } from "@/views/ShortcutSettings";
 import { WrappedSection } from "@/views/WrappedSettings";
 import { availableAgents, useAgentDetection } from "@/lib/agentDetection";
@@ -351,6 +352,9 @@ export function Settings() {
 
         {/* Agent modes — per-agent default CLI mode (2 columns) + custom modes */}
         <AgentModesSection />
+
+        {/* Open with — persisted agent choices for New tab and right-click menus */}
+        <OpenWithAgentsSection />
 
         {/* Wrapped — the yearly stats reel's local data */}
         <WrappedSection />

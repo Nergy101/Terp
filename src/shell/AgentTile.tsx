@@ -66,6 +66,7 @@ export function AgentTile({
   }, [menuPos]);
 
   const tone = "bg-accent-soft text-accent border-r border-accent/30";
+  const menuAgents = agents ?? DEFAULT_AGENTS;
   const tileTitle = onStart ? `${title}\nRight-click: choose a different agent` : title;
   if (!onStart) {
     return (
@@ -87,23 +88,27 @@ export function AgentTile({
           onContextMenu={(e) => e.stopPropagation()}
         >
           <div className="px-2 py-1 text-[10.5px] uppercase tracking-wide text-faint">Open with…</div>
-          {(agents ?? DEFAULT_AGENTS).map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="menuitem"
-              className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13px] text-muted hover:text-text hover:bg-panel text-left"
-              onClick={(e) => {
-                e.stopPropagation();
-                setMenuPos(null);
-                onStart(id);
-              }}
-            >
-              <AgentLogo agent={id} size={16} />
-              <span className="flex-1 truncate">{agentDisplayName(id)}</span>
-              {id === agent && <span className="text-[10px] uppercase text-faint">current</span>}
-            </button>
-          ))}
+          {menuAgents.length === 0 ? (
+            <div className="px-2 py-2 text-[12px] text-dim">No agents selected in Settings</div>
+          ) : (
+            menuAgents.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="menuitem"
+                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13px] text-muted hover:text-text hover:bg-panel text-left"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMenuPos(null);
+                  onStart(id);
+                }}
+              >
+                <AgentLogo agent={id} size={16} />
+                <span className="flex-1 truncate">{agentDisplayName(id)}</span>
+                {id === agent && <span className="text-[10px] uppercase text-faint">current</span>}
+              </button>
+            ))
+          )}
         </div>,
         document.body,
       )

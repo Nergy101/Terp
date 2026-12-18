@@ -36,6 +36,10 @@ pub struct TerpConfig {
     /// (awesome-cli-coding-agents). The 8 defaults are always shown.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub extra_agents: Vec<String>,
+    /// Agents shown in “Open with…” menus. `None` keeps the automatic
+    /// detected/known list; `Some([])` intentionally shows no agent choices.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_with_agents: Option<Vec<String>>,
     /// Optional executable overrides, keyed by agent ID. For example,
     /// `agent_executables.my-agent = "/opt/my-agent/bin/run"`.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
@@ -211,6 +215,7 @@ pub fn default_config() -> TerpConfig {
         agent_modes: default_agent_modes(),
         agent_modes_custom: HashMap::new(),
         extra_agents: Vec::new(),
+        open_with_agents: None,
         agent_executables: HashMap::new(),
     }
 }
@@ -493,6 +498,23 @@ mod mode_tests {
         let cfg: TerpConfig = toml::from_str("").unwrap();
         assert_eq!(cfg.onboarding_completed, None);
         assert_eq!(cfg.tutorial_completed, None);
+        assert_eq!(cfg.open_with_agents, None);
+    }
+
+    #[test]
+    fn open_with_agents_distinguishes_automatic_from_an_empty_list() {
+        let automatic: TerpConfig = toml::from_str("").unwrap();
+        assert_eq!(automatic.open_with_agents, None);
+
+        let empty: TerpConfig = toml::from_str("open_with_agents = []").unwrap();
+        assert_eq!(empty.open_with_agents, Some(Vec::new()));
+
+        let configured: TerpConfig =
+            toml::from_str("open_with_agents = [\"vibe\", \"codex\"]").unwrap();
+        assert_eq!(
+            configured.open_with_agents,
+            Some(vec!["vibe".to_string(), "codex".to_string()])
+        );
     }
 
     #[test]

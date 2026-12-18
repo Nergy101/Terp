@@ -23,3 +23,21 @@ export function availableAgents(
 ): string[] {
   return agentsWithExtras(cfg?.extra_agents, detected?.map((agent) => agent.id));
 }
+
+/** Agents offered by “Open with…” menus. An explicit config list is
+ *  authoritative; without one, use the same detected/known list as other
+ *  agent pickers. Empty arrays are intentional and produce an empty menu. */
+export function openWithAgents(
+  cfg: TerpConfig | undefined,
+  detected: DetectedAgent[] | null | undefined,
+): string[] {
+  const selected = cfg?.open_with_agents;
+  if (selected == null) return availableAgents(cfg, detected);
+
+  const out: string[] = [];
+  for (const agent of selected) {
+    const id = agent.trim().split(/[\\/]/).pop()?.toLowerCase() ?? "";
+    if (id && !out.includes(id)) out.push(id);
+  }
+  return out;
+}

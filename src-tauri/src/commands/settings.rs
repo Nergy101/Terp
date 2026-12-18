@@ -81,6 +81,24 @@ pub async fn detect_agents(agents: Vec<String>) -> Result<Vec<procs::DetectedAge
     Ok(procs::detect_agents(&cfg, &agents))
 }
 
+/// Set the agents shown in “Open with…” menus. `None` restores the automatic
+/// detected/known list; an empty list deliberately shows no agent choices.
+#[tauri::command]
+pub async fn set_open_with_agents(agents: Option<Vec<String>>) -> Result<(), String> {
+    let mut cfg = config::load_config().map_err(|e| e.to_string())?;
+    cfg.open_with_agents = agents.map(|list| {
+        let mut normalized: Vec<String> = Vec::new();
+        for agent in list {
+            let id = config::agent_base(agent.trim());
+            if !id.is_empty() && !normalized.contains(&id) {
+                normalized.push(id);
+            }
+        }
+        normalized
+    });
+    config::save_config(&cfg).map_err(|e| e.to_string())
+}
+
 /// Expand a config root key (`~/repos`, `/abs/path`) to its absolute path.
 #[tauri::command]
 pub async fn expand_root_path(key: String) -> Result<Option<String>, String> {
