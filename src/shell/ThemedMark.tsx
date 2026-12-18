@@ -2,7 +2,15 @@
 import { TerpMark, THEME_ICON, type SceneId } from "@/brand";
 import { useTerp } from "@/store";
 
-export function ThemedMark({ scene = "calm", size = 32, title }: { scene?: SceneId; size?: number; title?: string }) {
+export function ThemedMark({
+  scene = "calm",
+  size = 32,
+  title,
+}: {
+  scene?: SceneId;
+  size?: number;
+  title?: string;
+}) {
   const theme = useTerp((s) => s.theme);
   const icon = THEME_ICON[theme];
   return (

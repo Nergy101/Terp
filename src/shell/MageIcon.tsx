@@ -21,7 +21,11 @@ function renderNode(node: IconNode, index: number, strokeWidth?: number | string
   for (const [name, value] of Object.entries(node.attrs)) {
     props[reactAttr(name)] = name === "stroke-width" && strokeWidth !== undefined ? strokeWidth : value;
   }
-  return createElement(node.tag, props, ...node.children.map((child, i) => renderNode(child, i, strokeWidth)));
+  return createElement(
+    node.tag,
+    props,
+    ...node.children.map((child, i) => renderNode(child, i, strokeWidth)),
+  );
 }
 
 export function MageIcon({ name, size = 16, className, strokeWidth, style }: IconProps & { name: string }) {

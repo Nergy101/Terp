@@ -1,6 +1,6 @@
 //! Replay raw terminal output into a headless terminal and read back what is on screen: cursor moves,
 //! redraws and colours are resolved exactly as the real terminal shows them, spacing included.
-import { Terminal } from "xterm-headless";
+import { Terminal } from "@xterm/xterm";
 
 const COLS = 120;
 const ROWS = 50;

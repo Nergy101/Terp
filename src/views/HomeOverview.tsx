@@ -10,7 +10,6 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Download,
-  ExternalLink,
   GitCompare,
   RotateCcw,
   Split,
@@ -51,12 +50,17 @@ interface StackSlice {
 }
 
 /** Donut chart of stack counts (SVG, no deps). Shows percentage + count per slice. */
-function StackDonut({ slices, total }: { slices: StackSlice[]; total: number }) {
+function StackDonut({ slices }: { slices: StackSlice[] }) {
   const r = 54;
   const c = 2 * Math.PI * r;
   let offset = 0;
   return (
-    <svg viewBox="0 0 160 160" className="w-[190px] h-[190px] shrink-0 -rotate-90" role="img" aria-label="Stack distribution">
+    <svg
+      viewBox="0 0 160 160"
+      className="w-[190px] h-[190px] shrink-0 -rotate-90"
+      role="img"
+      aria-label="Stack distribution"
+    >
       <circle cx="80" cy="80" r={r} fill="none" stroke="var(--panel2)" strokeWidth="26" />
       {slices.map((sl) => {
         const len = (sl.pct / 100) * c;
@@ -99,14 +103,7 @@ export function HomeOverview({
   /** Cards rendered between "Needs attention" and "Recent activity" (the Home page slots Quick actions and Folders here). */
   afterAttention?: ReactNode;
 }) {
-  const {
-    selectProject,
-    selectRoot,
-    setFocusTab,
-    setFocusSessionId,
-    setMode,
-    pushToast,
-    } = useTerp();
+  const { selectProject, selectRoot, setFocusTab, setFocusSessionId, setMode, pushToast } = useTerp();
   const qc = useQueryClient();
   const [agentBusy, setAgentBusy] = useState<string | null>(null);
   // Recent activity pagination: 4 per page, so the card matches the Stacks card beside it.
@@ -114,7 +111,11 @@ export function HomeOverview({
   const [importing, setImporting] = useState(false);
 
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
-  const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: 3000 });
+  const { data: sessions } = useQuery({
+    queryKey: ["sessions"],
+    queryFn: api.listSessions,
+    refetchInterval: 3000,
+  });
   const { data: history, isLoading: histLoading } = useQuery({
     queryKey: ["allHistory"],
     queryFn: api.allHistory,
@@ -128,11 +129,8 @@ export function HomeOverview({
 
   // ---- Needs attention: dirty / ahead / behind ---------------------------------
   const attention = useMemo(() => {
-    const score = (p: ProjectInfo) =>
-      (p.dirty ? 2 : 0) + (p.behind > 0 ? 1 : 0) + (p.ahead > 0 ? 1 : 0);
-    return projects
-      .filter((p) => score(p) > 0)
-      .sort((a, b) => score(b) - score(a));
+    const score = (p: ProjectInfo) => (p.dirty ? 2 : 0) + (p.behind > 0 ? 1 : 0) + (p.ahead > 0 ? 1 : 0);
+    return projects.filter((p) => score(p) > 0).sort((a, b) => score(b) - score(a));
   }, [projects]);
 
   // ---- Needs attention grouped by configured folder (root) ----------------------
@@ -190,7 +188,10 @@ export function HomeOverview({
         setFocusTab("sessions");
         setMode("focus");
         const where = g.label.split("/").pop() || g.label;
-        pushToast(`Cleaning up ${g.items.length} project${g.items.length === 1 ? "" : "s"} in ${where} (one session in the folder root)…`, "working");
+        pushToast(
+          `Cleaning up ${g.items.length} project${g.items.length === 1 ? "" : "s"} in ${where} (one session in the folder root)…`,
+          "working",
+        );
       }
     } finally {
       setAgentBusy(null);
@@ -375,7 +376,12 @@ export function HomeOverview({
     ["projects · worktrees", `${projectCount} · ${worktreeCount}`, "text-text"],
     ["sessions", (sessions ?? []).length, "text-text"],
     ["agents running", (sessions ?? []).filter(isAgentSession).length, "text-accent"],
-    ["git repos", gitRepos.needAttention, gitRepos.needAttention > 0 ? "text-warn" : "text-ok", gitRepos.detail],
+    [
+      "git repos",
+      gitRepos.needAttention,
+      gitRepos.needAttention > 0 ? "text-warn" : "text-ok",
+      gitRepos.detail,
+    ],
   ];
 
   return (
@@ -407,7 +413,9 @@ export function HomeOverview({
         action={
           attention.length > 0 ? (
             <span className="flex items-center gap-2">
-              <span className="chip !py-0 !px-2 text-[11px] text-warn whitespace-nowrap">{attention.length}</span>
+              <span className="chip !py-0 !px-2 text-[11px] text-warn whitespace-nowrap">
+                {attention.length}
+              </span>
               <button
                 className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-accent/40 bg-accent-soft text-[12.5px] text-accent hover:border-accent transition-colors disabled:opacity-50"
                 title="Starts one agent per folder root (e.g. ~/code), with the context for every project in that folder that needs attention: it decides what to clean up and does it (commits, syncs, pushes)"
@@ -453,7 +461,9 @@ export function HomeOverview({
                       onClick={() => void decideAndCleanupGroup(g)}
                     >
                       <AgentLogo agent={agentForRoot(cfg, g.root)} size={12} />
-                      {agentBusy === g.root ? "Cleaning up…" : `Let ${agentDisplayName(agentForRoot(cfg, g.root))} clean up`}
+                      {agentBusy === g.root
+                        ? "Cleaning up…"
+                        : `Let ${agentDisplayName(agentForRoot(cfg, g.root))} clean up`}
                     </button>
                   </div>
                   <ul className="px-2 pb-1.5 pt-0.5 space-y-0.5">
@@ -491,19 +501,29 @@ export function HomeOverview({
                             <GitCompare size={12} /> Diff
                           </button>
                           {p.ahead > 0 && (
-                            <button className={btn} title="git push" onClick={() => gitOp(p.path, "push", "Push")}>
+                            <button
+                              className={btn}
+                              title="git push"
+                              onClick={() => gitOp(p.path, "push", "Push")}
+                            >
                               <PendingIcon pending={pending === `${p.path}:push`} size={12}>
                                 <ArrowUpFromLine size={12} />
                               </PendingIcon>{" "}
-                              Push<PendingDots pending={pending === `${p.path}:push`} />
+                              Push
+                              <PendingDots pending={pending === `${p.path}:push`} />
                             </button>
                           )}
                           {p.behind > 0 && (
-                            <button className={btn} title="git pull --ff-only" onClick={() => gitOp(p.path, "pull", "Pull")}>
+                            <button
+                              className={btn}
+                              title="git pull --ff-only"
+                              onClick={() => gitOp(p.path, "pull", "Pull")}
+                            >
                               <PendingIcon pending={pending === `${p.path}:pull`} size={12}>
                                 <ArrowDownToLine size={12} />
                               </PendingIcon>{" "}
-                              Pull<PendingDots pending={pending === `${p.path}:pull`} />
+                              Pull
+                              <PendingDots pending={pending === `${p.path}:pull`} />
                             </button>
                           )}
                           <button
@@ -531,14 +551,13 @@ export function HomeOverview({
             </div>
             <p className="text-[12px] text-dim mt-3">
               Populated from the current git state, grouped per folder. Both{" "}
-              <span className="text-muted">Let &lt;agent&gt; clean up</span> (all folders) and a
-              folder's <span className="text-muted">Let &lt;agent&gt; clean up</span> start{" "}
+              <span className="text-muted">Let &lt;agent&gt; clean up</span> (all folders) and a folder's{" "}
+              <span className="text-muted">Let &lt;agent&gt; clean up</span> start{" "}
               <span className="text-muted">one agent session per folder root</span> (e.g.{" "}
-              <span className="mono">~/code</span>) — never one per repo — with the context for the
-              projects inside that need attention. the <span className="text-muted">Ask &lt;agent&gt;</span> button starts a session that first asks you
-              clarifying questions. Uses each folder's configured agent
-              {attention[0] ? ` (${agentForProject(cfg, attention[0])})` : ""} — also editable in
-              Settings.
+              <span className="mono">~/code</span>) — never one per repo — with the context for the projects
+              inside that need attention. the <span className="text-muted">Ask &lt;agent&gt;</span> button
+              starts a session that first asks you clarifying questions. Uses each folder's configured agent
+              {attention[0] ? ` (${agentForProject(cfg, attention[0])})` : ""} — also editable in Settings.
             </p>
           </>
         )}
@@ -607,11 +626,20 @@ export function HomeOverview({
                     const owner = projectOf(h.cwd);
                     const imported = h.imported_from != null;
                     return (
-                      <li key={`${h.cli}-${h.started_at}-${(page - 1) * PER_PAGE + i}`} className="flex items-center gap-2 py-1 min-w-0">
+                      <li
+                        key={`${h.cli}-${h.started_at}-${(page - 1) * PER_PAGE + i}`}
+                        className="flex items-center gap-2 py-1 min-w-0"
+                      >
                         <ProjectLogo cwd={h.cwd} agent={h.cli} size={20} className="shrink-0" title={h.cli} />
-                        <span className="text-[14px] text-muted truncate min-w-0">{owner?.name ?? h.cwd}</span>
-                        {h.goal && <span className="text-[12.5px] text-faint truncate min-w-0">— {h.goal}</span>}
-                        <span className="ml-auto text-[12px] text-dim shrink-0 tabular-nums text-right w-[52px]">{timeAgo(h.started_at)}</span>
+                        <span className="text-[14px] text-muted truncate min-w-0">
+                          {owner?.name ?? h.cwd}
+                        </span>
+                        {h.goal && (
+                          <span className="text-[12.5px] text-faint truncate min-w-0">— {h.goal}</span>
+                        )}
+                        <span className="ml-auto text-[12px] text-dim shrink-0 tabular-nums text-right w-[52px]">
+                          {timeAgo(h.started_at)}
+                        </span>
                         <span className="flex items-center gap-1 shrink-0">
                           {/* Fixed-width action slots so rows align regardless of agent capabilities */}
                           {imported ? (
@@ -630,7 +658,9 @@ export function HomeOverview({
                               <RotateCcw size={12} /> Reopen
                             </button>
                           ) : (
-                            <span className="w-[74px] inline-flex justify-center text-[11px] text-dim">shell</span>
+                            <span className="w-[74px] inline-flex justify-center text-[11px] text-dim">
+                              shell
+                            </span>
                           )}
                           {!imported && h.cli.includes("claude") ? (
                             <button
@@ -690,7 +720,8 @@ export function HomeOverview({
         action={
           stacks.total > 0 ? (
             <span className="text-[12.5px] text-dim">
-              {stacks.kinds} stack{stacks.kinds === 1 ? "" : "s"} · {stacks.total} project{stacks.total === 1 ? "" : "s"}
+              {stacks.kinds} stack{stacks.kinds === 1 ? "" : "s"} · {stacks.total} project
+              {stacks.total === 1 ? "" : "s"}
             </span>
           ) : undefined
         }
@@ -705,7 +736,7 @@ export function HomeOverview({
         ) : (
           <div className="flex items-center gap-6 flex-wrap">
             <div className="relative">
-              <StackDonut slices={stacks.slices} total={stacks.total} />
+              <StackDonut slices={stacks.slices} />
               {/* centre label (rotate back for upright text) */}
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <span className="mono text-[22px] leading-none text-text">{stacks.total}</span>
@@ -714,7 +745,11 @@ export function HomeOverview({
             </div>
             <ul className="flex-1 min-w-[220px] grid grid-cols-1 min-[1300px]:grid-cols-2 gap-x-4 gap-y-1.5">
               {stacks.slices.map((sl) => (
-                <li key={sl.name} className="flex items-center gap-2 text-[13.5px] min-w-0" title={`${sl.name}: ${sl.n} project${sl.n === 1 ? "" : "s"} (${sl.pct.toFixed(1)}%)`}>
+                <li
+                  key={sl.name}
+                  className="flex items-center gap-2 text-[13.5px] min-w-0"
+                  title={`${sl.name}: ${sl.n} project${sl.n === 1 ? "" : "s"} (${sl.pct.toFixed(1)}%)`}
+                >
                   <span className="w-3 h-3 rounded-[3px] shrink-0" style={{ background: sl.color }} />
                   <StackLogo stack={sl.name} size={15} />
                   <span className="text-text2 truncate">{sl.name}</span>

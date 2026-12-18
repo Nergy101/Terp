@@ -36,17 +36,13 @@ export function OpenWithAgentsSection() {
     setSaving(true);
     try {
       await api.setOpenWithAgents(next);
-      qc.setQueryData<TerpConfig>(["config"], (old) =>
-        old ? { ...old, open_with_agents: next } : old,
-      );
+      qc.setQueryData<TerpConfig>(["config"], (old) => (old ? { ...old, open_with_agents: next } : old));
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["config"] }),
         qc.invalidateQueries({ queryKey: ["configText"] }),
       ]);
       toast(
-        next
-          ? `Open with agents updated (${next.length} selected)`
-          : "Open with agents set to automatic",
+        next ? `Open with agents updated (${next.length} selected)` : "Open with agents set to automatic",
         "ok",
       );
     } catch (err) {
@@ -57,9 +53,7 @@ export function OpenWithAgentsSection() {
   };
 
   const toggle = (agent: string) => {
-    const next = selected.includes(agent)
-      ? selected.filter((item) => item !== agent)
-      : [...selected, agent];
+    const next = selected.includes(agent) ? selected.filter((item) => item !== agent) : [...selected, agent];
     // Keep the menu order stable rather than appending newly checked agents.
     void save(known.filter((item) => next.includes(item)));
   };

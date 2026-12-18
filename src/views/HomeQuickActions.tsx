@@ -75,7 +75,12 @@ export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
     const started =
       kindOf(preset) === "prompt"
         ? api
-            .runAgentPrompt(preset.project, promptFor(preset, folder), preset.agent ?? undefined, preset.label)
+            .runAgentPrompt(
+              preset.project,
+              promptFor(preset, folder),
+              preset.agent ?? undefined,
+              preset.label,
+            )
             .then((r) => r.session_id)
         : api.spawnAgent(
             "zsh",
@@ -83,7 +88,9 @@ export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
             ["-l", "-c", folder ? folderCommandScript(preset.command, folder.projects) : preset.command],
             `▶ ${preset.label}`,
           );
-    started.then(openSession).catch((e) => pushToast(`Could not run "${preset.label}": ${String(e)}`, "error"));
+    started
+      .then(openSession)
+      .catch((e) => pushToast(`Could not run "${preset.label}": ${String(e)}`, "error"));
   };
 
   const onSave = (draft: QuickActionDraft) => {
@@ -96,7 +103,9 @@ export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
 
   const subtitle = (p: CommandPreset) => {
     const folder = scopeOf(p) === "folder";
-    const name = folder ? shortPath(p.project) : projects.find((x) => x.path === p.project)?.name ?? p.project.split("/").pop();
+    const name = folder
+      ? shortPath(p.project)
+      : (projects.find((x) => x.path === p.project)?.name ?? p.project.split("/").pop());
     return folder ? `${name} · all projects` : name;
   };
 
@@ -104,14 +113,16 @@ export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
     <div>
       {presets.length === 0 && editingId === null ? (
         <p className="text-dim text-[14px]">
-          Pin what you do all the time: a shell command, or a prompt for an agent CLI. Aim it at one project or at a whole
-          folder, and run it in one click.
+          Pin what you do all the time: a shell command, or a prompt for an agent CLI. Aim it at one project
+          or at a whole folder, and run it in one click.
         </p>
       ) : (
         <ul className="space-y-1.5">
           {presets.map((p) => {
             const prompt = kindOf(p) === "prompt";
-            const agent = p.agent || agentForRoot(cfg, folderOf(p)?.root ?? projects.find((x) => x.path === p.project)?.root ?? "");
+            const agent =
+              p.agent ||
+              agentForRoot(cfg, folderOf(p)?.root ?? projects.find((x) => x.path === p.project)?.root ?? "");
             return (
               <li key={p.id} className="flex items-center gap-2 min-w-0">
                 <button
@@ -119,16 +130,26 @@ export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
                   title={`${p.command}\n(in ${p.project}${scopeOf(p) === "folder" ? ", every project" : ""})`}
                   onClick={() => run(p)}
                 >
-                  {prompt ? <Sparkles size={13} className="text-accent shrink-0" /> : <Play size={13} className="text-accent shrink-0" />}
+                  {prompt ? (
+                    <Sparkles size={13} className="text-accent shrink-0" />
+                  ) : (
+                    <Play size={13} className="text-accent shrink-0" />
+                  )}
                   <span className="text-[14px] text-text2 truncate">{p.label}</span>
-                  <span className={`text-[12px] text-faint truncate ${prompt ? "" : "mono"}`}>{p.command}</span>
+                  <span className={`text-[12px] text-faint truncate ${prompt ? "" : "mono"}`}>
+                    {p.command}
+                  </span>
                   <span className="ml-auto flex items-center gap-1.5 text-[12.5px] text-dim shrink-0 max-w-[40%]">
                     {prompt && agent && <AgentLogo agent={agent} size={13} />}
                     {scopeOf(p) === "folder" && <Folder size={12} />}
                     <span className="truncate">{subtitle(p)}</span>
                   </span>
                 </button>
-                <button className="p-1.5 rounded-sm text-faint hover:text-text shrink-0" title="Edit" onClick={() => setEditingId(p.id)}>
+                <button
+                  className="p-1.5 rounded-sm text-faint hover:text-text shrink-0"
+                  title="Edit"
+                  onClick={() => setEditingId(p.id)}
+                >
                   <Pencil size={14} />
                 </button>
                 <button

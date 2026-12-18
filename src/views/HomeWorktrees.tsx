@@ -152,14 +152,6 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
     });
   };
 
-  const toggleAll = () => {
-    setSelected((prev) => {
-      const allClean = visibleWorktrees.filter((w) => !w.dirty).map((w) => w.path);
-      const allSelected = allClean.every((p) => prev.has(p)) && allClean.length > 0;
-      return allSelected ? new Set() : new Set(allClean);
-    });
-  };
-
   const selectedCount = visibleWorktrees.filter((w) => selected.has(w.path) && !w.dirty).length;
 
   return (
@@ -223,7 +215,10 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
                 <input
                   type="checkbox"
                   className="accent-accent cursor-pointer shrink-0"
-                  checked={g.items.filter((w) => !w.dirty).length > 0 && g.items.filter((w) => !w.dirty).every((w) => selected.has(w.path))}
+                  checked={
+                    g.items.filter((w) => !w.dirty).length > 0 &&
+                    g.items.filter((w) => !w.dirty).every((w) => selected.has(w.path))
+                  }
                   onChange={() => {
                     setSelected((prev) => {
                       const next = new Set(prev);
@@ -267,15 +262,12 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
                     />
                     <ProjectLogo cwd={w.project} size={24} className="shrink-0" fallbackAgent={false} />
                     <GitBranch size={14} className="text-faint shrink-0" />
-                    <span className="mono text-[13px] text-text2 shrink-0">
-                      {w.branch || w.path}
+                    <span className="mono text-[13px] text-text2 shrink-0">{w.branch || w.path}</span>
+                    <span className="text-[15px] font-semibold text-text truncate min-w-0">
+                      {w.project_name}
                     </span>
-                    <span className="text-[15px] font-semibold text-text truncate min-w-0">{w.project_name}</span>
                     {w.dirty && (
-                      <span
-                        className="w-2 h-2 rounded-full bg-warn shrink-0"
-                        title="uncommitted changes"
-                      />
+                      <span className="w-2 h-2 rounded-full bg-warn shrink-0" title="uncommitted changes" />
                     )}
                     <span className="ml-auto flex items-center gap-1 shrink-0">
                       <button
@@ -306,11 +298,11 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
       )}
       {visibleWorktrees.length > 0 && (
         <p className="text-[12px] text-dim mt-3">
-          <span className="text-muted">Ask agent which to remove</span> starts the agent in that
-          folder (e.g. <span className="mono">~/code</span>) with a prompt to review its worktrees
-          and propose which are outdated to remove and which to keep — it won't remove anything
-          without your go-ahead. Only worktrees with no activity in the last {AGE_FILTERS[ageFilter].label}
-          {" "}are listed (switch the filter to include recent work).
+          <span className="text-muted">Ask agent which to remove</span> starts the agent in that folder (e.g.{" "}
+          <span className="mono">~/code</span>) with a prompt to review its worktrees and propose which are
+          outdated to remove and which to keep — it won't remove anything without your go-ahead. Only
+          worktrees with no activity in the last {AGE_FILTERS[ageFilter].label} are listed (switch the filter
+          to include recent work).
         </p>
       )}
     </BentoCard>

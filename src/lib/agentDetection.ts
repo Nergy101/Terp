@@ -21,7 +21,10 @@ export function availableAgents(
   cfg: TerpConfig | undefined,
   detected: DetectedAgent[] | null | undefined,
 ): string[] {
-  return agentsWithExtras(cfg?.extra_agents, detected?.map((agent) => agent.id));
+  return agentsWithExtras(
+    cfg?.extra_agents,
+    detected?.map((agent) => agent.id),
+  );
 }
 
 /** Agents offered by “Open with…” menus. An explicit config list is

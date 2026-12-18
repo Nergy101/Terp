@@ -48,6 +48,15 @@ jobs:
       - name: Type-check + build
         run: npm run build
 
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      - name: Format check (Prettier)
+        run: npm run fmt:check
+
+      - name: Unit tests (Vitest)
+        run: npm run test
+
   rust:
     name: Rust (Tauri backend)
     if: github.event_name != 'push' || !contains(github.event.head_commit.message, 'chore(release)')
@@ -83,10 +92,28 @@ jobs:
       - name: cargo test
         run: cargo test --workspace
 
+  rust-macos:
+    name: Rust (macOS check)
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, 'chore(release)')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: . -> target
+
+      - name: cargo check (macOS targets)
+        run: cargo check --workspace --all-targets
+
   # Single stable check to require on the branch.
   build:
     name: Build
-    needs: [frontend, rust]
+    needs: [frontend, rust, rust-macos]
     if: always() && (github.event_name != 'push' || !contains(github.event.head_commit.message, 'chore(release)'))
     runs-on: ubuntu-latest
     steps:

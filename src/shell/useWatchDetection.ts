@@ -12,7 +12,11 @@ import { useTerp } from "@/store";
 const POLL_MS = 8_000;
 
 export function useWatchDetection() {
-  const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: 2000 });
+  const { data: sessions } = useQuery({
+    queryKey: ["sessions"],
+    queryFn: api.listSessions,
+    refetchInterval: 2000,
+  });
 
   useEffect(() => {
     let cancelled = false;

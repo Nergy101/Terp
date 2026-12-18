@@ -21,7 +21,11 @@ describe("placeTooltip", () => {
   });
 
   it("is clamped on screen when neither side has room", () => {
-    const placed = placeTooltip(box(500, 100, 30, 500), { width: 200, height: 400 }, { width: 1000, height: 700 });
+    const placed = placeTooltip(
+      box(500, 100, 30, 500),
+      { width: 200, height: 400 },
+      { width: 1000, height: 700 },
+    );
     expect(placed.top).toBeGreaterThanOrEqual(6);
     expect(placed.top + 400).toBeLessThanOrEqual(700 - 6);
   });

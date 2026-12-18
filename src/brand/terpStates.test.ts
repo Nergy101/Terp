@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { ICON_PALETTES } from "./terpData";
-import { EXTRA_COLORS, STATE_BG, STATE_EXTRAS, STATE_GRIDS, STATE_META, STATE_PALETTE, type StateId } from "./terpStates";
+import {
+  EXTRA_COLORS,
+  STATE_BG,
+  STATE_EXTRAS,
+  STATE_GRIDS,
+  STATE_META,
+  STATE_PALETTE,
+  type StateId,
+} from "./terpStates";
 
 const STATES = Object.keys(STATE_GRIDS) as StateId[];
 
@@ -12,7 +20,11 @@ describe("terp states", () => {
   });
 
   it.each(STATES)("%s only uses characters its palette or the extras can colour", (state) => {
-    const known = new Set([".", ...Object.keys(ICON_PALETTES[STATE_PALETTE[state]].colors), ...Object.keys(EXTRA_COLORS)]);
+    const known = new Set([
+      ".",
+      ...Object.keys(ICON_PALETTES[STATE_PALETTE[state]].colors),
+      ...Object.keys(EXTRA_COLORS),
+    ]);
     const unknown = [...new Set(STATE_GRIDS[state].join(""))].filter((ch) => !known.has(ch));
     expect(unknown).toEqual([]);
   });

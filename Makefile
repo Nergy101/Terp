@@ -118,10 +118,25 @@ fmt-check: ## Check Rust formatting without writing (what CI runs)
 test: ## Run the Rust tests (terp-core + terp-app)
 	$(CARGO) test --workspace
 
+.PHONY: lint-web
+lint-web: ## Run ESLint on frontend sources and scripts (what CI's frontend job runs)
+	$(NPM) run lint
+
+.PHONY: fmt-web-check
+fmt-web-check: ## Check frontend formatting with Prettier (what CI's frontend job runs)
+	$(NPM) run fmt:check
+
+.PHONY: test-web
+test-web: ## Run the frontend unit tests (vitest)
+	$(NPM) run test
+
 .PHONY: check
-check: ## Everything CI checks: frontend build, fmt, clippy, Rust tests
+check: ## Everything CI checks: frontend build/lint/fmt/tests, fmt, clippy, Rust tests
 	$(MAKE) --no-print-directory typecheck
 	$(MAKE) --no-print-directory build
+	$(MAKE) --no-print-directory lint-web
+	$(MAKE) --no-print-directory fmt-web-check
+	$(MAKE) --no-print-directory test-web
 	$(MAKE) --no-print-directory fmt-check
 	$(MAKE) --no-print-directory lint
 	$(MAKE) --no-print-directory test

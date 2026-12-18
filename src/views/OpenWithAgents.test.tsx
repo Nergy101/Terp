@@ -60,9 +60,7 @@ describe("OpenWithAgentsSection", () => {
     await waitFor(() => expect((claude as HTMLInputElement).disabled).toBe(false));
 
     fireEvent.click(claude);
-    await waitFor(() =>
-      expect(api.setOpenWithAgents).toHaveBeenCalledWith(["claude", "vibe"]),
-    );
+    await waitFor(() => expect(api.setOpenWithAgents).toHaveBeenCalledWith(["claude", "vibe"]));
   });
 
   it("can restore automatic mode from an explicitly empty list", async () => {

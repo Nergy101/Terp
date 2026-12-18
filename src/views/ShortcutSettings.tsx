@@ -50,7 +50,9 @@ export function ShortcutSettings() {
         <span className="text-[12.5px] uppercase tracking-[0.07em] text-faint font-semibold">
           Keyboard shortcuts
         </span>
-        <span className="text-[12px] text-dim">{conflicts.length > 0 ? "conflicts need attention" : "click to remap"}</span>
+        <span className="text-[12px] text-dim">
+          {conflicts.length > 0 ? "conflicts need attention" : "click to remap"}
+        </span>
       </summary>
       <div className="mt-3 space-y-1">
         <div className="flex items-center justify-between gap-2 mb-2">
@@ -73,7 +75,10 @@ export function ShortcutSettings() {
             const isRecording = recording === definition.id;
             const hasConflict = conflicts.some((conflict) => conflict.ids.includes(definition.id));
             return (
-              <div key={definition.id} className="flex items-center gap-2 py-1 border-b border-border/40 last:border-0">
+              <div
+                key={definition.id}
+                className="flex items-center gap-2 py-1 border-b border-border/40 last:border-0"
+              >
                 <span className="min-w-0 flex-1 text-[13px] text-muted">
                   {definition.label}
                   <span className="ml-2 text-[11px] text-faint">{definition.scope}</span>

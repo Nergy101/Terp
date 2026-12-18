@@ -82,6 +82,44 @@ pub async fn session_output(
     Ok(state.procs.output_snapshot(id))
 }
 
+/// Subscribe to a session's live PTY stream as raw binary frames over a Tauri Channel.
+/// Output frame: `[0x00][8-byte LE seq][raw PTY bytes]`. Exit frame: `[0x01]`.
+/// Eliminates base64 + JSON encoding/decoding on every output chunk.
+#[tauri::command]
+pub async fn session_subscribe(
+    state: State<'_, AppState>,
+    id: u64,
+    channel: tauri::ipc::Channel<tauri::ipc::InvokeResponseBody>,
+) -> Result<Option<procs::SessionOutput>, String> {
+    let Some((snapshot, rx)) = state.procs.subscribe(id) else {
+        return Ok(None);
+    };
+    std::thread::spawn(move || {
+        use terp_core::procs::SessionEvent;
+        while let Ok(event) = rx.recv() {
+            match event {
+                SessionEvent::Output { seq, bytes } => {
+                    let mut frame = Vec::with_capacity(9 + bytes.len());
+                    frame.push(0);
+                    frame.extend_from_slice(&seq.to_le_bytes());
+                    frame.extend_from_slice(&bytes);
+                    if channel
+                        .send(tauri::ipc::InvokeResponseBody::Raw(frame))
+                        .is_err()
+                    {
+                        break;
+                    }
+                }
+                SessionEvent::Exit => {
+                    let _ = channel.send(tauri::ipc::InvokeResponseBody::Raw(vec![1]));
+                    break;
+                }
+            }
+        }
+    });
+    Ok(Some(snapshot))
+}
+
 #[tauri::command]
 pub async fn session_resize(
     state: State<'_, AppState>,

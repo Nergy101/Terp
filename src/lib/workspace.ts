@@ -96,7 +96,8 @@ export function matchSessionRefs(refs: SessionRef[], sessions: AgentSession[]): 
   // Pair duplicate location/goal groups in stable spawn order. This handles
   // shells, which have no conversation ID, without attaching by numeric ID.
   const groupKey = (ref: SessionRef) => JSON.stringify([ref.cli, ref.cwd, ref.goal]);
-  const sessionGroupKey = (session: AgentSession) => JSON.stringify([session.cli, session.cwd, session.goal ?? null]);
+  const sessionGroupKey = (session: AgentSession) =>
+    JSON.stringify([session.cli, session.cwd, session.goal ?? null]);
   const refGroups = new Map<string, number[]>();
   refs.forEach((ref, index) => {
     if (result[index] !== null) return;
@@ -104,7 +105,9 @@ export function matchSessionRefs(refs: SessionRef[], sessions: AgentSession[]): 
     refGroups.set(key, [...(refGroups.get(key) ?? []), index]);
   });
   for (const [key, indices] of refGroups) {
-    const matches = candidates((session) => sessionGroupKey(session) === key).sort((a, b) => a.started_at - b.started_at);
+    const matches = candidates((session) => sessionGroupKey(session) === key).sort(
+      (a, b) => a.started_at - b.started_at,
+    );
     indices.forEach((refIndex, groupIndex) => {
       const match = matches[groupIndex];
       if (match) assign(refIndex, match);
@@ -156,18 +159,16 @@ export function resolveWorkspaceLayout(
     const index = layout.tabOrder.findIndex((candidate) => refKey(candidate) === refKey(ref));
     return index >= 0 ? orderMatches[index] : matchSessionRefs([ref], running)[0];
   };
-  const hiddenIds = new Set(
-    layout.hidden.map(idForRef).filter((id): id is number => id !== null),
-  );
+  const hiddenIds = new Set(layout.hidden.map(idForRef).filter((id): id is number => id !== null));
   const visibleOrder = order.filter((id) => !hiddenIds.has(id));
   const matchedActive = layout.active ? idForRef(layout.active) : null;
   const activeId =
-    matchedActive != null && visibleOrder.includes(matchedActive)
-      ? matchedActive
-      : visibleOrder[0] ?? null;
+    matchedActive != null && visibleOrder.includes(matchedActive) ? matchedActive : (visibleOrder[0] ?? null);
   const matchedSide = layout.split?.side ? idForRef(layout.split.side) : null;
   const splitId =
-    matchedSide != null && matchedSide !== activeId && visibleOrder.includes(matchedSide) ? matchedSide : null;
+    matchedSide != null && matchedSide !== activeId && visibleOrder.includes(matchedSide)
+      ? matchedSide
+      : null;
   return {
     order,
     visibleOrder,
@@ -232,9 +233,7 @@ export function mergeWorkspaceLayout(
     if (!hidden.some((candidate) => sameRefIdentity(candidate, ref))) hidden.push(ref);
   }
 
-  const currentActiveId = current.active
-    ? matchSessionRefs([current.active], running)[0]
-    : null;
+  const currentActiveId = current.active ? matchSessionRefs([current.active], running)[0] : null;
   const savedActiveId = saved.active ? idForSavedRef(saved.active) : null;
   let active = current.active;
   if (saved.active && savedActiveId == null && !options.activeTouched) {
@@ -251,8 +250,7 @@ export function mergeWorkspaceLayout(
     (ref): ref is SessionRef => ref != null,
   );
   const complete =
-    savedMatches.every((id) => id != null) &&
-    extraRefs.every((ref) => idForSavedRef(ref) != null);
+    savedMatches.every((id) => id != null) && extraRefs.every((ref) => idForSavedRef(ref) != null);
 
   return {
     layout: { tabOrder: order, active, split, hidden },

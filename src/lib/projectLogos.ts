@@ -21,7 +21,7 @@ export function owningProjectPath(cwd: string | null | undefined, projectPaths: 
 export function logoChoiceFor(cfg: TerpConfig | undefined, projectPath: string | null): string | null {
   if (!projectPath) return null;
   const logo = cfg?.projects?.[projectPath]?.logo;
-  return logo === "" ? "" : logo ?? null; // null/undefined → auto-pick
+  return logo === "" ? "" : (logo ?? null); // null/undefined → auto-pick
 }
 
 /** Resolve a choice + the scanned candidates to a PNG data URL (null = use the agent icon). */
@@ -43,7 +43,14 @@ export function resolveLogoDataUrl(
 export function useProjectLogo(cwd: string | null | undefined): string | null {
   const projects = useTerp((s) => s.projects);
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
-  const owner = useMemo(() => owningProjectPath(cwd, projects.map((p) => p.path)), [cwd, projects]);
+  const owner = useMemo(
+    () =>
+      owningProjectPath(
+        cwd,
+        projects.map((p) => p.path),
+      ),
+    [cwd, projects],
+  );
   const { data: icons } = useQuery({
     queryKey: ["projectIcons", owner],
     queryFn: () => api.listProjectIcons(owner!),

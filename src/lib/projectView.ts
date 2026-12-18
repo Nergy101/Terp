@@ -15,9 +15,26 @@ export interface ProjectView {
   sort: ProjectSortMode;
 }
 
-export const DEFAULT_PROJECT_VIEW: ProjectView = { query: "", dirtyOnly: false, behindOnly: false, showWorktrees: false, sort: "recent" };
+export const DEFAULT_PROJECT_VIEW: ProjectView = {
+  query: "",
+  dirtyOnly: false,
+  behindOnly: false,
+  showWorktrees: false,
+  sort: "recent",
+};
 
-type Viewable = Pick<ProjectInfo, "is_worktree" | "name" | "branch" | "stack" | "stacks" | "dirty" | "behind" | "last_change_ts" | "last_commit_ts">;
+type Viewable = Pick<
+  ProjectInfo,
+  | "is_worktree"
+  | "name"
+  | "branch"
+  | "stack"
+  | "stacks"
+  | "dirty"
+  | "behind"
+  | "last_change_ts"
+  | "last_commit_ts"
+>;
 
 export function isFiltering(view: ProjectView): boolean {
   return view.query.trim() !== "" || view.dirtyOnly || view.behindOnly;
@@ -39,7 +56,9 @@ export function matchesView(p: Viewable, view: ProjectView): boolean {
 /** The projects that pass the filter, in the chosen order. */
 export function arrangeProjects<T extends Viewable>(list: T[], view: ProjectView): T[] {
   const kept = list.filter((p) => matchesView(p, view));
-  return view.sort === "name" ? [...kept].sort((a, b) => a.name.localeCompare(b.name)) : sortByLastChange(kept);
+  return view.sort === "name"
+    ? [...kept].sort((a, b) => a.name.localeCompare(b.name))
+    : sortByLastChange(kept);
 }
 
 /** Bookmarks in a stable order: folder (as listed in Settings), then agent name, then project name. */

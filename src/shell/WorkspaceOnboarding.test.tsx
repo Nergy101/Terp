@@ -54,10 +54,7 @@ describe("WorkspaceOnboarding", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Start with selected folders" }));
     await waitFor(() =>
-      expect(api.completeOnboarding).toHaveBeenCalledWith([
-        "/Users/chris/code",
-        "/Users/chris/repos",
-      ]),
+      expect(api.completeOnboarding).toHaveBeenCalledWith(["/Users/chris/code", "/Users/chris/repos"]),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

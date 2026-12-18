@@ -17,6 +17,8 @@ describe("describeInheritance", () => {
   });
 
   it("copes with a project outside every root", () => {
-    expect(describeInheritance(undefined, { tracker: null, agent: "vibe", args: null }).agent.value).toBe("vibe");
+    expect(describeInheritance(undefined, { tracker: null, agent: "vibe", args: null }).agent.value).toBe(
+      "vibe",
+    );
   });
 });

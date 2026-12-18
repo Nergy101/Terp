@@ -38,7 +38,15 @@ export interface TerpMarkProps {
 }
 
 /** The Terp pixel mark. Pure SVG, crisp at any integer scale. */
-export function TerpMark({ scene = "calm", palette = "default", size = 32, shape = "squircle", padding = 0, title = "Terp", className }: TerpMarkProps) {
+export function TerpMark({
+  scene = "calm",
+  palette = "default",
+  size = 32,
+  shape = "squircle",
+  padding = 0,
+  title = "Terp",
+  className,
+}: TerpMarkProps) {
   size = snapSize(size);
   const grid = GRIDS[scene];
   const pal = ICON_PALETTES[palette];
@@ -48,16 +56,42 @@ export function TerpMark({ scene = "calm", palette = "default", size = 32, shape
   grid.forEach((row, y) => {
     [...row].forEach((ch, x) => {
       const fill = colorFor(pal, ch, x, y);
-      if (fill) rects.push(<rect key={`${x}-${y}`} x={padding + x * cell} y={padding + y * cell} width={cell + 0.05} height={cell + 0.05} fill={fill} />);
+      if (fill)
+        rects.push(
+          <rect
+            key={`${x}-${y}`}
+            x={padding + x * cell}
+            y={padding + y * cell}
+            width={cell + 0.05}
+            height={cell + 0.05}
+            fill={fill}
+          />,
+        );
     });
   });
   const radius = shape === "squircle" ? "22.5%" : shape === "circle" ? "50%" : 0;
   return (
     <span
       className={className}
-      style={{ display: "inline-block", width: size, height: size, lineHeight: 0, borderRadius: radius, overflow: "hidden", background: shape === "none" ? "transparent" : pal.bg, flex: "none" }}
+      style={{
+        display: "inline-block",
+        width: size,
+        height: size,
+        lineHeight: 0,
+        borderRadius: radius,
+        overflow: "hidden",
+        background: shape === "none" ? "transparent" : pal.bg,
+        flex: "none",
+      }}
     >
-      <svg viewBox="0 0 100 100" width={size} height={size} shapeRendering="crispEdges" role="img" aria-label={title}>
+      <svg
+        viewBox="0 0 100 100"
+        width={size}
+        height={size}
+        shapeRendering="crispEdges"
+        role="img"
+        aria-label={title}
+      >
         {rects}
       </svg>
     </span>

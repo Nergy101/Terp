@@ -23,7 +23,9 @@ export function useAttentionQueue() {
     const now = Date.now();
     const ids = Object.keys(state.attentionSessionIds)
       .map(Number)
-      .filter((id) => !isSnoozed({ doNotDisturb: state.doNotDisturb, snoozedUntil: state.snoozedUntil }, id, now));
+      .filter(
+        (id) => !isSnoozed({ doNotDisturb: state.doNotDisturb, snoozedUntil: state.snoozedUntil }, id, now),
+      );
     const ordered = orderAttention(ids, state.notifications, state.attentionRaisedAt);
     const current = state.watchedSessionId ?? state.focusSessionId;
     const id = adjacentAttention(ordered, current, direction);

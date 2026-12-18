@@ -15,6 +15,71 @@ pub mod stats;
 pub mod stats_sampler;
 pub mod tray;
 
+#[cfg(target_os = "macos")]
+fn build_macos_menu(app: &tauri::AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem, Submenu};
+
+    let pkg_info = app.package_info();
+    let config = app.config();
+    let about_metadata = AboutMetadata {
+        name: Some(pkg_info.name.clone()),
+        version: Some(pkg_info.version.to_string()),
+        copyright: config.bundle.copyright.clone(),
+        authors: config.bundle.publisher.clone().map(|p| vec![p]),
+        ..Default::default()
+    };
+
+    // Intentionally omit `PredefinedMenuItem::close_window` (and File -> Close Window)
+    // so AppKit does not intercept Cmd+W before WKWebView delivers it to Terp's
+    // session-hide shortcut handler.
+    let app_menu = Submenu::with_items(
+        app,
+        pkg_info.name.clone(),
+        true,
+        &[
+            &PredefinedMenuItem::about(app, None, Some(about_metadata))?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::services(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::hide(app, None)?,
+            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::quit(app, None)?,
+        ],
+    )?;
+    let edit_menu = Submenu::with_items(
+        app,
+        "Edit",
+        true,
+        &[
+            &PredefinedMenuItem::undo(app, None)?,
+            &PredefinedMenuItem::redo(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::cut(app, None)?,
+            &PredefinedMenuItem::copy(app, None)?,
+            &PredefinedMenuItem::paste(app, None)?,
+            &PredefinedMenuItem::select_all(app, None)?,
+        ],
+    )?;
+    let view_menu = Submenu::with_items(
+        app,
+        "View",
+        true,
+        &[&PredefinedMenuItem::fullscreen(app, None)?],
+    )?;
+    let window_menu = Submenu::with_items(
+        app,
+        "Window",
+        true,
+        &[
+            &PredefinedMenuItem::minimize(app, None)?,
+            &PredefinedMenuItem::maximize(app, None)?,
+        ],
+    )?;
+    Menu::with_items(app, &[&app_menu, &edit_menu, &view_menu, &window_menu])
+}
+
 pub fn run() {
     /// Set the macOS dock icon to the Terp mark in dev too (in a bundled
     /// release the .icns from tauri.conf.json is used automatically).
@@ -35,38 +100,37 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             #[cfg(target_os = "macos")]
-            set_dock_icon();
+            {
+                set_dock_icon();
+                let menu = build_macos_menu(app.handle())?;
+                app.set_menu(menu)?;
+            }
             // Maximize after creation. On macOS, maximizing programmatically
             // leaves WKWebView's CSS viewport at the pre-maximize size (the
             // page lays out in a narrow strip until the user resizes by hand).
             // A 1px nudge forces AppKit to re-layout the web view.
             if let Some(w) = app.get_webview_window("main") {
-                // Fill the monitor's work area (below the macOS menu bar)
-                // instead of `maximize()`: zoom state persists across runs,
-                // so maximize can toggle a previously-zoomed window back down.
+                // Fit within the monitor's real work area (respecting menu bar, notch, Dock, taskbar).
                 if let Ok(Some(mon)) = w.current_monitor() {
-                    let scale = mon.scale_factor();
-                    let pos = mon.position();
-                    let size = mon.size();
-                    // Menu bar is 30pt on this Mac; clamp to a sane range.
-                    let top = (30.0 * scale).min(size.height as f64 * 0.1) as i32;
-                    let _ = w.set_position(tauri::PhysicalPosition::new(pos.x, pos.y + top));
-                    let _ = w.set_size(tauri::PhysicalSize::new(
-                        size.width,
-                        size.height.saturating_sub(top as u32),
-                    ));
-                    // Nudge so the webview re-lays-out at the new size (WKWebView
-                    // otherwise keeps the pre-resize CSS viewport).
-                    std::thread::sleep(std::time::Duration::from_millis(120));
-                    let _ = w.set_size(tauri::PhysicalSize::new(
-                        size.width - 1,
-                        size.height.saturating_sub(top as u32),
-                    ));
-                    std::thread::sleep(std::time::Duration::from_millis(40));
-                    let _ = w.set_size(tauri::PhysicalSize::new(
-                        size.width,
-                        size.height.saturating_sub(top as u32),
-                    ));
+                    let work = mon.work_area();
+                    let _ = w.set_position(work.position);
+                    let _ = w.set_size(work.size);
+                    // On macOS, WKWebView occasionally keeps the pre-resize CSS viewport until nudged;
+                    // do the 1px nudge asynchronously so setup() never blocks startup paint.
+                    #[cfg(target_os = "macos")]
+                    {
+                        let w_nudge = w.clone();
+                        let size = work.size;
+                        std::thread::spawn(move || {
+                            std::thread::sleep(std::time::Duration::from_millis(80));
+                            let _ = w_nudge.set_size(tauri::PhysicalSize::new(
+                                size.width.saturating_sub(1).max(1),
+                                size.height,
+                            ));
+                            std::thread::sleep(std::time::Duration::from_millis(30));
+                            let _ = w_nudge.set_size(size);
+                        });
+                    }
                 }
             }
 
@@ -112,9 +176,8 @@ pub fn run() {
 
             tray::setup(app.handle(), procs.clone())?;
 
-            // Background watcher → rescan → emit `projects://updated`.
-            // The watcher reconciles against config on every tick so roots added
-            // or removed in Settings take effect without an app restart.
+            // Background watcher → event-driven debounced rescan → emit `projects://updated`.
+            // Initial scan also runs here so window startup never blocks on git subprocesses.
             let handle = app.handle().clone();
             let db_watcher = db.clone();
             std::thread::spawn(move || {
@@ -126,48 +189,51 @@ pub fn run() {
                         None
                     }
                 };
-                let mut last = std::time::Instant::now() - Duration::from_secs(10);
-                loop {
-                    // Ok(tick) or a timeout both mean "time to reconcile/rescan";
-                    // Disconnected means the sender is gone → stop the thread.
-                    if let Err(std::sync::mpsc::RecvTimeoutError::Disconnected) =
-                        rx.recv_timeout(Duration::from_secs(2))
-                    {
-                        break;
-                    }
-                    // Pick up runtime config changes (new/removed roots).
-                    let reconciled = watcher.as_mut().map(|w| w.reconcile()).unwrap_or(false);
-                    if reconciled {
-                        last = std::time::Instant::now() - Duration::from_secs(10);
-                    }
-                    if last.elapsed() >= Duration::from_secs(3) {
-                        last = std::time::Instant::now();
-                        if let Ok(result) = indexer::scan_roots() {
-                            for p in &result.projects {
-                                let _ = db_watcher.upsert_project(p);
-                            }
-                            db_watcher
-                                .prune_missing(
-                                    &result
-                                        .projects
-                                        .iter()
-                                        .map(|p| p.path.clone())
-                                        .collect::<Vec<_>>(),
-                                )
-                                .ok();
+                let run_scan = |db: &db::Db,
+                                handle: &tauri::AppHandle,
+                                watcher: &mut Option<indexer::RootsWatcher>,
+                                initial: bool| {
+                    if let Ok(result) = indexer::scan_roots() {
+                        for p in &result.projects {
+                            let _ = db.upsert_project(p);
+                        }
+                        let keep: Vec<String> =
+                            result.projects.iter().map(|p| p.path.clone()).collect();
+                        db.prune_missing_except_roots(&keep, &result.missing_roots)
+                            .ok();
+                        if let Some(w) = watcher.as_mut() {
+                            w.update_project_watches(&result.projects);
+                        }
+                        if initial {
+                            let _ = handle.emit("projects://scanned", &result);
+                        } else {
                             let _ = handle.emit("projects://updated", &result.projects);
                         }
                     }
+                };
+
+                run_scan(&db_watcher, &handle, &mut watcher, true);
+                let mut last_scan = std::time::Instant::now();
+                let idle_fallback = Duration::from_secs(30);
+                let debounce = Duration::from_millis(400);
+                loop {
+                    let event_fired = match rx.recv_timeout(Duration::from_secs(5)) {
+                        Ok(()) => {
+                            // Drain burst of FS events before running one scan.
+                            std::thread::sleep(debounce);
+                            while rx.try_recv().is_ok() {}
+                            true
+                        }
+                        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => false,
+                        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+                    };
+                    let reconciled = watcher.as_mut().map(|w| w.reconcile()).unwrap_or(false);
+                    if event_fired || reconciled || last_scan.elapsed() >= idle_fallback {
+                        last_scan = std::time::Instant::now();
+                        run_scan(&db_watcher, &handle, &mut watcher, false);
+                    }
                 }
             });
-
-            // Initial scan → emit.
-            if let Ok(result) = indexer::scan_roots() {
-                for p in &result.projects {
-                    let _ = db.upsert_project(p);
-                }
-                let _ = app.emit("projects://scanned", &result);
-            }
 
             Ok(())
         })
@@ -185,6 +251,7 @@ pub fn run() {
             commands::sessions::spawn_agent,
             commands::sessions::session_write,
             commands::sessions::session_output,
+            commands::sessions::session_subscribe,
             commands::sessions::session_resize,
             commands::sessions::kill_session,
             commands::sessions::session_history,

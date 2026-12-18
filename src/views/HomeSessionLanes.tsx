@@ -20,9 +20,16 @@ export interface LaneActions {
   agentFor: (lane: SessionLane) => string;
 }
 
-export function HomeSessionLanes({ lanes, cols, ...actions }: { lanes: SessionLane[]; cols: number } & LaneActions) {
+export function HomeSessionLanes({
+  lanes,
+  cols,
+  ...actions
+}: { lanes: SessionLane[]; cols: number } & LaneActions) {
   return (
-    <div className="grid gap-3 items-stretch" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+    <div
+      className="grid gap-3 items-stretch"
+      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+    >
       {lanes.map((lane) => (
         <ProjectLane key={lane.key} lane={lane} {...actions} />
       ))}
@@ -34,7 +41,14 @@ function laneName(lane: SessionLane) {
   return lane.project?.name ?? shortPath(lane.root ?? "");
 }
 
-function ProjectLane({ lane, onGoInto, onStop, onOpenLane, onNewSession, agentFor }: { lane: SessionLane } & LaneActions) {
+function ProjectLane({
+  lane,
+  onGoInto,
+  onStop,
+  onOpenLane,
+  onNewSession,
+  agentFor,
+}: { lane: SessionLane } & LaneActions) {
   const name = laneName(lane);
   const count = lane.sessions.length;
   const agent = agentFor(lane);
@@ -48,7 +62,12 @@ function ProjectLane({ lane, onGoInto, onStop, onOpenLane, onNewSession, agentFo
       <LaneHeader lane={lane} name={name} count={count} onOpen={() => onOpenLane(lane)} />
       <ul className="flex-1 flex flex-col">
         {lane.sessions.map((s) => (
-          <LaneSessionRow key={s.session.id} item={s} onGoInto={() => onGoInto(s.session)} onStop={() => onStop(s.session)} />
+          <LaneSessionRow
+            key={s.session.id}
+            item={s}
+            onGoInto={() => onGoInto(s.session)}
+            onStop={() => onStop(s.session)}
+          />
         ))}
         <li className="flex-1 flex items-start px-3 py-1.5 border-t border-dashed border-border/60">
           <button
@@ -64,17 +83,37 @@ function ProjectLane({ lane, onGoInto, onStop, onOpenLane, onNewSession, agentFo
   );
 }
 
-function LaneHeader({ lane, name, count, onOpen }: { lane: SessionLane; name: string; count: number; onOpen: () => void }) {
+function LaneHeader({
+  lane,
+  name,
+  count,
+  onOpen,
+}: {
+  lane: SessionLane;
+  name: string;
+  count: number;
+  onOpen: () => void;
+}) {
   const p = lane.project;
   return (
     <header className="flex items-center gap-2.5 px-3 py-2 border-b border-border/70 bg-panel2/60 min-w-0">
-      <button className="flex items-center gap-2.5 min-w-0 text-left group" title={`Open ${name}`} onClick={onOpen}>
+      <button
+        className="flex items-center gap-2.5 min-w-0 text-left group"
+        title={`Open ${name}`}
+        onClick={onOpen}
+      >
         <span className="w-8 h-8 shrink-0 rounded-sm grid place-items-center bg-bg border border-border">
-          {p ? <ProjectLogo cwd={p.path} size={28} fallbackAgent={false} /> : <Folder size={18} className="text-faint" />}
+          {p ? (
+            <ProjectLogo cwd={p.path} size={28} fallbackAgent={false} />
+          ) : (
+            <Folder size={18} className="text-faint" />
+          )}
         </span>
         <span className="flex flex-col leading-tight min-w-0">
           <span className="text-[15px] font-semibold text-text truncate group-hover:text-accent">{name}</span>
-          <span className="mono text-[11.5px] text-faint truncate">{p ? shortPath(p.path) : "not in a project"}</span>
+          <span className="mono text-[11.5px] text-faint truncate">
+            {p ? shortPath(p.path) : "not in a project"}
+          </span>
         </span>
       </button>
       <span className="ml-auto flex items-center gap-2 shrink-0">
@@ -91,7 +130,11 @@ function LaneHeader({ lane, name, count, onOpen }: { lane: SessionLane; name: st
 function GitBits({ p }: { p: ProjectInfo }) {
   return (
     <span className="hidden sm:inline-flex items-center gap-1.5 mono text-[12px] min-w-0">
-      {p.branch && <span className="text-muted truncate max-w-[140px]" title={`Branch ${p.branch}`}>{p.branch}</span>}
+      {p.branch && (
+        <span className="text-muted truncate max-w-[140px]" title={`Branch ${p.branch}`}>
+          {p.branch}
+        </span>
+      )}
       {p.dirty && <span className="w-2 h-2 rounded-full bg-warn shrink-0" title="Uncommitted changes" />}
       {p.ahead > 0 && <span className="text-ok">↑{p.ahead}</span>}
       {p.behind > 0 && <span className="text-warn">↓{p.behind}</span>}
@@ -99,21 +142,36 @@ function GitBits({ p }: { p: ProjectInfo }) {
   );
 }
 
-function LaneSessionRow({ item, onGoInto, onStop }: { item: LaneSession; onGoInto: () => void; onStop: () => void }) {
+function LaneSessionRow({
+  item,
+  onGoInto,
+  onStop,
+}: {
+  item: LaneSession;
+  onGoInto: () => void;
+  onStop: () => void;
+}) {
   const { session, state, worktreeBranch } = item;
   const needsYou = state === "needs-attention";
-  const title = session.goal?.trim() || (state === "shell" ? "Shell" : `${agentDisplayName(session.cli)} session`);
+  const title =
+    session.goal?.trim() || (state === "shell" ? "Shell" : `${agentDisplayName(session.cli)} session`);
   return (
     <li
       className={`flex flex-wrap items-center gap-x-2.5 gap-y-1.5 px-3 py-2 border-b border-border/50 group transition-colors ${
         needsYou ? "bg-warn/10 hover:bg-warn/15" : "hover:bg-panel2"
       }`}
     >
-      <button className="flex items-center gap-2.5 flex-1 basis-[180px] min-w-0 text-left" title={`Go into: ${title}`} onClick={onGoInto}>
+      <button
+        className="flex items-center gap-2.5 flex-1 basis-[180px] min-w-0 text-left"
+        title={`Go into: ${title}`}
+        onClick={onGoInto}
+      >
         <AgentStateDot state={state} className="w-2.5 h-2.5" />
         <ProjectLogo cwd={session.cwd} agent={session.cli} size={24} className="shrink-0" />
         <span className="flex flex-col leading-tight min-w-0">
-          <span className={`text-[14px] truncate group-hover:text-accent ${state === "shell" && !session.goal ? "text-faint" : "text-text2"}`}>
+          <span
+            className={`text-[14px] truncate group-hover:text-accent ${state === "shell" && !session.goal ? "text-faint" : "text-text2"}`}
+          >
             {title}
           </span>
           <span className="flex items-center gap-1.5 text-[12px] min-w-0">

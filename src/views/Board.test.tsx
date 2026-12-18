@@ -2,15 +2,30 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 
 const boards = [
   {
     path: "/tmp/b1",
     name: "Board One",
     cards: [
-      { id: "1", column: "todo", title: "Fix login bug", actor: "chris", labels: ["bug"], parent: null, links: [] },
-      { id: "2", column: "in_progress", title: "Refactor auth", actor: null, labels: [], parent: null, links: [] },
+      {
+        id: "1",
+        column: "todo",
+        title: "Fix login bug",
+        actor: "chris",
+        labels: ["bug"],
+        parent: null,
+        links: [],
+      },
+      {
+        id: "2",
+        column: "in_progress",
+        title: "Refactor auth",
+        actor: null,
+        labels: [],
+        parent: null,
+        links: [],
+      },
       { id: "3", column: "done", title: "Add tests", actor: null, labels: ["qa"], parent: null, links: [] },
     ],
   },

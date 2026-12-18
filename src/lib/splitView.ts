@@ -16,7 +16,11 @@ export function pickSplitPartner(tabIds: number[], activeId: number | null): num
 }
 
 /** The split session only counts while it is a different, still existing tab. */
-export function resolveSplit(splitId: number | null, activeId: number | null, tabIds: number[]): number | null {
+export function resolveSplit(
+  splitId: number | null,
+  activeId: number | null,
+  tabIds: number[],
+): number | null {
   return splitId != null && splitId !== activeId && tabIds.includes(splitId) ? splitId : null;
 }
 

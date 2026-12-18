@@ -171,23 +171,69 @@ const definition = (
 ): ShortcutDefinition => ({ id, label, group, scope, defaultBinding, ...options });
 
 export const SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
-  definition("palette", "Command palette", "Navigation", "global", { key: "k", mod: true }, { allowInTextField: true }),
-  definition("escape", "Close overlay / go Home", "Navigation", "global", { key: "escape" }, { allowInTextField: true }),
+  definition(
+    "palette",
+    "Command palette",
+    "Navigation",
+    "global",
+    { key: "k", mod: true },
+    { allowInTextField: true },
+  ),
+  definition(
+    "escape",
+    "Close overlay / go Home",
+    "Navigation",
+    "global",
+    { key: "escape" },
+    { allowInTextField: true },
+  ),
   definition("cheatsheet", "Keyboard shortcuts", "Navigation", "global", { key: "?" }),
   definition("project-find", "Quick-find a project", "Navigation", "global", { key: "f", mod: true }),
   definition("project-switch", "Quick project switcher", "Navigation", "global", { key: "p", mod: true }),
   definition("settings", "Open settings", "Navigation", "global", { key: ",", mod: true }),
   definition("new-shell", "New shell", "Sessions", "global", { key: "t", mod: true }),
   definition("new-agent", "New agent", "Sessions", "global", { key: "y", mod: true }),
-  definition("begin-work", "Begin work from Plan", "Planning", "global", { key: "n", mod: true, shift: true }),
-  definition("plan-send", "Send the Plan prompt", "Planning", "plan", { key: "enter", mod: true }, { allowInTextField: true }),
+  definition("begin-work", "Begin work from Plan", "Planning", "global", {
+    key: "n",
+    mod: true,
+    shift: true,
+  }),
+  definition(
+    "plan-send",
+    "Send the Plan prompt",
+    "Planning",
+    "plan",
+    { key: "enter", mod: true },
+    { allowInTextField: true },
+  ),
   definition("theme-picker", "Pick a theme", "Planning", "global", { key: "l", mod: true, shift: true }),
-  definition("attention-next", "Next session needing attention", "Attention", "global", { key: "]", mod: true }),
-  definition("attention-previous", "Previous session needing attention", "Attention", "global", { key: "[", mod: true }),
-  definition("attention-snooze", "Snooze the current attention request", "Attention", "global", { key: "s", mod: true, shift: true }),
-  definition("attention-handled", "Mark the current attention request handled", "Attention", "global", { key: "h", mod: true, shift: true }),
-  definition("session-hide", "Hide the active session tab (keep process running)", "Sessions", "sessions", { key: "w", mod: true }),
-  definition("session-kill", "Kill the active session", "Sessions", "sessions", { key: "w", mod: true, shift: true }),
+  definition("attention-next", "Next session needing attention", "Attention", "global", {
+    key: "]",
+    mod: true,
+  }),
+  definition("attention-previous", "Previous session needing attention", "Attention", "global", {
+    key: "[",
+    mod: true,
+  }),
+  definition("attention-snooze", "Snooze the current attention request", "Attention", "global", {
+    key: "s",
+    mod: true,
+    shift: true,
+  }),
+  definition("attention-handled", "Mark the current attention request handled", "Attention", "global", {
+    key: "h",
+    mod: true,
+    shift: true,
+  }),
+  definition("session-hide", "Hide the active session tab (keep process running)", "Sessions", "sessions", {
+    key: "w",
+    mod: true,
+  }),
+  definition("session-kill", "Kill the active session", "Sessions", "sessions", {
+    key: "w",
+    mod: true,
+    shift: true,
+  }),
   ...Array.from({ length: 9 }, (_, index) =>
     definition(
       `session-tab-${index + 1}`,
@@ -200,13 +246,34 @@ export const SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
   ),
   definition("terminal-search", "Find in the terminal", "Terminals", "terminal", { key: "f", mod: true }),
   definition("terminal-clear", "Clear terminal scrollback", "Terminals", "terminal", { key: "k", mod: true }),
-  definition("terminal-zoom-in", "Increase terminal font size", "Terminals", "terminal", { key: "=", mod: true }),
-  definition("terminal-zoom-out", "Decrease terminal font size", "Terminals", "terminal", { key: "-", mod: true }),
-  definition("terminal-zoom-reset", "Reset terminal font size", "Terminals", "terminal", { key: "0", mod: true }),
-  definition("terminal-line-kill-before", "Clear terminal line before the cursor", "Terminals", "terminal", { key: "backspace", meta: true }),
-  definition("terminal-line-kill-after", "Clear terminal line after the cursor", "Terminals", "terminal", { key: "delete", meta: true }),
-  definition("terminal-newline", "Insert a newline in the terminal", "Terminals", "terminal", { key: "enter", shift: true }),
-  definition("terminal-copy", "Copy the terminal selection", "Terminals", "terminal", { key: "c", mod: true }),
+  definition("terminal-zoom-in", "Increase terminal font size", "Terminals", "terminal", {
+    key: "=",
+    mod: true,
+  }),
+  definition("terminal-zoom-out", "Decrease terminal font size", "Terminals", "terminal", {
+    key: "-",
+    mod: true,
+  }),
+  definition("terminal-zoom-reset", "Reset terminal font size", "Terminals", "terminal", {
+    key: "0",
+    mod: true,
+  }),
+  definition("terminal-line-kill-before", "Clear terminal line before the cursor", "Terminals", "terminal", {
+    key: "backspace",
+    meta: true,
+  }),
+  definition("terminal-line-kill-after", "Clear terminal line after the cursor", "Terminals", "terminal", {
+    key: "delete",
+    meta: true,
+  }),
+  definition("terminal-newline", "Insert a newline in the terminal", "Terminals", "terminal", {
+    key: "enter",
+    shift: true,
+  }),
+  definition("terminal-copy", "Copy the terminal selection", "Terminals", "terminal", {
+    key: "c",
+    mod: true,
+  }),
   definition("terminal-paste", "Paste into the terminal", "Terminals", "terminal", { key: "v", mod: true }),
 ];
 
@@ -234,7 +301,8 @@ export function findShortcutConflicts(bindings: ShortcutBindings): ShortcutConfl
       if (leftTerminal !== rightTerminal) continue;
       const leftBinding = bindings[left.id] ?? left.defaultBinding;
       const rightBinding = bindings[right.id] ?? right.defaultBinding;
-      if (combosEqual(leftBinding, rightBinding)) conflicts.push({ ids: [left.id, right.id], binding: leftBinding });
+      if (combosEqual(leftBinding, rightBinding))
+        conflicts.push({ ids: [left.id, right.id], binding: leftBinding });
     }
   }
   return conflicts;
@@ -245,7 +313,10 @@ export function resolveShortcutBindings(overrides: ShortcutBindings = {}): {
   conflicts: ShortcutConflict[];
 } {
   const bindings: ShortcutBindings = Object.fromEntries(
-    SHORTCUT_DEFINITIONS.map((definition) => [definition.id, { ...(overrides[definition.id] ?? definition.defaultBinding) }]),
+    SHORTCUT_DEFINITIONS.map((definition) => [
+      definition.id,
+      { ...(overrides[definition.id] ?? definition.defaultBinding) },
+    ]),
   );
   return { bindings, conflicts: findShortcutConflicts(bindings) };
 }

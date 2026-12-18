@@ -7,6 +7,8 @@ export function lastChangeOf(p: Pick<ProjectInfo, "last_change_ts" | "last_commi
 }
 
 /** Most recently changed first; ties and unknowns fall back to name so the order stays stable. */
-export function sortByLastChange<T extends Pick<ProjectInfo, "name" | "last_change_ts" | "last_commit_ts">>(projects: T[]): T[] {
+export function sortByLastChange<T extends Pick<ProjectInfo, "name" | "last_change_ts" | "last_commit_ts">>(
+  projects: T[],
+): T[] {
   return [...projects].sort((a, b) => lastChangeOf(b) - lastChangeOf(a) || a.name.localeCompare(b.name));
 }

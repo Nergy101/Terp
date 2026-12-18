@@ -3,7 +3,15 @@ import { Globe } from "@/shell/icons";
 import type { GitHostKind } from "@/lib/gitHost";
 import { HOST_ICONS } from "@/shell/gitHostIcons";
 
-export function GitHostLogo({ kind, size = 14, className = "" }: { kind: GitHostKind; size?: number; className?: string }) {
+export function GitHostLogo({
+  kind,
+  size = 14,
+  className = "",
+}: {
+  kind: GitHostKind;
+  size?: number;
+  className?: string;
+}) {
   if (kind === "generic") return <Globe size={size} className={`shrink-0 text-faint ${className}`} />;
   const icon = HOST_ICONS[kind];
   return (

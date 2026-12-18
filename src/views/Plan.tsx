@@ -21,11 +21,19 @@ type Mode = "ticket" | "prompt";
 const PLAN_SEND_DEFINITION = SHORTCUT_DEFINITIONS.find((definition) => definition.id === "plan-send")!;
 
 export function Plan() {
-  const { selectedProject, selectedRoot, setFocusTab, planSessions, setPlanSession, setFocusSessionId, shortcutBindings } = useTerp();
+  const {
+    selectedProject,
+    selectedRoot,
+    setFocusTab,
+    planSessions,
+    setPlanSession,
+    setFocusSessionId,
+    shortcutBindings,
+  } = useTerp();
   const planSession = selectedProject
-    ? Object.values(planSessions)
+    ? (Object.values(planSessions)
         .filter((ps) => ps.cwd === selectedProject.path || ps.cwd.startsWith(`${selectedProject.path}/`))
-        .sort((a, b) => b.startedAt - a.startedAt)[0] ?? null
+        .sort((a, b) => b.startedAt - a.startedAt)[0] ?? null)
     : null;
   const qc = useQueryClient();
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
@@ -33,7 +41,11 @@ export function Plan() {
   const [ticket, setTicket] = useState("");
   const [prompt, setPrompt] = useState("");
   const promptRef = useRef<HTMLTextAreaElement>(null);
-  const promptCompletion = usePathCompletion({ value: prompt, setValue: setPrompt, base: selectedProject?.path });
+  const promptCompletion = usePathCompletion({
+    value: prompt,
+    setValue: setPrompt,
+    base: selectedProject?.path,
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [ticketResult, setTicketResult] = useState<BeginWorkResult | null>(null);
@@ -127,9 +139,7 @@ export function Plan() {
       const b = res.context_bundle;
       const lines: string[] = [];
       lines.push(
-        res.ticket_title
-          ? `Work on ticket ${number}: ${res.ticket_title}`
-          : `Work on ticket ${number}`,
+        res.ticket_title ? `Work on ticket ${number}: ${res.ticket_title}` : `Work on ticket ${number}`,
       );
       lines.push(`Branch: ${res.branch} (worktree at ${res.worktree_path})`);
       if (b.ticket) lines.push(`\nTicket description:\n${b.ticket}`);
@@ -142,7 +152,12 @@ export function Plan() {
       if (b.board_card) lines.push(`\nBoard card:\n${b.board_card}`);
       if (b.docs.length) lines.push(`\nProject docs to read: ${b.docs.join(", ")}`);
       if (b.git_log.length) {
-        lines.push(`\nRecent commits:\n${b.git_log.slice(0, 10).map((c) => `- ${c}`).join("\n")}`);
+        lines.push(
+          `\nRecent commits:\n${b.git_log
+            .slice(0, 10)
+            .map((c) => `- ${c}`)
+            .join("\n")}`,
+        );
       }
       if (b.status) lines.push(`\nWorking tree status:\n\`\`\`\n${b.status}\n\`\`\``);
       lines.push("\nPlan the implementation concretely.");
@@ -177,9 +192,7 @@ export function Plan() {
         <span className="chip">
           tracker <span className="mono text-text2">{tracker ?? "none"}</span>
         </span>
-        <span className="text-dim">
-          change these per folder in Home → Folders
-        </span>
+        <span className="text-dim">change these per folder in Home → Folders</span>
       </div>
 
       {/* Mode switch */}
@@ -239,8 +252,8 @@ export function Plan() {
             </button>
           </div>
           <p className="text-[12.5px] text-dim">
-            Creates/reuses a branch + worktree for the ticket, gathers repo context, then starts a
-            planning session with <AgentLogo agent={agent} size={13} className="align-middle" />.
+            Creates/reuses a branch + worktree for the ticket, gathers repo context, then starts a planning
+            session with <AgentLogo agent={agent} size={13} className="align-middle" />.
           </p>
           {/* Live ticket preview from the tracker (gh / az boards / Linear GraphQL) */}
           {ticketLookup === "loading" && (
@@ -252,10 +265,7 @@ export function Plan() {
             <div className="text-[12.5px] text-warn flex items-start gap-1.5">
               <span className="shrink-0">Ticket lookup:</span>
               <span className="break-words min-w-0">{ticketLookupErr}</span>
-              <button
-                className="btn-ghost !py-0 !px-1 text-[12px] shrink-0"
-                onClick={lookupTicket}
-              >
+              <button className="btn-ghost !py-0 !px-1 text-[12px] shrink-0" onClick={lookupTicket}>
                 retry
               </button>
             </div>
@@ -265,9 +275,7 @@ export function Plan() {
               <div className="flex items-center gap-1.5">
                 <Ticket size={12} className="text-accent shrink-0" />
                 <span className="text-text font-medium truncate">{ticketInfo.title}</span>
-                <span className="chip !py-0 !px-1.5 text-[11px] ml-auto shrink-0">
-                  {ticketInfo.state}
-                </span>
+                <span className="chip !py-0 !px-1.5 text-[11px] ml-auto shrink-0">{ticketInfo.state}</span>
               </div>
               <div className="flex items-center gap-2 text-[12px] text-faint">
                 <span className="mono">
@@ -333,38 +341,43 @@ export function Plan() {
             What do you want to plan?
           </label>
           <div className="relative">
-          <textarea
-            ref={promptRef}
-            autoFocus
-            value={prompt}
-            onChange={(e) => {
-              setPrompt(e.target.value);
-              setError(null);
-            }}
-            onKeyDown={(e) => {
-              promptCompletion.onKeyDown(e);
-              if (
-                matchesShortcut(
-                  e,
-                  shortcutBindings[PLAN_SEND_DEFINITION.id] ?? PLAN_SEND_DEFINITION.defaultBinding,
-                ) &&
-                !busy
-              ) {
-                e.preventDefault();
-                e.stopPropagation();
-                onPromptSubmit();
-              }
-            }}
-            rows={5}
-            placeholder="e.g. Add a dark-mode toggle to the settings page and persist the choice…"
-            className="w-full bg-input border border-border rounded-sm px-2.5 py-2 text-[14.5px] text-text outline-none focus:border-accent/50 resize-y leading-relaxed"
-          />
-          <PathSuggestions suggestions={promptCompletion.suggestions} onPick={(item) => promptCompletion.pick(promptRef.current, item)} />
+            <textarea
+              ref={promptRef}
+              autoFocus
+              value={prompt}
+              onChange={(e) => {
+                setPrompt(e.target.value);
+                setError(null);
+              }}
+              onKeyDown={(e) => {
+                promptCompletion.onKeyDown(e);
+                if (
+                  matchesShortcut(
+                    e,
+                    shortcutBindings[PLAN_SEND_DEFINITION.id] ?? PLAN_SEND_DEFINITION.defaultBinding,
+                  ) &&
+                  !busy
+                ) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onPromptSubmit();
+                }
+              }}
+              rows={5}
+              placeholder="e.g. Add a dark-mode toggle to the settings page and persist the choice…"
+              className="w-full bg-input border border-border rounded-sm px-2.5 py-2 text-[14.5px] text-text outline-none focus:border-accent/50 resize-y leading-relaxed"
+            />
+            <PathSuggestions
+              suggestions={promptCompletion.suggestions}
+              onPick={(item) => promptCompletion.pick(promptRef.current, item)}
+            />
           </div>
           <div className="flex items-center justify-between">
             <p className="text-[12.5px] text-dim">
-              Starts <AgentLogo agent={agent} size={13} className="align-middle" /> in planning mode (read-only suggestions,
-              no edits). <span className="mono">{shortcutLabelFor("plan-send", shortcutBindings)}</span> to send · <span className="mono">Tab</span> completes paths.
+              Starts <AgentLogo agent={agent} size={13} className="align-middle" /> in planning mode
+              (read-only suggestions, no edits).{" "}
+              <span className="mono">{shortcutLabelFor("plan-send", shortcutBindings)}</span> to send ·{" "}
+              <span className="mono">Tab</span> completes paths.
             </p>
             <button
               className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50"
@@ -384,10 +397,7 @@ export function Plan() {
         <div className="card p-3 text-[13.5px] text-muted flex items-center gap-2">
           <span className="w-1.5 h-1.5 rounded-full bg-ok" />
           Planning session running with <span className="mono text-text2">{planSession.agent}</span>
-          <button
-            className="ml-auto btn-ghost !py-1 !px-2.5"
-            onClick={() => setFocusTab("sessions")}
-          >
+          <button className="ml-auto btn-ghost !py-1 !px-2.5" onClick={() => setFocusTab("sessions")}>
             Open sessions
           </button>
         </div>

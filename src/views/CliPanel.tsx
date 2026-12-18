@@ -7,8 +7,10 @@ import { useTerp } from "@/store";
 export function cliSummary(status: CliStatus): string {
   if (!status.bundled) return "This build has no bundled command-line tool; release builds include it.";
   if (!status.installed) return `Not installed. It would go in ${status.install_dir}.`;
-  if (!status.up_to_date) return `Installed in ${status.install_dir}, but a newer version is available. Update the CLI to get it.`;
-  if (!status.on_path) return `Installed in ${status.install_dir}, which is not on your PATH yet. Add it, then open a new terminal.`;
+  if (!status.up_to_date)
+    return `Installed in ${status.install_dir}, but a newer version is available. Update the CLI to get it.`;
+  if (!status.on_path)
+    return `Installed in ${status.install_dir}, which is not on your PATH yet. Add it, then open a new terminal.`;
   return `Installed in ${status.install_dir}. Try \`terp\` in a new terminal.`;
 }
 
@@ -66,7 +68,9 @@ export function CliPanel({ active }: { active: boolean }) {
         </div>
       ) : (
         <div data-testid="cli-summary" className="text-[14px] text-dim">
-          {unavailable ? "The command-line tool's status is unavailable (this needs the desktop app)." : "Checking…"}
+          {unavailable
+            ? "The command-line tool's status is unavailable (this needs the desktop app)."
+            : "Checking…"}
         </div>
       )}
     </div>

@@ -14,7 +14,10 @@ export function WrappedSection() {
   const year = new Date().getFullYear();
   const [confirmingWipe, setConfirmingWipe] = useState(false);
   const { data: enabled = true } = useQuery({ queryKey: ["statsEnabled"], queryFn: api.statsEnabled });
-  const { data: counts = [] } = useQuery({ queryKey: ["statsSummary", year], queryFn: () => api.statsSummary(year) });
+  const { data: counts = [] } = useQuery({
+    queryKey: ["statsSummary", year],
+    queryFn: () => api.statsSummary(year),
+  });
   const refresh = () => qc.invalidateQueries({ queryKey: ["statsSummary"] });
 
   const toggle = async (on: boolean) => {
@@ -29,7 +32,10 @@ export function WrappedSection() {
 
   const exportYear = async () => {
     try {
-      const path = await save({ defaultPath: exportFileName(year), filters: [{ name: "JSON", extensions: ["json"] }] });
+      const path = await save({
+        defaultPath: exportFileName(year),
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
       if (!path) return;
       const written = await api.exportStats(year, path);
       toast(`Exported ${written} events`, "ok");
@@ -63,9 +69,10 @@ export function WrappedSection() {
         <span>
           <span className="text-[14px] text-text">Keep stats for my yearly Wrapped</span>
           <span className="block text-[12.5px] text-dim">
-            Logs when agents ran, in which project, how long they waited on you, and what they changed in git — counts and
-            durations only, never prompts or output. Stays on this machine in <span className="mono">~/.terp</span>. Turning
-            this off stops collecting but keeps what is already there.
+            Logs when agents ran, in which project, how long they waited on you, and what they changed in git
+            — counts and durations only, never prompts or output. Stays on this machine in{" "}
+            <span className="mono">~/.terp</span>. Turning this off stops collecting but keeps what is already
+            there.
           </span>
         </span>
       </label>

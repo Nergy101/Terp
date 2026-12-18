@@ -25,8 +25,23 @@ const CLI_STATUS = {
 };
 
 const MODES = [
-  { agent: "claude", choices: [{ value: "default", label: "Ask first" }, { value: "acceptEdits", label: "Accept edits" }, { value: "plan", label: "Plan only" }], custom: [] },
-  { agent: "vibe", choices: [{ value: "default", label: "Ask first" }, { value: "smart-approve", label: "Smart approve" }], custom: [] },
+  {
+    agent: "claude",
+    choices: [
+      { value: "default", label: "Ask first" },
+      { value: "acceptEdits", label: "Accept edits" },
+      { value: "plan", label: "Plan only" },
+    ],
+    custom: [],
+  },
+  {
+    agent: "vibe",
+    choices: [
+      { value: "default", label: "Ask first" },
+      { value: "smart-approve", label: "Smart approve" },
+    ],
+    custom: [],
+  },
 ];
 
 const handlers: Record<string, Handler> = {
@@ -47,7 +62,12 @@ const handlers: Record<string, Handler> = {
   },
   complete_tutorial: () => null,
   set_project_override: (a) => {
-    const { path, tracker, agent, args } = a as { path: string; tracker: string | null; agent: string | null; args: string | null };
+    const { path, tracker, agent, args } = a as {
+      path: string;
+      tracker: string | null;
+      agent: string | null;
+      args: string | null;
+    };
     CONFIG.projects = { ...(CONFIG.projects ?? {}), [path]: { tracker, agent, args } };
     return null;
   },
@@ -64,6 +84,11 @@ const handlers: Record<string, Handler> = {
   list_worktrees: () => [],
   project_log: () => [],
   session_output: (args) => {
+    const text = args.id === 1 ? WAITING_TERMINAL : args.id === 2 ? WORKING_TERMINAL : "";
+    const chunks = text ? [{ seq: 1, b64: btoa(unescape(encodeURIComponent(text))) }] : [];
+    return { last_seq: chunks.length, chunks };
+  },
+  session_subscribe: (args) => {
     const text = args.id === 1 ? WAITING_TERMINAL : args.id === 2 ? WORKING_TERMINAL : "";
     const chunks = text ? [{ seq: 1, b64: btoa(unescape(encodeURIComponent(text))) }] : [];
     return { last_seq: chunks.length, chunks };

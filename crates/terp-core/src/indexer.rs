@@ -14,13 +14,18 @@ use crate::git::{scan_project, ProjectInfo};
 pub struct ScanResult {
     pub projects: Vec<ProjectInfo>,
     pub scanned_roots: Vec<String>,
+    /// Configured root directories that could not be read (e.g. unmounted drive).
+    /// Their cached DB entries are preserved instead of pruned.
+    #[serde(default)]
+    pub missing_roots: Vec<String>,
 }
 
-/// One-level scan of a root directory: every child dir that contains `.git` is a project.
+/// Scan configured roots for git projects.
 pub fn scan_roots() -> Result<ScanResult> {
     let cfg = load_config()?;
     let mut projects = Vec::new();
     let mut scanned_roots = Vec::new();
+    let mut missing_roots = Vec::new();
 
     // Deepest roots first: when roots are nested (`~/code` and `~/code/sub`),
     // the more specific root claims a project before its parent can.
@@ -38,6 +43,7 @@ pub fn scan_roots() -> Result<ScanResult> {
     let mut claimed: HashSet<PathBuf> = HashSet::new();
     for (key, root_path) in roots {
         if !root_path.is_dir() {
+            missing_roots.push(root_path.display().to_string());
             continue;
         }
         // Report the config key (`~/repos`, `~/code`) so the UI can group by it.
@@ -52,8 +58,6 @@ pub fn scan_roots() -> Result<ScanResult> {
                 continue;
             }
             if let Ok(info) = scan_project(&p, &root_path) {
-                // Keep the project name readable even when it came from a
-                // nested grouping folder.
                 projects.push(info);
             }
         }
@@ -62,9 +66,11 @@ pub fn scan_roots() -> Result<ScanResult> {
     projects.sort_by_key(|a| a.name.to_lowercase());
     // Deterministic order so the UI groups roots predictably.
     scanned_roots.sort();
+    missing_roots.sort();
     Ok(ScanResult {
         projects,
         scanned_roots,
+        missing_roots,
     })
 }
 
@@ -119,21 +125,24 @@ pub fn scan_deep(root: &Path, max_depth: usize) -> Vec<PathBuf> {
     scan_git_dirs(root, max_depth)
 }
 
-/// Watches every configured root non-recursively and automatically picks up
-/// roots added at runtime. The background loop calls [`RootsWatcher::reconcile`]
-/// on every tick so adding a root immediately starts watching it.
+/// Maximum extra project/.git directories watched non-recursively to stay
+/// comfortably within OS watch descriptor limits.
+const MAX_PROJECT_WATCHES: usize = 256;
+
+/// Watches every configured root (and discovered repo `.git` dirs) non-recursively,
+/// picking up roots added at runtime. The background loop calls
+/// [`RootsWatcher::reconcile`] and [`RootsWatcher::update_project_watches`] so
+/// commits, checkouts, and staging trigger rescans without tight idle polling.
 pub struct RootsWatcher {
     watcher: RecommendedWatcher,
-    watched: HashSet<PathBuf>,
+    watched_roots: HashSet<PathBuf>,
+    watched_projects: HashSet<PathBuf>,
     #[allow(dead_code)]
     tx: mpsc::Sender<()>,
 }
 
 impl RootsWatcher {
     /// Create the watcher and watch the currently configured roots.
-    /// Returns `Ok(None)` when there are no roots yet — the caller can still
-    /// reconcile later, because [`RootsWatcher::new`] with no roots also
-    /// returns a live watcher that simply watches nothing.
     pub fn new(tx: mpsc::Sender<()>) -> Result<(Self, bool)> {
         let tx_cb = tx.clone();
         let watcher = RecommendedWatcher::new(
@@ -148,7 +157,8 @@ impl RootsWatcher {
         )?;
         let mut rw = RootsWatcher {
             watcher,
-            watched: HashSet::new(),
+            watched_roots: HashSet::new(),
+            watched_projects: HashSet::new(),
             tx,
         };
         let changed = rw.reconcile();
@@ -169,15 +179,59 @@ impl RootsWatcher {
             }
         }
         let mut changed = false;
-        for old in self.watched.difference(&want).cloned().collect::<Vec<_>>() {
+        for old in self
+            .watched_roots
+            .difference(&want)
+            .cloned()
+            .collect::<Vec<_>>()
+        {
             let _ = self.watcher.unwatch(&old);
             changed = true;
         }
-        for new in want.difference(&self.watched).cloned().collect::<Vec<_>>() {
+        for new in want
+            .difference(&self.watched_roots)
+            .cloned()
+            .collect::<Vec<_>>()
+        {
             let _ = self.watcher.watch(&new, RecursiveMode::NonRecursive);
             changed = true;
         }
-        self.watched = want;
+        self.watched_roots = want;
         changed
+    }
+
+    /// Watch each project's `.git` directory (and top-level folder) non-recursively
+    /// so HEAD/index/commit changes wake the indexer immediately.
+    pub fn update_project_watches(&mut self, projects: &[ProjectInfo]) {
+        let mut want: HashSet<PathBuf> = HashSet::new();
+        for p in projects {
+            if want.len() >= MAX_PROJECT_WATCHES {
+                break;
+            }
+            let dir = PathBuf::from(&p.path);
+            let git_dir = dir.join(".git");
+            if git_dir.is_dir() {
+                want.insert(git_dir);
+            }
+            if want.len() < MAX_PROJECT_WATCHES && dir.is_dir() {
+                want.insert(dir);
+            }
+        }
+        for old in self
+            .watched_projects
+            .difference(&want)
+            .cloned()
+            .collect::<Vec<_>>()
+        {
+            let _ = self.watcher.unwatch(&old);
+        }
+        for new in want
+            .difference(&self.watched_projects)
+            .cloned()
+            .collect::<Vec<_>>()
+        {
+            let _ = self.watcher.watch(&new, RecursiveMode::NonRecursive);
+        }
+        self.watched_projects = want;
     }
 }

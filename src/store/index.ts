@@ -344,7 +344,10 @@ interface TerpState {
   notifications: AppNotification[];
   /** Raise time retained after a notification is dismissed, for queue ordering. */
   attentionRaisedAt: Record<number, number>;
-  pushNotification: (n: Pick<AppNotification, "sessionId" | "cwd" | "title" | "body" | "summary">, options?: { silent?: boolean }) => void;
+  pushNotification: (
+    n: Pick<AppNotification, "sessionId" | "cwd" | "title" | "body" | "summary">,
+    options?: { silent?: boolean },
+  ) => void;
   /** Hide the popup but keep the entry in the notification list. */
   dismissNotificationPopup: (id: number) => void;
   markNotificationsRead: () => void;
@@ -421,7 +424,10 @@ export const useTerp = create<TerpState>((set, get) => ({
       /* ignore */
     }
     const { themePref, theme } = get();
-    set({ systemThemePicks, theme: themePref === "system" ? resolveTheme(themePref, systemThemePicks) : theme });
+    set({
+      systemThemePicks,
+      theme: themePref === "system" ? resolveTheme(themePref, systemThemePicks) : theme,
+    });
   },
   themePickerOpen: false,
   themePickerOrigin: null,
@@ -486,8 +492,7 @@ export const useTerp = create<TerpState>((set, get) => ({
       // Switching to a different project drops the remembered focus session
       // (it belonged to the old project). Same-tick callers that set a new
       // focusSessionId right after this still win.
-      focusSessionId:
-        st.selectedProject?.path === selectedProject?.path ? st.focusSessionId : null,
+      focusSessionId: st.selectedProject?.path === selectedProject?.path ? st.focusSessionId : null,
     })),
 
   selectedRoot: null,
@@ -536,17 +541,19 @@ export const useTerp = create<TerpState>((set, get) => ({
     }),
 
   focusSessionId: null,
-  setFocusSessionId: (focusSessionId) =>
-    set({ focusSessionId }),
+  setFocusSessionId: (focusSessionId) => set({ focusSessionId }),
 
   toasts: [],
   pushToast: (text, kind = "info", actions) =>
     set((st) => {
       const id = (st.toasts.at(-1)?.id ?? 0) + 1;
       const toasts = [...st.toasts.slice(-4), { id, kind, text, ...(actions?.length ? { actions } : {}) }];
-      setTimeout(() => {
-        useTerp.setState((cur) => ({ toasts: cur.toasts.filter((t) => t.id !== id) }));
-      }, actions?.length ? 10_000 : 4500);
+      setTimeout(
+        () => {
+          useTerp.setState((cur) => ({ toasts: cur.toasts.filter((t) => t.id !== id) }));
+        },
+        actions?.length ? 10_000 : 4500,
+      );
       return { toasts };
     }),
   dismissToast: (id) => set((st) => ({ toasts: st.toasts.filter((t) => t.id !== id) })),
@@ -580,15 +587,17 @@ export const useTerp = create<TerpState>((set, get) => ({
     })),
   markNotificationsRead: () =>
     set((st) => ({ notifications: st.notifications.map((n) => ({ ...n, read: true })) })),
-  discardNotification: (id) =>
-    set((st) => ({ notifications: st.notifications.filter((n) => n.id !== id) })),
+  discardNotification: (id) => set((st) => ({ notifications: st.notifications.filter((n) => n.id !== id) })),
   discardAllNotifications: () => set({ notifications: [] }),
   discardNotificationsOfEndedSessions: (runningSessionIds) =>
     set((st) => {
       const notifications = st.notifications.filter((n) => runningSessionIds.has(n.sessionId));
       const stale = Object.keys(st.attentionSessionIds).filter((id) => !runningSessionIds.has(Number(id)));
-      const staleRaised = Object.keys(st.attentionRaisedAt).filter((id) => !runningSessionIds.has(Number(id)));
-      if (notifications.length === st.notifications.length && stale.length === 0 && staleRaised.length === 0) return st;
+      const staleRaised = Object.keys(st.attentionRaisedAt).filter(
+        (id) => !runningSessionIds.has(Number(id)),
+      );
+      if (notifications.length === st.notifications.length && stale.length === 0 && staleRaised.length === 0)
+        return st;
       const attentionSessionIds = { ...st.attentionSessionIds };
       for (const id of stale) delete attentionSessionIds[Number(id)];
       const attentionRaisedAt = { ...st.attentionRaisedAt };
@@ -619,9 +628,11 @@ export const useTerp = create<TerpState>((set, get) => ({
       else delete next[id];
       return { attentionSessionIds: next };
     }),
-  setAttentionIds: (ids) => set({ attentionSessionIds: Object.fromEntries(ids.map((id) => [id, true as const])) }),
+  setAttentionIds: (ids) =>
+    set({ attentionSessionIds: Object.fromEntries(ids.map((id) => [id, true as const])) }),
   watchingSessionIds: {},
-  setWatchingIds: (ids) => set({ watchingSessionIds: Object.fromEntries(ids.map((id) => [id, true as const])) }),
+  setWatchingIds: (ids) =>
+    set({ watchingSessionIds: Object.fromEntries(ids.map((id) => [id, true as const])) }),
 }));
 
 // Persist selected UI state (mode, focus tab, nav, bookmarks) across restarts.

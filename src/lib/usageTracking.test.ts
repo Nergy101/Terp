@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { currentView, usageEvents, type UsageSnapshot } from "./usageTracking";
 
-const base: UsageSnapshot = { view: "home", theme: "graphite" as UsageSnapshot["theme"], paletteOpen: false, cheatsheetOpen: false };
+const base: UsageSnapshot = {
+  view: "home",
+  theme: "graphite" as UsageSnapshot["theme"],
+  paletteOpen: false,
+  cheatsheetOpen: false,
+};
 
 describe("usageEvents", () => {
   it("logs nothing when nothing changed", () => {
@@ -9,7 +14,9 @@ describe("usageEvents", () => {
   });
 
   it("logs a visit to the new view", () => {
-    expect(usageEvents(base, { ...base, view: "diff" })).toEqual([{ kind: "view_visit", meta: { view: "diff" } }]);
+    expect(usageEvents(base, { ...base, view: "diff" })).toEqual([
+      { kind: "view_visit", meta: { view: "diff" } },
+    ]);
   });
 
   it("logs a theme change", () => {

@@ -1,9 +1,26 @@
 import { describe, expect, it } from "vitest";
 import type { ProjectInfo } from "@/lib/tauri";
-import { folderCommandScript, folderOptions, folderPromptContext, kindOf, promptFor, scopeOf, shellQuote } from "./quickActions";
+import {
+  folderCommandScript,
+  folderOptions,
+  folderPromptContext,
+  kindOf,
+  promptFor,
+  scopeOf,
+  shellQuote,
+} from "./quickActions";
 
 const project = (name: string, root: string, extra: Partial<ProjectInfo> = {}) =>
-  ({ name, path: `${root}/${name}`, root, branch: "main", dirty: false, ahead: 0, behind: 0, ...extra }) as ProjectInfo;
+  ({
+    name,
+    path: `${root}/${name}`,
+    root,
+    branch: "main",
+    dirty: false,
+    ahead: 0,
+    behind: 0,
+    ...extra,
+  }) as ProjectInfo;
 
 describe("quick action defaults", () => {
   it("old presets (no kind/scope) are project commands", () => {
@@ -16,7 +33,11 @@ describe("quick action defaults", () => {
 
 describe("folderOptions", () => {
   it("groups projects by root, sorted by label", () => {
-    const list = folderOptions([project("b", "/Users/x/zeta"), project("a", "/Users/x/alpha"), project("c", "/Users/x/alpha")]);
+    const list = folderOptions([
+      project("b", "/Users/x/zeta"),
+      project("a", "/Users/x/alpha"),
+      project("c", "/Users/x/alpha"),
+    ]);
     expect(list.map((f) => f.label)).toEqual(["~/alpha", "~/zeta"]);
     expect(list[0].projects.map((p) => p.name)).toEqual(["a", "c"]);
   });
@@ -39,7 +60,11 @@ describe("folderCommandScript", () => {
 });
 
 describe("prompts for a folder", () => {
-  const folder = { root: "/r", label: "~/r", projects: [project("a", "/r", { dirty: true, behind: 2 }), project("b", "/r")] };
+  const folder = {
+    root: "/r",
+    label: "~/r",
+    projects: [project("a", "/r", { dirty: true, behind: 2 }), project("b", "/r")],
+  };
   it("lists projects with their git state", () => {
     const text = folderPromptContext(folder);
     expect(text).toContain("- a (/r/a): branch main, uncommitted changes, behind 2");

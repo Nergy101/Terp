@@ -39,9 +39,7 @@ function SessionCards({
         <li key={s.id} className="rounded-sm border border-border/70 bg-panel2/40 px-1.5 py-1">
           <div className="flex items-center gap-1.5">
             <ProjectLogo cwd={s.cwd} agent={s.cli} size={16} className="shrink-0" title={s.cli} />
-            {isAgentSession(s) && (
-              <span className="chip !py-0 !px-1 text-[10.5px] text-accent">agent</span>
-            )}
+            {isAgentSession(s) && <span className="chip !py-0 !px-1 text-[10.5px] text-accent">agent</span>}
             <span className="ml-auto mono text-[11px] text-faint">
               {s.pid != null ? `pid ${s.pid}` : "—"}
             </span>
@@ -75,7 +73,7 @@ function SessionCards({
 }
 
 export function ContextPanel() {
-  const { selectedProject, selectedRoot, projects, setMode, setFocusTab, setFocusSessionId, pushToast } = useTerp();
+  const { selectedProject, selectedRoot, projects, setFocusTab, setFocusSessionId, pushToast } = useTerp();
   const qc = useQueryClient();
   const [newBranch, setNewBranch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -186,8 +184,8 @@ export function ContextPanel() {
           )}
         </div>
         <p className="text-[12px] text-dim px-1">
-          This folder is a workspace root, not a git repository itself. Pick a project in the
-          sidebar for branch, diff and worktree actions.
+          This folder is a workspace root, not a git repository itself. Pick a project in the sidebar for
+          branch, diff and worktree actions.
         </p>
       </div>
     );
@@ -295,9 +293,7 @@ export function ContextPanel() {
     );
   };
 
-  const extraWorktrees = (worktrees ?? []).filter(
-    (w) => w.path !== p.path && !w.path.endsWith("/" + p.name),
-  );
+  const extraWorktrees = (worktrees ?? []).filter((w) => w.path !== p.path && !w.path.endsWith("/" + p.name));
 
   return (
     <div className="h-full overflow-y-auto p-3 text-[14px]">
@@ -378,9 +374,7 @@ export function ContextPanel() {
           </button>
         </div>
         <div className="flex gap-2 mt-1.5 text-[13px]">
-          <span className={p.dirty ? "text-warn" : "text-faint"}>
-            {p.dirty ? "dirty" : "clean"}
-          </span>
+          <span className={p.dirty ? "text-warn" : "text-faint"}>{p.dirty ? "dirty" : "clean"}</span>
           {p.ahead > 0 && <span className="text-ok">↑{p.ahead}</span>}
           {p.behind > 0 && <span className="text-danger">↓{p.behind}</span>}
         </div>
@@ -469,9 +463,7 @@ export function ContextPanel() {
           <ul className="space-y-1">
             {extraWorktrees.map((w) => (
               <li key={w.path} className="flex items-center gap-1.5 text-[12.5px]">
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${w.dirty ? "bg-warn" : "bg-dim"}`}
-                />
+                <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${w.dirty ? "bg-warn" : "bg-dim"}`} />
                 <span className="mono text-muted truncate" title={w.path}>
                   {w.branch || w.path}
                 </span>

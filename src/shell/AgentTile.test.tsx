@@ -5,14 +5,7 @@ import { AgentTile } from "@/shell/AgentTile";
 const agents = ["claude", "vibe", "codex"];
 
 function renderTile(onStart = vi.fn()) {
-  render(
-    <AgentTile
-      agent="claude"
-      agents={agents}
-      title="Start a session"
-      onStart={onStart}
-    />,
-  );
+  render(<AgentTile agent="claude" agents={agents} title="Start a session" onStart={onStart} />);
   return onStart;
 }
 
@@ -61,9 +54,7 @@ describe("AgentTile", () => {
   });
 
   it("explains when the configured allowlist is empty", () => {
-    render(
-      <AgentTile agent="claude" agents={[]} title="Start a session" onStart={vi.fn()} />,
-    );
+    render(<AgentTile agent="claude" agents={[]} title="Start a session" onStart={vi.fn()} />);
     fireEvent.contextMenu(screen.getByRole("button", { name: "Start a session" }));
 
     expect(screen.getByText("No agents selected in Settings")).toBeTruthy();

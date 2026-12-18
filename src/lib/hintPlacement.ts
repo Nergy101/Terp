@@ -14,8 +14,18 @@ export interface Size {
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), Math.max(min, max));
 
-export function placeTooltip(anchor: Box, tooltip: Size, viewport: Size, gap = 8, margin = 6): { left: number; top: number } {
-  const left = clamp((anchor.left + anchor.right) / 2 - tooltip.width / 2, margin, viewport.width - tooltip.width - margin);
+export function placeTooltip(
+  anchor: Box,
+  tooltip: Size,
+  viewport: Size,
+  gap = 8,
+  margin = 6,
+): { left: number; top: number } {
+  const left = clamp(
+    (anchor.left + anchor.right) / 2 - tooltip.width / 2,
+    margin,
+    viewport.width - tooltip.width - margin,
+  );
   const above = anchor.top - gap - tooltip.height;
   const below = anchor.bottom + gap;
   const fitsAbove = above >= margin;

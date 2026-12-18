@@ -27,7 +27,9 @@ export function QuickReply({ sessionId, notificationId }: { sessionId: number; n
           {
             label: "Open session",
             onClick: () => {
-              const notification = useTerp.getState().notifications.find((item) => item.id === notificationId);
+              const notification = useTerp
+                .getState()
+                .notifications.find((item) => item.id === notificationId);
               if (notification) goIntoSession({ id: sessionId, cwd: notification.cwd });
             },
           },
@@ -43,7 +45,12 @@ export function QuickReply({ sessionId, notificationId }: { sessionId: number; n
     <div className="mt-2 flex flex-col gap-1.5">
       <div className="flex items-center gap-1.5">
         {QUICK_REPLIES.map((reply) => (
-          <button key={reply.label} className="btn-ghost !py-0.5 !px-2 text-[12.5px]" title={reply.hint} onClick={() => send(reply.keys)}>
+          <button
+            key={reply.label}
+            className="btn-ghost !py-0.5 !px-2 text-[12.5px]"
+            title={reply.hint}
+            onClick={() => send(reply.keys)}
+          >
             {reply.label}
           </button>
         ))}
@@ -55,7 +62,12 @@ export function QuickReply({ sessionId, notificationId }: { sessionId: number; n
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <button type="submit" className="p-1.5 rounded-sm text-accent hover:bg-accent-soft disabled:opacity-40" disabled={!text.trim()} title="Send (Enter)">
+        <button
+          type="submit"
+          className="p-1.5 rounded-sm text-accent hover:bg-accent-soft disabled:opacity-40"
+          disabled={!text.trim()}
+          title="Send (Enter)"
+        >
           <SendHorizontal size={14} />
         </button>
       </form>

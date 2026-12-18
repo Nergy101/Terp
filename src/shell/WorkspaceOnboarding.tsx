@@ -31,7 +31,7 @@ export function WorkspaceOnboarding() {
           ? {
               ...old,
               onboarding_completed: true,
-              tutorial_completed: paths.length === 0 ? true : old.tutorial_completed ?? false,
+              tutorial_completed: paths.length === 0 ? true : (old.tutorial_completed ?? false),
             }
           : old,
       );
@@ -93,8 +93,8 @@ export function WorkspaceOnboarding() {
         </div>
         <div className="p-5">
           <p className="text-[13.5px] leading-relaxed text-dim">
-            Pick one or more folders that contain your git projects. You can add or change them
-            later in Settings.
+            Pick one or more folders that contain your git projects. You can add or change them later in
+            Settings.
           </p>
 
           {folders.length > 0 && (

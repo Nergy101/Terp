@@ -38,13 +38,24 @@ const PROJECTS = [
   project("repos", "infra"),
 ];
 const WORKTREES: WorktreeOverview[] = [
-  { project: `${HOME}/code/api`, project_name: "api", path: `${HOME}/code/api.feat-rate-limit`, branch: "feat/rate-limit", dirty: false, last_active: 0 },
+  {
+    project: `${HOME}/code/api`,
+    project_name: "api",
+    path: `${HOME}/code/api.feat-rate-limit`,
+    branch: "feat/rate-limit",
+    dirty: false,
+    last_active: 0,
+  },
 ];
 
 describe("buildSessionLanes", () => {
   it("groups sessions by project and puts the lane that needs you first", () => {
     const lanes = buildSessionLanes(
-      [session(1, "claude", "code/api", 1), session(2, "vibe", "code/web", 300), session(3, "codex", "repos/infra", 1)],
+      [
+        session(1, "claude", "code/api", 1),
+        session(2, "vibe", "code/web", 300),
+        session(3, "codex", "repos/infra", 1),
+      ],
       PROJECTS,
       WORKTREES,
       NOW,
@@ -77,7 +88,13 @@ describe("buildSessionLanes", () => {
 
   it("ignores sessions that are not running and keeps a stable name order on ties", () => {
     const exited = { ...session(7, "claude", "code/web", 1), status: "exited" as const };
-    const lanes = buildSessionLanes([session(3, "codex", "repos/infra", 1), session(1, "claude", "code/api", 1), exited], PROJECTS, WORKTREES, NOW, {});
+    const lanes = buildSessionLanes(
+      [session(3, "codex", "repos/infra", 1), session(1, "claude", "code/api", 1), exited],
+      PROJECTS,
+      WORKTREES,
+      NOW,
+      {},
+    );
     expect(lanes.map((l) => l.project?.name)).toEqual(["api", "infra"]);
   });
 });

@@ -4,8 +4,10 @@ import type { CommandPreset, ProjectInfo } from "@/lib/tauri";
 export type ActionKind = "command" | "prompt";
 export type ActionScope = "project" | "folder";
 
-export const kindOf = (p: Pick<CommandPreset, "kind">): ActionKind => (p.kind === "prompt" ? "prompt" : "command");
-export const scopeOf = (p: Pick<CommandPreset, "scope">): ActionScope => (p.scope === "folder" ? "folder" : "project");
+export const kindOf = (p: Pick<CommandPreset, "kind">): ActionKind =>
+  p.kind === "prompt" ? "prompt" : "command";
+export const scopeOf = (p: Pick<CommandPreset, "scope">): ActionScope =>
+  p.scope === "folder" ? "folder" : "project";
 
 /** A workspace root that holds projects (a "folder" on the Home page). */
 export interface FolderOption {
@@ -45,7 +47,11 @@ export function folderCommandScript(command: string, projects: ProjectInfo[]): s
 /** Context for a prompt that targets a whole folder: which projects it holds and their git state. */
 export function folderPromptContext(folder: Pick<FolderOption, "root" | "projects">): string {
   const rows = folder.projects.map((p) => {
-    const state = [p.dirty ? "uncommitted changes" : "clean", p.ahead > 0 ? `ahead ${p.ahead}` : "", p.behind > 0 ? `behind ${p.behind}` : ""]
+    const state = [
+      p.dirty ? "uncommitted changes" : "clean",
+      p.ahead > 0 ? `ahead ${p.ahead}` : "",
+      p.behind > 0 ? `behind ${p.behind}` : "",
+    ]
       .filter(Boolean)
       .join(", ");
     return `- ${p.name} (${p.path}): branch ${p.branch ?? "(detached)"}, ${state}`;
@@ -54,8 +60,13 @@ export function folderPromptContext(folder: Pick<FolderOption, "root" | "project
 }
 
 /** The text sent to the agent: folder prompts get the project list in front. */
-export function promptFor(preset: Pick<CommandPreset, "command" | "scope">, folder: FolderOption | undefined): string {
-  return scopeOf(preset) === "folder" && folder ? folderPromptContext(folder) + preset.command : preset.command;
+export function promptFor(
+  preset: Pick<CommandPreset, "command" | "scope">,
+  folder: FolderOption | undefined,
+): string {
+  return scopeOf(preset) === "folder" && folder
+    ? folderPromptContext(folder) + preset.command
+    : preset.command;
 }
 
 export interface Suggestion {
@@ -100,14 +111,29 @@ export const GIT_COMMAND_SUGGESTIONS: Suggestion[] = [
 ];
 
 export const PROMPT_SUGGESTIONS: Suggestion[] = [
-  { label: "Review changes", text: "Review my uncommitted changes. Point out bugs, risky spots and anything missing, then suggest fixes." },
-  { label: "Explain repo", text: "Explain what this project does, how it is organised and where to start reading." },
-  { label: "Add tests", text: "Find the least-tested important code and add focused tests for it. Run them." },
-  { label: "Update deps", text: "Check for outdated or vulnerable dependencies and update the safe ones. Run the tests afterwards." },
-  { label: "Commit nicely", text: "Group my uncommitted changes into sensible commits with good messages. Do not push." },
+  {
+    label: "Review changes",
+    text: "Review my uncommitted changes. Point out bugs, risky spots and anything missing, then suggest fixes.",
+  },
+  {
+    label: "Explain repo",
+    text: "Explain what this project does, how it is organised and where to start reading.",
+  },
+  {
+    label: "Add tests",
+    text: "Find the least-tested important code and add focused tests for it. Run them.",
+  },
+  {
+    label: "Update deps",
+    text: "Check for outdated or vulnerable dependencies and update the safe ones. Run the tests afterwards.",
+  },
+  {
+    label: "Commit nicely",
+    text: "Group my uncommitted changes into sensible commits with good messages. Do not push.",
+  },
 ];
 
 export function commandSuggestions(scope: ActionScope, project: ProjectInfo | null): Suggestion[] {
-  const stack = scope === "project" && project?.stack ? COMMAND_SUGGESTIONS[project.stack] ?? [] : [];
+  const stack = scope === "project" && project?.stack ? (COMMAND_SUGGESTIONS[project.stack] ?? []) : [];
   return [...stack, ...GIT_COMMAND_SUGGESTIONS];
 }

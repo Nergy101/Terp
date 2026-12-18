@@ -253,18 +253,11 @@ fn strip_html(s: &str) -> String {
 
 fn fetch_linear_issue(id: &str, _team: Option<&str>) -> Result<Issue> {
     let cfg = crate::config::load_config().unwrap_or_default();
-    let key = cfg
-        .trackers
-        .linear
-        .api_key
-        .clone()
-        .or_else(|| std::env::var("LINEAR_API_KEY").ok())
-        .filter(|k| !k.trim().is_empty())
-        .ok_or_else(|| {
-            anyhow::anyhow!(
-                "Linear needs an API key: set LINEAR_API_KEY or [trackers.linear] api_key in ~/.terp/config.toml"
-            )
-        })?;
+    let key = crate::config::linear_api_key(&cfg).ok_or_else(|| {
+        anyhow::anyhow!(
+            "Linear needs an API key: set LINEAR_API_KEY, store it in the OS keychain, or set [trackers.linear] api_key in ~/.terp/config.toml"
+        )
+    })?;
     let query = serde_json::json!({
         "query": "query($id: String!) { issue(id: $id) { identifier title description state { name } url comments { nodes { body } } } }",
         "variables": { "id": id }

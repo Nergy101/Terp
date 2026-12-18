@@ -163,24 +163,190 @@ pub fn load_config() -> Result<TerpConfig> {
     }
     match load_config_from(&path) {
         Ok(mut cfg) => {
+            let mut dirty = false;
             // Migration: older configs predate `agent_modes` — materialize the
             // built-in defaults (vibe → smart-approve) so they take effect.
             if cfg.agent_modes.is_empty() {
                 cfg.agent_modes = default_agent_modes();
+                dirty = true;
+            }
+            // Best-effort migration: move plaintext Linear API key into the OS keychain.
+            // Only clear the TOML entry after verifying the keychain round-trip succeeds.
+            if let Some(key) = cfg
+                .trackers
+                .linear
+                .api_key
+                .as_deref()
+                .map(str::trim)
+                .filter(|k| !k.is_empty())
+                .map(str::to_string)
+            {
+                if set_linear_api_key(Some(&key)).is_ok()
+                    && read_keyring_linear_key().as_deref() == Some(key.as_str())
+                {
+                    cfg.trackers.linear.api_key = None;
+                    dirty = true;
+                }
+            }
+            if dirty {
                 let _ = save_config(&cfg);
             }
             Ok(cfg)
         }
         Err(e) => {
             eprintln!("[terp] config parse error, using defaults: {e}");
-            std::fs::write(
-                path.with_extension("toml.broken"),
-                std::fs::read_to_string(&path).unwrap_or_default(),
-            )
-            .ok();
+            let _ = write_atomic(
+                &path.with_extension("toml.broken"),
+                std::fs::read_to_string(&path)
+                    .unwrap_or_default()
+                    .as_bytes(),
+            );
             Ok(default_config())
         }
     }
+}
+
+const KEYRING_SERVICE: &str = "terp";
+const LINEAR_KEY_ACCOUNT: &str = "linear_api_key";
+
+fn read_keyring_linear_key() -> Option<String> {
+    keyring::Entry::new(KEYRING_SERVICE, LINEAR_KEY_ACCOUNT)
+        .ok()?
+        .get_password()
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+/// Resolve the Linear API key: `LINEAR_API_KEY` env var → OS keychain → legacy config field.
+pub fn linear_api_key(cfg: &TerpConfig) -> Option<String> {
+    std::env::var("LINEAR_API_KEY")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(read_keyring_linear_key)
+        .or_else(|| {
+            cfg.trackers
+                .linear
+                .api_key
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        })
+}
+
+/// Store (or clear when `None`/empty) the Linear API key in the OS keychain.
+pub fn set_linear_api_key(key: Option<&str>) -> Result<()> {
+    let entry = keyring::Entry::new(KEYRING_SERVICE, LINEAR_KEY_ACCOUNT)
+        .context("open OS keychain entry")?;
+    match key.map(str::trim).filter(|k| !k.is_empty()) {
+        Some(secret) => entry
+            .set_password(secret)
+            .context("save Linear API key to OS keychain")?,
+        None => {
+            let _ = entry.delete_password();
+        }
+    }
+    Ok(())
+}
+
+/// Parse a CLI argument string respecting single quotes, double quotes, and backslash escapes.
+pub fn split_args(raw: &str) -> Result<Vec<String>, String> {
+    let mut args = Vec::new();
+    let mut current = String::new();
+    let mut in_token = false;
+    let mut quote: Option<char> = None;
+    let mut chars = raw.chars().peekable();
+    while let Some(c) = chars.next() {
+        match quote {
+            Some('\'') => {
+                if c == '\'' {
+                    quote = None;
+                } else {
+                    current.push(c);
+                }
+            }
+            Some('"') => match c {
+                '"' => quote = None,
+                '\\' => {
+                    if let Some(&next) = chars.peek() {
+                        if matches!(next, '"' | '\\' | '$' | '`') {
+                            current.push(chars.next().unwrap());
+                        } else {
+                            current.push('\\');
+                        }
+                    } else {
+                        current.push('\\');
+                    }
+                }
+                _ => current.push(c),
+            },
+            None => match c {
+                c if c.is_whitespace() => {
+                    if in_token {
+                        args.push(std::mem::take(&mut current));
+                        in_token = false;
+                    }
+                }
+                '\'' | '"' => {
+                    quote = Some(c);
+                    in_token = true;
+                }
+                '\\' => {
+                    in_token = true;
+                    if let Some(next) = chars.next() {
+                        current.push(next);
+                    }
+                }
+                _ => {
+                    current.push(c);
+                    in_token = true;
+                }
+            },
+            Some(_) => unreachable!(),
+        }
+    }
+    if quote.is_some() {
+        return Err("unterminated quote in extra arguments".to_string());
+    }
+    if in_token {
+        args.push(current);
+    }
+    Ok(args)
+}
+
+fn config_lock() -> &'static std::sync::Mutex<()> {
+    static LOCK: std::sync::OnceLock<std::sync::Mutex<()>> = std::sync::OnceLock::new();
+    LOCK.get_or_init(|| std::sync::Mutex::new(()))
+}
+
+/// Write bytes via a sibling temporary file, flush to disk, and atomically rename into place.
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    use std::io::Write as _;
+    let parent = path.parent().context("config path has no parent")?;
+    std::fs::create_dir_all(parent)?;
+    let tmp = parent.join(format!(
+        ".{}.tmp-{}",
+        path.file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("config"),
+        uuid::Uuid::new_v4()
+    ));
+    let mut file = std::fs::File::create(&tmp)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    drop(file);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o600));
+    }
+    if let Err(e) = std::fs::rename(&tmp, path) {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e.into());
+    }
+    Ok(())
 }
 
 pub fn load_config_from(path: &Path) -> Result<TerpConfig> {
@@ -194,12 +360,9 @@ pub fn load_config_from(path: &Path) -> Result<TerpConfig> {
 }
 
 pub fn save_config(cfg: &TerpConfig) -> Result<()> {
-    let dir = terp_dir()?;
-    std::fs::create_dir_all(&dir)?;
-    let path = config_path()?;
+    let _guard = config_lock().lock().unwrap_or_else(|e| e.into_inner());
     let text = toml::to_string_pretty(cfg)?;
-    std::fs::write(&path, text)?;
-    Ok(())
+    write_atomic(&config_path()?, text.as_bytes())
 }
 
 /// Fresh configs start with no workspace folders. The first-run UI asks the
@@ -400,7 +563,8 @@ pub fn agent_mode_args(cfg: &TerpConfig, cli: &str, mode: Option<&str>) -> Vec<S
         .into_iter()
         .find(|d| d.name == mode)
     {
-        return def.args.split_whitespace().map(|s| s.to_string()).collect();
+        return split_args(&def.args)
+            .unwrap_or_else(|_| def.args.split_whitespace().map(|s| s.to_string()).collect());
     }
     let flag = |args: &[&str]| args.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     match base.as_str() {
@@ -459,10 +623,8 @@ pub fn config_text() -> Result<String> {
 pub fn save_config_text(text: &str) -> Result<()> {
     // Validate first.
     let _: TerpConfig = toml::from_str(text).context("invalid TOML")?;
-    let dir = terp_dir()?;
-    std::fs::create_dir_all(&dir)?;
-    std::fs::write(config_path()?, text)?;
-    Ok(())
+    let _guard = config_lock().lock().unwrap_or_else(|e| e.into_inner());
+    write_atomic(&config_path()?, text.as_bytes())
 }
 
 #[cfg(test)]
@@ -480,6 +642,21 @@ mod mode_tests {
             agent_mode_args(&cfg, "vibe", Some("smart-approve")),
             vec!["--approval-policy".to_string(), "smart-approve".to_string()]
         );
+    }
+
+    #[test]
+    fn split_args_preserves_quotes_and_escapes() {
+        assert_eq!(
+            split_args(r#"--system-prompt "be brief" --dir '/My Folder' --flag\ val"#).unwrap(),
+            vec![
+                "--system-prompt",
+                "be brief",
+                "--dir",
+                "/My Folder",
+                "--flag val"
+            ]
+        );
+        assert!(split_args("--msg \"unterminated").is_err());
     }
 
     #[test]

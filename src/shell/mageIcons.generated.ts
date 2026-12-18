@@ -7,1033 +7,1033 @@ export interface IconNode {
 }
 
 export const MAGE_ICONS: Record<string, IconNode[]> = {
- "multiply": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M19 5L5 19m14 0L5 5"
-   },
-   "children": []
-  }
- ],
- "multiply-circle": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m15.958 8.042l-7.916 7.916m7.916 0L8.042 8.042M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19"
-   },
-   "children": []
-  }
- ],
- "exclamation-square": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor"
-   },
-   "children": [
+  multiply: [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      "stroke-width": "1.5",
-      "d": "M11.958 7.563v6.166"
-     },
-     "children": []
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M19 5L5 19m14 0L5 5",
+      },
+      children: [],
     },
+  ],
+  "multiply-circle": [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      "stroke-width": "2",
-      "d": "M12 17.139h-.009"
-     },
-     "children": []
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m15.958 8.042l-7.916 7.916m7.916 0L8.042 8.042M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19",
+      },
+      children: [],
     },
+  ],
+  "exclamation-square": [
     {
-     "tag": "rect",
-     "attrs": {
-      "width": "18.5",
-      "height": "18.5",
-      "x": "2.75",
-      "y": "2.75",
-      "stroke-width": "1.5",
-      "rx": "6"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "arrow-down": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M12 20V4"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "m4.34 12.968l6.572 6.572a1.53 1.53 0 0 0 2.176 0l6.573-6.572"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "arrow-up": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M12 4v16"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "M19.66 11.033L13.089 4.46a1.53 1.53 0 0 0-2.176 0L4.34 11.033"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "arrow-right": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M20 12H4"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "m12.968 19.66l6.572-6.572a1.53 1.53 0 0 0 0-2.176L12.968 4.34"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "notification-bell": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M11.962 17.986h6.81a1.555 1.555 0 0 0 1.512-2.175c-.36-1.088-1.795-2.393-1.795-3.677c0-2.85 0-3.6-1.404-5.276a5 5 0 0 0-1.653-1.283l-.783-.38a1.1 1.1 0 0 1-.511-.73a2.023 2.023 0 0 0-2.176-1.707a2.023 2.023 0 0 0-2.12 1.707a1.09 1.09 0 0 1-.567.73l-.783.38A5 5 0 0 0 6.84 6.858c-1.403 1.676-1.403 2.426-1.403 5.276c0 1.284-1.37 2.458-1.73 3.611c-.217.697-.337 2.241 1.48 2.241z"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M15.225 17.986a3.2 3.2 0 0 1-3.263 3.263A3.195 3.195 0 0 1 8.7 17.986"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "notification-bell-fill": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "currentColor",
-    "d": "M21.161 16.656a2.26 2.26 0 0 1-.41 1.088a2.27 2.27 0 0 1-1.89 1h-2.94a4.4 4.4 0 0 1-.23.788a4 4 0 0 1-2.18 2.178c-.495.2-1.026.298-1.56.29h-.08a3.9 3.9 0 0 1-1.44-.29a3.75 3.75 0 0 1-1.32-.87a3.85 3.85 0 0 1-.87-1.308a4.4 4.4 0 0 1-.23-.789h-2.82a2.24 2.24 0 0 1-1.94-.849a2.78 2.78 0 0 1-.26-2.367a6.7 6.7 0 0 1 .88-1.618a3.83 3.83 0 0 0 .82-1.768c0-2.886 0-3.865 1.58-5.743a5.7 5.7 0 0 1 1.9-1.478l.78-.38a.4.4 0 0 0 .1-.09a.3.3 0 0 0 .06-.13a3 3 0 0 1 1.905-2.142a3 3 0 0 1 2.835.434a2.72 2.72 0 0 1 1 1.758v.1a.35.35 0 0 0 .11.1l.72.35c.73.35 1.378.85 1.9 1.468c1.58 1.888 1.58 2.867 1.58 5.753c.134.69.44 1.336.89 1.878c.36.481.652 1.009.87 1.568c.164.332.247.698.24 1.069"
-   },
-   "children": []
-  }
- ],
- "check": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m4.5 11.795l4.221 4.221a1.596 1.596 0 0 0 2.272 0L19.5 7.51"
-   },
-   "children": []
-  }
- ],
- "check-circle": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "m6.9 12.087l2.664 2.663a1.01 1.01 0 0 0 1.433 0l5.367-5.368"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "chevron-down": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m4 8.417l6.587 6.587a2.013 2.013 0 0 0 2.826 0L20 8.417"
-   },
-   "children": []
-  }
- ],
- "chevron-right": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m8.417 20l6.587-6.587a2.013 2.013 0 0 0 0-2.826L8.417 4"
-   },
-   "children": []
-  }
- ],
- "double-arrow-left": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m18.64 19l-5.763-5.763a1.737 1.737 0 0 1 0-2.474L18.64 5m-7 14l-5.763-5.763a1.74 1.74 0 0 1 0-2.474L11.64 5"
-   },
-   "children": []
-  }
- ],
- "double-arrow-right": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m5.36 19l5.763-5.763a1.74 1.74 0 0 0 0-2.474L5.36 5m7 14l5.763-5.763a1.74 1.74 0 0 0 0-2.474L12.36 5"
-   },
-   "children": []
-  }
- ],
- "copy": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M18.327 7.286h-8.044a1.93 1.93 0 0 0-1.925 1.938v10.088c0 1.07.862 1.938 1.925 1.938h8.044a1.93 1.93 0 0 0 1.925-1.938V9.224c0-1.07-.862-1.938-1.925-1.938"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M15.642 7.286V4.688c0-.514-.203-1.007-.564-1.37a1.92 1.92 0 0 0-1.361-.568H5.673c-.51 0-1 .204-1.36.568a1.95 1.95 0 0 0-.565 1.37v10.088c0 .514.203 1.007.564 1.37s.85.568 1.361.568h2.685"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "download": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M12 15.238V3.213"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "m7.375 10.994l3.966 3.966a.937.937 0 0 0 1.318 0l3.966-3.966"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "M2.75 13.85v4.625a2.313 2.313 0 0 0 2.313 2.313h13.874a2.313 2.313 0 0 0 2.313-2.313V13.85"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "external-link": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M18.607 11.035v7.929a2.27 2.27 0 0 1-2.3 2.286H5.05a2.27 2.27 0 0 1-2.299-2.3V7.693a2.273 2.273 0 0 1 2.3-2.3h7.928M21.25 2.75L10.679 13.321M15.964 2.75h5.286v5.286"
-   },
-   "children": []
-  }
- ],
- "file": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M14.186 2.753v3.596c0 .487.194.955.54 1.3a1.85 1.85 0 0 0 1.306.539h4.125"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M20.25 8.568v8.568a4.25 4.25 0 0 1-1.362 2.97a4.28 4.28 0 0 1-3.072 1.14h-7.59a4.3 4.3 0 0 1-3.1-1.124a4.26 4.26 0 0 1-1.376-2.986V6.862a4.25 4.25 0 0 1 1.362-2.97a4.28 4.28 0 0 1 3.072-1.14h5.714a3.5 3.5 0 0 1 2.361.905l2.96 2.722a2.97 2.97 0 0 1 1.031 2.189"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "folder": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M21.25 9.883v7.698a3.083 3.083 0 0 1-3.083 3.083H5.833a3.083 3.083 0 0 1-3.083-3.083V6.419a3.083 3.083 0 0 1 3.083-3.083h3.084a3.08 3.08 0 0 1 2.57 1.377l.873 1.326a1.75 1.75 0 0 0 1.449.77h4.358a3.084 3.084 0 0 1 3.083 3.074"
-   },
-   "children": []
-  }
- ],
- "folder-open": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M7.375 16.047h9.25m4.625-6.164v7.698a3.083 3.083 0 0 1-3.083 3.083H5.833a3.083 3.083 0 0 1-3.083-3.083V6.419a3.083 3.083 0 0 1 3.083-3.083h3.084a3.08 3.08 0 0 1 2.57 1.377l.873 1.326a1.75 1.75 0 0 0 1.449.77h4.358a3.084 3.084 0 0 1 3.083 3.074"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "m11.517 4.723l6.927-1.11a1.53 1.53 0 0 1 1.778 1.521v2.457"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "folder-plus": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M11.993 10.307v6.874m-3.43-3.437h6.874"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "M21.25 9.883v7.698a3.083 3.083 0 0 1-3.083 3.083H5.833a3.083 3.083 0 0 1-3.083-3.083V6.419a3.083 3.083 0 0 1 3.083-3.083h3.084a3.08 3.08 0 0 1 2.57 1.377l.873 1.326a1.75 1.75 0 0 0 1.449.77h4.358a3.084 3.084 0 0 1 3.083 3.074"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "globe": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M12 21.5c2.332 0 4.222-4.253 4.222-9.5S14.332 2.5 12 2.5S7.778 6.753 7.778 12s1.89 9.5 4.222 9.5M2.5 12h19"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "information-circle": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-width": "1.5",
-      "d": "M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19m.005-4.222v-6.333"
-     },
-     "children": []
-    },
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-width": "2",
-      "d": "M11.956 7.443h.01"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "keyboard": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M19.981 6.583H4.02c-.701 0-1.269.647-1.269 1.444v7.946c0 .797.568 1.444 1.269 1.444h15.96c.701 0 1.269-.647 1.269-1.444V8.027c0-.797-.568-1.444-1.269-1.444M9.357 13.806h5.286m2.748 0h1.058m-11.84 0H5.55m.001-3.612H6.61m2.885 0h1.057m2.896 0h1.057m2.886 0h1.058"
-   },
-   "children": []
-  }
- ],
- "moon": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M21.182 14.86A9.474 9.474 0 1 1 9.139 2.819a1.053 1.053 0 0 1 1.38 1.295a7.7 7.7 0 0 0-.085 4.642a7 7 0 0 0 4.81 4.811c1.52.45 3.14.42 4.643-.084a1.053 1.053 0 0 1 1.295 1.379"
-   },
-   "children": []
-  }
- ],
- "sun": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none"
-   },
-   "children": [
-    {
-     "tag": "g",
-     "attrs": {
-      "stroke": "currentColor",
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      "stroke-width": "1.5",
-      "clip-path": "url(#SVGXv8lpc2Y)"
-     },
-     "children": [
-      {
-       "tag": "path",
-       "attrs": {
-        "d": "M12 17.885a5.885 5.885 0 1 0 0-11.77a5.885 5.885 0 0 0 0 11.77m-9.281-5.879H1.5m21 0h-1.207m-9.287-9.287V1.5m0 21v-1.207M5.435 5.435l-.859-.859m14.848 14.848l-.86-.86m.001-13.129l.858-.859M4.576 19.424l.86-.86"
-       },
-       "children": []
-      }
-     ]
-    },
-    {
-     "tag": "defs",
-     "attrs": {},
-     "children": [
-      {
-       "tag": "clipPath",
-       "attrs": {
-        "id": "SVGXv8lpc2Y"
-       },
-       "children": [
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+      },
+      children: [
         {
-         "tag": "path",
-         "attrs": {
-          "fill": "#fff",
-          "d": "M0 0h24v24H0z"
-         },
-         "children": []
-        }
-       ]
-      }
-     ]
-    }
-   ]
-  }
- ],
- "play": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M5.644 5.025V18.97a1.533 1.533 0 0 0 2.467 1.21l9.656-7.509a1.532 1.532 0 0 0-.092-2.483L8.019 3.753a1.533 1.533 0 0 0-2.375 1.272"
-   },
-   "children": []
-  }
- ],
- "plus": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M12 4.5v15m7.5-7.5h-15"
-   },
-   "children": []
-  }
- ],
- "refresh": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M17.605 7.705A7.9 7.9 0 0 0 12 5.382a7.93 7.93 0 0 0-7.929 7.929A7.94 7.94 0 0 0 12 21.25a7.94 7.94 0 0 0 7.929-7.94"
-     },
-     "children": []
+          tag: "path",
+          attrs: {
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+            "stroke-width": "1.5",
+            d: "M11.958 7.563v6.166",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+            "stroke-width": "2",
+            d: "M12 17.139h-.009",
+          },
+          children: [],
+        },
+        {
+          tag: "rect",
+          attrs: {
+            width: "18.5",
+            height: "18.5",
+            x: "2.75",
+            y: "2.75",
+            "stroke-width": "1.5",
+            rx: "6",
+          },
+          children: [],
+        },
+      ],
     },
+  ],
+  "arrow-down": [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "m16.88 2.75l.95 3.858a1.33 1.33 0 0 1-.97 1.609l-3.869.948"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "reload": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M18.024 7.043A8.374 8.374 0 0 0 3.74 12.955"
-     },
-     "children": []
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M12 20V4",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "m4.34 12.968l6.572 6.572a1.53 1.53 0 0 0 2.176 0l6.573-6.572",
+          },
+          children: [],
+        },
+      ],
     },
+  ],
+  "arrow-up": [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "m17.35 2.75l.832 3.372a1.123 1.123 0 0 1-.854 1.382l-3.372.843"
-     },
-     "children": []
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M12 4v16",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "M19.66 11.033L13.089 4.46a1.53 1.53 0 0 0-2.176 0L4.34 11.033",
+          },
+          children: [],
+        },
+      ],
     },
+  ],
+  "arrow-right": [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M5.976 16.957a8.374 8.374 0 0 0 14.285-5.912"
-     },
-     "children": []
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M20 12H4",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "m12.968 19.66l6.572-6.572a1.53 1.53 0 0 0 0-2.176L12.968 4.34",
+          },
+          children: [],
+        },
+      ],
     },
+  ],
+  "notification-bell": [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "m6.65 21.25l-.832-3.372a1.124 1.124 0 0 1 .855-1.382l3.371-.843"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "reload-reverse": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M18.024 16.957A8.373 8.373 0 0 1 3.74 11.045"
-     },
-     "children": []
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            d: "M11.962 17.986h6.81a1.555 1.555 0 0 0 1.512-2.175c-.36-1.088-1.795-2.393-1.795-3.677c0-2.85 0-3.6-1.404-5.276a5 5 0 0 0-1.653-1.283l-.783-.38a1.1 1.1 0 0 1-.511-.73a2.023 2.023 0 0 0-2.176-1.707a2.023 2.023 0 0 0-2.12 1.707a1.09 1.09 0 0 1-.567.73l-.783.38A5 5 0 0 0 6.84 6.858c-1.403 1.676-1.403 2.426-1.403 5.276c0 1.284-1.37 2.458-1.73 3.611c-.217.697-.337 2.241 1.48 2.241z",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            d: "M15.225 17.986a3.2 3.2 0 0 1-3.263 3.263A3.195 3.195 0 0 1 8.7 17.986",
+          },
+          children: [],
+        },
+      ],
     },
+  ],
+  "notification-bell-fill": [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "m17.35 21.25l.832-3.372a1.123 1.123 0 0 0-.854-1.382l-3.372-.843"
-     },
-     "children": []
+      tag: "path",
+      attrs: {
+        fill: "currentColor",
+        d: "M21.161 16.656a2.26 2.26 0 0 1-.41 1.088a2.27 2.27 0 0 1-1.89 1h-2.94a4.4 4.4 0 0 1-.23.788a4 4 0 0 1-2.18 2.178c-.495.2-1.026.298-1.56.29h-.08a3.9 3.9 0 0 1-1.44-.29a3.75 3.75 0 0 1-1.32-.87a3.85 3.85 0 0 1-.87-1.308a4.4 4.4 0 0 1-.23-.789h-2.82a2.24 2.24 0 0 1-1.94-.849a2.78 2.78 0 0 1-.26-2.367a6.7 6.7 0 0 1 .88-1.618a3.83 3.83 0 0 0 .82-1.768c0-2.886 0-3.865 1.58-5.743a5.7 5.7 0 0 1 1.9-1.478l.78-.38a.4.4 0 0 0 .1-.09a.3.3 0 0 0 .06-.13a3 3 0 0 1 1.905-2.142a3 3 0 0 1 2.835.434a2.72 2.72 0 0 1 1 1.758v.1a.35.35 0 0 0 .11.1l.72.35c.73.35 1.378.85 1.9 1.468c1.58 1.888 1.58 2.867 1.58 5.753c.134.69.44 1.336.89 1.878c.36.481.652 1.009.87 1.568c.164.332.247.698.24 1.069",
+      },
+      children: [],
     },
+  ],
+  check: [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "M5.976 7.043a8.373 8.373 0 0 1 14.285 5.912"
-     },
-     "children": []
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m4.5 11.795l4.221 4.221a1.596 1.596 0 0 0 2.272 0L19.5 7.51",
+      },
+      children: [],
     },
+  ],
+  "check-circle": [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "m6.65 2.75l-.832 3.372a1.124 1.124 0 0 0 .855 1.382l3.371.843"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "search": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M10.783 18.828a8.05 8.05 0 0 0 7.439-4.955a8.03 8.03 0 0 0-1.737-8.765a8.045 8.045 0 0 0-13.735 5.68c0 2.131.846 4.174 2.352 5.681a8.05 8.05 0 0 0 5.68 2.359m5.706-2.337l4.762 4.759"
-   },
-   "children": []
-  }
- ],
- "settings": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M12.132 15.404a3.364 3.364 0 1 0 0-6.728a3.364 3.364 0 0 0 0 6.728"
-     },
-     "children": []
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            d: "m6.9 12.087l2.664 2.663a1.01 1.01 0 0 0 1.433 0l5.367-5.368",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            d: "M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19",
+          },
+          children: [],
+        },
+      ],
     },
+  ],
+  "chevron-down": [
     {
-     "tag": "path",
-     "attrs": {
-      "d": "M20.983 15.094a9.4 9.4 0 0 1-1.802 3.1l-2.124-.482a7.25 7.25 0 0 1-2.801 1.56l-.574 2.079a9.5 9.5 0 0 1-1.63.149a9 9 0 0 1-2.032-.23l-.609-2.146a7.5 7.5 0 0 1-2.457-1.493l-2.1.54a9.4 9.4 0 0 1-1.837-3.33l1.55-1.722a7.2 7.2 0 0 1 .069-2.652L3.107 8.872a9.4 9.4 0 0 1 2.067-3.353l2.17.54A7.7 7.7 0 0 1 9.319 4.91l.574-2.124a9 9 0 0 1 2.17-.287c.585 0 1.17.054 1.745.16l.551 2.113c.83.269 1.608.68 2.296 1.217l2.182-.563a9.4 9.4 0 0 1 2.043 3.1l-1.48 1.607a7.4 7.4 0 0 1 .068 3.364z"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "stars-a": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m14.92 3.582l-.624 1.86a4.75 4.75 0 0 1-3.029 3.031l-1.882.625a.316.316 0 0 0 0 .602l1.882.625a4.74 4.74 0 0 1 3.005 3.007l.625 1.884a.317.317 0 0 0 .6 0l.649-1.86a4.75 4.75 0 0 1 3.005-3.007l1.881-.625a.316.316 0 0 0 0-.602l-1.858-.649a4.74 4.74 0 0 1-3.028-3.031l-.625-1.884a.317.317 0 0 0-.6.024m-8.062 8.601l-.446 1.328a3.4 3.4 0 0 1-2.163 2.165l-1.345.447a.225.225 0 0 0-.112.347a.23.23 0 0 0 .112.083l1.345.446a3.39 3.39 0 0 1 2.146 2.148l.446 1.346a.226.226 0 0 0 .43 0l.462-1.329a3.4 3.4 0 0 1 2.146-2.148l1.345-.446a.226.226 0 0 0 0-.43l-1.328-.464a3.39 3.39 0 0 1-2.163-2.165l-.446-1.345a.226.226 0 0 0-.43.017"
-   },
-   "children": []
-  }
- ],
- "stop": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M17.25 5H6.75A1.75 1.75 0 0 0 5 6.75v10.5c0 .966.784 1.75 1.75 1.75h10.5A1.75 1.75 0 0 0 19 17.25V6.75A1.75 1.75 0 0 0 17.25 5"
-   },
-   "children": []
-  }
- ],
- "trash-2": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M5.47 6.015v12.514a2.72 2.72 0 0 0 2.721 2.721h7.618a2.72 2.72 0 0 0 2.72-2.72V6.014m-15.235.001h17.412"
-     },
-     "children": []
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m4 8.417l6.587 6.587a2.013 2.013 0 0 0 2.826 0L20 8.417",
+      },
+      children: [],
     },
+  ],
+  "chevron-right": [
     {
-     "tag": "path",
-     "attrs": {
-      "d": "M8.735 6.015V4.382a1.63 1.63 0 0 1 1.633-1.632h3.264a1.63 1.63 0 0 1 1.633 1.632v1.633"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "user": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M19.618 21.25c0-3.602-4.016-6.53-7.618-6.53s-7.618 2.928-7.618 6.53M12 11.456a4.353 4.353 0 1 0 0-8.706a4.353 4.353 0 0 0 0 8.706"
-   },
-   "children": []
-  }
- ],
- "zap": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m13.058 2.577l-7.941 10.74a.61.61 0 0 0-.068.597a.54.54 0 0 0 .188.235a.47.47 0 0 0 .273.084h5.986l-.907 7.023a.24.24 0 0 0 .027.135a.2.2 0 0 0 .094.09q.061.03.125.013a.2.2 0 0 0 .107-.07l7.941-10.741a.61.61 0 0 0 .068-.597a.54.54 0 0 0-.188-.234a.47.47 0 0 0-.273-.085h-5.986l.907-7.023a.24.24 0 0 0-.027-.135a.2.2 0 0 0-.094-.09a.2.2 0 0 0-.125-.013a.2.2 0 0 0-.107.07"
-   },
-   "children": []
-  }
- ],
- "bookmark": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m10.94 18.339l-3.43 2.548a1.71 1.71 0 0 1-2.76-1.23V6.35a3.735 3.735 0 0 1 3.87-3.597h6.76a3.74 3.74 0 0 1 3.87 3.597v13.309a1.708 1.708 0 0 1-2.76 1.229l-3.43-2.548a1.8 1.8 0 0 0-2.12 0"
-   },
-   "children": []
-  }
- ],
- "bookmark-fill": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "currentColor",
-    "d": "M19.97 6.321v13.33a2.47 2.47 0 0 1-1.45 2.13a2.53 2.53 0 0 1-1.3.2a2.46 2.46 0 0 1-1.22-.51l-3.41-2.53a1.07 1.07 0 0 0-1.23 0l-3.43 2.56a2.47 2.47 0 0 1-1.2.5h-.3a2.4 2.4 0 0 1-1-.22a2.5 2.5 0 0 1-1-.83a2.53 2.53 0 0 1-.43-1.25V6.342a4.49 4.49 0 0 1 4.65-4.34h6.73A4.49 4.49 0 0 1 20 6.321z"
-   },
-   "children": []
-  }
- ],
- "robot": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "d": "M14.706 4.313H9.294a4.98 4.98 0 0 0-4.982 4.981v5.412a4.98 4.98 0 0 0 4.982 4.982h5.412a4.98 4.98 0 0 0 4.982-4.982V9.294a4.98 4.98 0 0 0-4.982-4.982Z"
-     },
-     "children": []
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m8.417 20l6.587-6.587a2.013 2.013 0 0 0 0-2.826L8.417 4",
+      },
+      children: [],
     },
+  ],
+  "double-arrow-left": [
     {
-     "tag": "path",
-     "attrs": {
-      "d": "M19.606 15.588h1.619a1.025 1.025 0 0 0 1.025-1.025V9.438a1.025 1.025 0 0 0-1.025-1.025h-1.62m-15.21 7.175h-1.62a1.025 1.025 0 0 1-1.025-1.025V9.438a1.025 1.025 0 0 1 1.025-1.025h1.62"
-     },
-     "children": []
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m18.64 19l-5.763-5.763a1.737 1.737 0 0 1 0-2.474L18.64 5m-7 14l-5.763-5.763a1.74 1.74 0 0 1 0-2.474L11.64 5",
+      },
+      children: [],
     },
+  ],
+  "double-arrow-right": [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      "d": "M2.765 8.413v-4.1m18.46 4.1l-.01-4.1m-12.3 4.45v2.698m6.15-2.698v2.698M9.94 15.588h4.1"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "wrench": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "M19.252 14.407a6.82 6.82 0 0 1-6.532 1.776a2.02 2.02 0 0 0-1.95.487l-4.28 4.294a.974.974 0 0 1-1.385 0l-2.067-2.069a.976.976 0 0 1 0-1.385l4.28-4.284a1.95 1.95 0 0 0 .488-1.951a6.84 6.84 0 0 1 1.912-6.65a6.82 6.82 0 0 1 6.736-1.566l-2.925 2.927c-.75.752-1.112 2.342-.341 3.103l1.715 1.727c.76.761 2.35.41 3.11-.351l2.925-2.927a6.84 6.84 0 0 1-1.686 6.869"
-   },
-   "children": []
-  }
- ],
- "clock": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-miterlimit": "10",
-      "d": "m15.172 15.172l-3.167-3.167V5.672"
-     },
-     "children": []
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m5.36 19l5.763-5.763a1.74 1.74 0 0 0 0-2.474L5.36 5m7 14l5.763-5.763a1.74 1.74 0 0 0 0-2.474L12.36 5",
+      },
+      children: [],
     },
+  ],
+  copy: [
     {
-     "tag": "path",
-     "attrs": {
-      "stroke-linejoin": "round",
-      "d": "M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "message-square": [
-  {
-   "tag": "g",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-width": "1.5"
-   },
-   "children": [
-    {
-     "tag": "path",
-     "attrs": {
-      "stroke-linecap": "round",
-      "stroke-linejoin": "round",
-      "d": "M17.482 9.829v3.916a2.35 2.35 0 0 1-2.35 2.35h-1.566l-1.292 1.291a.376.376 0 0 1-.548 0l-1.292-1.292H8.868a2.35 2.35 0 0 1-2.35-2.35V9.83a2.35 2.35 0 0 1 2.35-2.35h6.265a2.35 2.35 0 0 1 2.35 2.35"
-     },
-     "children": []
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            d: "M18.327 7.286h-8.044a1.93 1.93 0 0 0-1.925 1.938v10.088c0 1.07.862 1.938 1.925 1.938h8.044a1.93 1.93 0 0 0 1.925-1.938V9.224c0-1.07-.862-1.938-1.925-1.938",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            d: "M15.642 7.286V4.688c0-.514-.203-1.007-.564-1.37a1.92 1.92 0 0 0-1.361-.568H5.673c-.51 0-1 .204-1.36.568a1.95 1.95 0 0 0-.565 1.37v10.088c0 .514.203 1.007.564 1.37s.85.568 1.361.568h2.685",
+          },
+          children: [],
+        },
+      ],
     },
+  ],
+  download: [
     {
-     "tag": "rect",
-     "attrs": {
-      "width": "18.5",
-      "height": "18.5",
-      "x": "2.75",
-      "y": "2.75",
-      "rx": "6"
-     },
-     "children": []
-    }
-   ]
-  }
- ],
- "checklist": [
-  {
-   "tag": "path",
-   "attrs": {
-    "fill": "none",
-    "stroke": "currentColor",
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "stroke-width": "1.5",
-    "d": "m3 6l1 1l2-2m-3 7l1 1l2-2m-3 7l1 1l2-2M9 6h12M9 12h12M9 18h12"
-   },
-   "children": []
-  }
- ]
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M12 15.238V3.213",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "m7.375 10.994l3.966 3.966a.937.937 0 0 0 1.318 0l3.966-3.966",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "M2.75 13.85v4.625a2.313 2.313 0 0 0 2.313 2.313h13.874a2.313 2.313 0 0 0 2.313-2.313V13.85",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  "external-link": [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M18.607 11.035v7.929a2.27 2.27 0 0 1-2.3 2.286H5.05a2.27 2.27 0 0 1-2.299-2.3V7.693a2.273 2.273 0 0 1 2.3-2.3h7.928M21.25 2.75L10.679 13.321M15.964 2.75h5.286v5.286",
+      },
+      children: [],
+    },
+  ],
+  file: [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            d: "M14.186 2.753v3.596c0 .487.194.955.54 1.3a1.85 1.85 0 0 0 1.306.539h4.125",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            d: "M20.25 8.568v8.568a4.25 4.25 0 0 1-1.362 2.97a4.28 4.28 0 0 1-3.072 1.14h-7.59a4.3 4.3 0 0 1-3.1-1.124a4.26 4.26 0 0 1-1.376-2.986V6.862a4.25 4.25 0 0 1 1.362-2.97a4.28 4.28 0 0 1 3.072-1.14h5.714a3.5 3.5 0 0 1 2.361.905l2.96 2.722a2.97 2.97 0 0 1 1.031 2.189",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  folder: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M21.25 9.883v7.698a3.083 3.083 0 0 1-3.083 3.083H5.833a3.083 3.083 0 0 1-3.083-3.083V6.419a3.083 3.083 0 0 1 3.083-3.083h3.084a3.08 3.08 0 0 1 2.57 1.377l.873 1.326a1.75 1.75 0 0 0 1.449.77h4.358a3.084 3.084 0 0 1 3.083 3.074",
+      },
+      children: [],
+    },
+  ],
+  "folder-open": [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            d: "M7.375 16.047h9.25m4.625-6.164v7.698a3.083 3.083 0 0 1-3.083 3.083H5.833a3.083 3.083 0 0 1-3.083-3.083V6.419a3.083 3.083 0 0 1 3.083-3.083h3.084a3.08 3.08 0 0 1 2.57 1.377l.873 1.326a1.75 1.75 0 0 0 1.449.77h4.358a3.084 3.084 0 0 1 3.083 3.074",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            d: "m11.517 4.723l6.927-1.11a1.53 1.53 0 0 1 1.778 1.521v2.457",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  "folder-plus": [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M11.993 10.307v6.874m-3.43-3.437h6.874",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "M21.25 9.883v7.698a3.083 3.083 0 0 1-3.083 3.083H5.833a3.083 3.083 0 0 1-3.083-3.083V6.419a3.083 3.083 0 0 1 3.083-3.083h3.084a3.08 3.08 0 0 1 2.57 1.377l.873 1.326a1.75 1.75 0 0 0 1.449.77h4.358a3.084 3.084 0 0 1 3.083 3.074",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  globe: [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            d: "M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            d: "M12 21.5c2.332 0 4.222-4.253 4.222-9.5S14.332 2.5 12 2.5S7.778 6.753 7.778 12s1.89 9.5 4.222 9.5M2.5 12h19",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  "information-circle": [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-width": "1.5",
+            d: "M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19m.005-4.222v-6.333",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-width": "2",
+            d: "M11.956 7.443h.01",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  keyboard: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M19.981 6.583H4.02c-.701 0-1.269.647-1.269 1.444v7.946c0 .797.568 1.444 1.269 1.444h15.96c.701 0 1.269-.647 1.269-1.444V8.027c0-.797-.568-1.444-1.269-1.444M9.357 13.806h5.286m2.748 0h1.058m-11.84 0H5.55m.001-3.612H6.61m2.885 0h1.057m2.896 0h1.057m2.886 0h1.058",
+      },
+      children: [],
+    },
+  ],
+  moon: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M21.182 14.86A9.474 9.474 0 1 1 9.139 2.819a1.053 1.053 0 0 1 1.38 1.295a7.7 7.7 0 0 0-.085 4.642a7 7 0 0 0 4.81 4.811c1.52.45 3.14.42 4.643-.084a1.053 1.053 0 0 1 1.295 1.379",
+      },
+      children: [],
+    },
+  ],
+  sun: [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+      },
+      children: [
+        {
+          tag: "g",
+          attrs: {
+            stroke: "currentColor",
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+            "stroke-width": "1.5",
+            "clip-path": "url(#SVGXv8lpc2Y)",
+          },
+          children: [
+            {
+              tag: "path",
+              attrs: {
+                d: "M12 17.885a5.885 5.885 0 1 0 0-11.77a5.885 5.885 0 0 0 0 11.77m-9.281-5.879H1.5m21 0h-1.207m-9.287-9.287V1.5m0 21v-1.207M5.435 5.435l-.859-.859m14.848 14.848l-.86-.86m.001-13.129l.858-.859M4.576 19.424l.86-.86",
+              },
+              children: [],
+            },
+          ],
+        },
+        {
+          tag: "defs",
+          attrs: {},
+          children: [
+            {
+              tag: "clipPath",
+              attrs: {
+                id: "SVGXv8lpc2Y",
+              },
+              children: [
+                {
+                  tag: "path",
+                  attrs: {
+                    fill: "#fff",
+                    d: "M0 0h24v24H0z",
+                  },
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  play: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M5.644 5.025V18.97a1.533 1.533 0 0 0 2.467 1.21l9.656-7.509a1.532 1.532 0 0 0-.092-2.483L8.019 3.753a1.533 1.533 0 0 0-2.375 1.272",
+      },
+      children: [],
+    },
+  ],
+  plus: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M12 4.5v15m7.5-7.5h-15",
+      },
+      children: [],
+    },
+  ],
+  refresh: [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M17.605 7.705A7.9 7.9 0 0 0 12 5.382a7.93 7.93 0 0 0-7.929 7.929A7.94 7.94 0 0 0 12 21.25a7.94 7.94 0 0 0 7.929-7.94",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "m16.88 2.75l.95 3.858a1.33 1.33 0 0 1-.97 1.609l-3.869.948",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  reload: [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M18.024 7.043A8.374 8.374 0 0 0 3.74 12.955",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "m17.35 2.75l.832 3.372a1.123 1.123 0 0 1-.854 1.382l-3.372.843",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M5.976 16.957a8.374 8.374 0 0 0 14.285-5.912",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "m6.65 21.25l-.832-3.372a1.124 1.124 0 0 1 .855-1.382l3.371-.843",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  "reload-reverse": [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M18.024 16.957A8.373 8.373 0 0 1 3.74 11.045",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "m17.35 21.25l.832-3.372a1.123 1.123 0 0 0-.854-1.382l-3.372-.843",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "M5.976 7.043a8.373 8.373 0 0 1 14.285 5.912",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "m6.65 2.75l-.832 3.372a1.124 1.124 0 0 0 .855 1.382l3.371.843",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  search: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M10.783 18.828a8.05 8.05 0 0 0 7.439-4.955a8.03 8.03 0 0 0-1.737-8.765a8.045 8.045 0 0 0-13.735 5.68c0 2.131.846 4.174 2.352 5.681a8.05 8.05 0 0 0 5.68 2.359m5.706-2.337l4.762 4.759",
+      },
+      children: [],
+    },
+  ],
+  settings: [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            d: "M12.132 15.404a3.364 3.364 0 1 0 0-6.728a3.364 3.364 0 0 0 0 6.728",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            d: "M20.983 15.094a9.4 9.4 0 0 1-1.802 3.1l-2.124-.482a7.25 7.25 0 0 1-2.801 1.56l-.574 2.079a9.5 9.5 0 0 1-1.63.149a9 9 0 0 1-2.032-.23l-.609-2.146a7.5 7.5 0 0 1-2.457-1.493l-2.1.54a9.4 9.4 0 0 1-1.837-3.33l1.55-1.722a7.2 7.2 0 0 1 .069-2.652L3.107 8.872a9.4 9.4 0 0 1 2.067-3.353l2.17.54A7.7 7.7 0 0 1 9.319 4.91l.574-2.124a9 9 0 0 1 2.17-.287c.585 0 1.17.054 1.745.16l.551 2.113c.83.269 1.608.68 2.296 1.217l2.182-.563a9.4 9.4 0 0 1 2.043 3.1l-1.48 1.607a7.4 7.4 0 0 1 .068 3.364z",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  "stars-a": [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m14.92 3.582l-.624 1.86a4.75 4.75 0 0 1-3.029 3.031l-1.882.625a.316.316 0 0 0 0 .602l1.882.625a4.74 4.74 0 0 1 3.005 3.007l.625 1.884a.317.317 0 0 0 .6 0l.649-1.86a4.75 4.75 0 0 1 3.005-3.007l1.881-.625a.316.316 0 0 0 0-.602l-1.858-.649a4.74 4.74 0 0 1-3.028-3.031l-.625-1.884a.317.317 0 0 0-.6.024m-8.062 8.601l-.446 1.328a3.4 3.4 0 0 1-2.163 2.165l-1.345.447a.225.225 0 0 0-.112.347a.23.23 0 0 0 .112.083l1.345.446a3.39 3.39 0 0 1 2.146 2.148l.446 1.346a.226.226 0 0 0 .43 0l.462-1.329a3.4 3.4 0 0 1 2.146-2.148l1.345-.446a.226.226 0 0 0 0-.43l-1.328-.464a3.39 3.39 0 0 1-2.163-2.165l-.446-1.345a.226.226 0 0 0-.43.017",
+      },
+      children: [],
+    },
+  ],
+  stop: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M17.25 5H6.75A1.75 1.75 0 0 0 5 6.75v10.5c0 .966.784 1.75 1.75 1.75h10.5A1.75 1.75 0 0 0 19 17.25V6.75A1.75 1.75 0 0 0 17.25 5",
+      },
+      children: [],
+    },
+  ],
+  "trash-2": [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            d: "M5.47 6.015v12.514a2.72 2.72 0 0 0 2.721 2.721h7.618a2.72 2.72 0 0 0 2.72-2.72V6.014m-15.235.001h17.412",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            d: "M8.735 6.015V4.382a1.63 1.63 0 0 1 1.633-1.632h3.264a1.63 1.63 0 0 1 1.633 1.632v1.633",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  user: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M19.618 21.25c0-3.602-4.016-6.53-7.618-6.53s-7.618 2.928-7.618 6.53M12 11.456a4.353 4.353 0 1 0 0-8.706a4.353 4.353 0 0 0 0 8.706",
+      },
+      children: [],
+    },
+  ],
+  zap: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m13.058 2.577l-7.941 10.74a.61.61 0 0 0-.068.597a.54.54 0 0 0 .188.235a.47.47 0 0 0 .273.084h5.986l-.907 7.023a.24.24 0 0 0 .027.135a.2.2 0 0 0 .094.09q.061.03.125.013a.2.2 0 0 0 .107-.07l7.941-10.741a.61.61 0 0 0 .068-.597a.54.54 0 0 0-.188-.234a.47.47 0 0 0-.273-.085h-5.986l.907-7.023a.24.24 0 0 0-.027-.135a.2.2 0 0 0-.094-.09a.2.2 0 0 0-.125-.013a.2.2 0 0 0-.107.07",
+      },
+      children: [],
+    },
+  ],
+  bookmark: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m10.94 18.339l-3.43 2.548a1.71 1.71 0 0 1-2.76-1.23V6.35a3.735 3.735 0 0 1 3.87-3.597h6.76a3.74 3.74 0 0 1 3.87 3.597v13.309a1.708 1.708 0 0 1-2.76 1.229l-3.43-2.548a1.8 1.8 0 0 0-2.12 0",
+      },
+      children: [],
+    },
+  ],
+  "bookmark-fill": [
+    {
+      tag: "path",
+      attrs: {
+        fill: "currentColor",
+        d: "M19.97 6.321v13.33a2.47 2.47 0 0 1-1.45 2.13a2.53 2.53 0 0 1-1.3.2a2.46 2.46 0 0 1-1.22-.51l-3.41-2.53a1.07 1.07 0 0 0-1.23 0l-3.43 2.56a2.47 2.47 0 0 1-1.2.5h-.3a2.4 2.4 0 0 1-1-.22a2.5 2.5 0 0 1-1-.83a2.53 2.53 0 0 1-.43-1.25V6.342a4.49 4.49 0 0 1 4.65-4.34h6.73A4.49 4.49 0 0 1 20 6.321z",
+      },
+      children: [],
+    },
+  ],
+  robot: [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            d: "M14.706 4.313H9.294a4.98 4.98 0 0 0-4.982 4.981v5.412a4.98 4.98 0 0 0 4.982 4.982h5.412a4.98 4.98 0 0 0 4.982-4.982V9.294a4.98 4.98 0 0 0-4.982-4.982Z",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            d: "M19.606 15.588h1.619a1.025 1.025 0 0 0 1.025-1.025V9.438a1.025 1.025 0 0 0-1.025-1.025h-1.62m-15.21 7.175h-1.62a1.025 1.025 0 0 1-1.025-1.025V9.438a1.025 1.025 0 0 1 1.025-1.025h1.62",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+            d: "M2.765 8.413v-4.1m18.46 4.1l-.01-4.1m-12.3 4.45v2.698m6.15-2.698v2.698M9.94 15.588h4.1",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  wrench: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "M19.252 14.407a6.82 6.82 0 0 1-6.532 1.776a2.02 2.02 0 0 0-1.95.487l-4.28 4.294a.974.974 0 0 1-1.385 0l-2.067-2.069a.976.976 0 0 1 0-1.385l4.28-4.284a1.95 1.95 0 0 0 .488-1.951a6.84 6.84 0 0 1 1.912-6.65a6.82 6.82 0 0 1 6.736-1.566l-2.925 2.927c-.75.752-1.112 2.342-.341 3.103l1.715 1.727c.76.761 2.35.41 3.11-.351l2.925-2.927a6.84 6.84 0 0 1-1.686 6.869",
+      },
+      children: [],
+    },
+  ],
+  clock: [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-miterlimit": "10",
+            d: "m15.172 15.172l-3.167-3.167V5.672",
+          },
+          children: [],
+        },
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linejoin": "round",
+            d: "M12 21.5a9.5 9.5 0 1 0 0-19a9.5 9.5 0 0 0 0 19",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  "message-square": [
+    {
+      tag: "g",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": "1.5",
+      },
+      children: [
+        {
+          tag: "path",
+          attrs: {
+            "stroke-linecap": "round",
+            "stroke-linejoin": "round",
+            d: "M17.482 9.829v3.916a2.35 2.35 0 0 1-2.35 2.35h-1.566l-1.292 1.291a.376.376 0 0 1-.548 0l-1.292-1.292H8.868a2.35 2.35 0 0 1-2.35-2.35V9.83a2.35 2.35 0 0 1 2.35-2.35h6.265a2.35 2.35 0 0 1 2.35 2.35",
+          },
+          children: [],
+        },
+        {
+          tag: "rect",
+          attrs: {
+            width: "18.5",
+            height: "18.5",
+            x: "2.75",
+            y: "2.75",
+            rx: "6",
+          },
+          children: [],
+        },
+      ],
+    },
+  ],
+  checklist: [
+    {
+      tag: "path",
+      attrs: {
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+        "stroke-width": "1.5",
+        d: "m3 6l1 1l2-2m-3 7l1 1l2-2m-3 7l1 1l2-2M9 6h12M9 12h12M9 18h12",
+      },
+      children: [],
+    },
+  ],
 };

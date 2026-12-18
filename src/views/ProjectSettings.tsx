@@ -12,7 +12,8 @@ const NO_OVERRIDE: ProjectOverride = { tracker: null, agent: null, args: null, l
 const AUTO = "auto";
 /** Select value for "no project logo — use the agent icon". */
 const NONE = "none";
-const selectCls = "bg-input border border-border rounded-sm px-2 py-1 text-[14px] text-text outline-none focus:border-accent/50";
+const selectCls =
+  "bg-input border border-border rounded-sm px-2 py-1 text-[14px] text-text outline-none focus:border-accent/50";
 
 /** What the project uses once its override is laid over the root, and where each value comes from. */
 export function describeInheritance(root: RootConfig | undefined, over: ProjectOverride) {
@@ -91,7 +92,10 @@ export function ProjectSettings() {
         </p>
       </div>
 
-      <Field label="Ticket tracker" hint={inherited.tracker.own ? "Set for this project." : "Following the root."}>
+      <Field
+        label="Ticket tracker"
+        hint={inherited.tracker.own ? "Set for this project." : "Following the root."}
+      >
         <select
           className={selectCls}
           value={saved.tracker ?? ""}
@@ -106,7 +110,10 @@ export function ProjectSettings() {
         </select>
       </Field>
 
-      <Field label="Coding agent (CLI)" hint={inherited.agent.own ? "Set for this project." : "Following the root."}>
+      <Field
+        label="Coding agent (CLI)"
+        hint={inherited.agent.own ? "Set for this project." : "Following the root."}
+      >
         <select
           className={selectCls}
           value={saved.agent ?? ""}
@@ -126,7 +133,10 @@ export function ProjectSettings() {
         </select>
       </Field>
 
-      <Field label="Extra CLI args" hint={inherited.args.own ? "Set for this project." : "Following the root."}>
+      <Field
+        label="Extra CLI args"
+        hint={inherited.args.own ? "Set for this project." : "Following the root."}
+      >
         <input
           className={`${selectCls} mono`}
           value={args}
@@ -176,7 +186,10 @@ export function ProjectSettings() {
       </Field>
 
       {deviates && (
-        <button className="self-start text-[14px] text-faint hover:text-text underline" onClick={() => save(NO_OVERRIDE)}>
+        <button
+          className="self-start text-[14px] text-faint hover:text-text underline"
+          onClick={() => save(NO_OVERRIDE)}
+        >
           Reset to the root's settings
         </button>
       )}

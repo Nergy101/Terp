@@ -138,7 +138,10 @@ export function ProjectRow({
             </span>
             <BookmarkToggle bookmarked={bookmarked} onToggle={onToggleBookmark} />
             {p.is_worktree && (
-              <span title="Git worktree — a linked checkout of another repository" className="shrink-0 inline-flex text-accent">
+              <span
+                title="Git worktree — a linked checkout of another repository"
+                className="shrink-0 inline-flex text-accent"
+              >
                 <Split size={13} />
               </span>
             )}

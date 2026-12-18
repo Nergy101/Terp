@@ -12,7 +12,10 @@ export function HomeLoading() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const timer = setInterval(() => setQuip((current) => nextQuipIndex(current, LOADING_QUIPS.length)), QUIP_MS);
+    const timer = setInterval(
+      () => setQuip((current) => nextQuipIndex(current, LOADING_QUIPS.length)),
+      QUIP_MS,
+    );
     const delay = setTimeout(() => setVisible(true), SPLASH_DELAY_MS);
     return () => {
       clearInterval(timer);

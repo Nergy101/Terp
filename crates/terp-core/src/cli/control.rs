@@ -150,6 +150,32 @@ pub fn send(id: u64, text: &str, enter: bool, no_launch: bool) -> Result<(), Fai
     Ok(())
 }
 
+/// Notify Terp's attention tracker directly from an agent lifecycle hook.
+pub fn signal(
+    state: &str,
+    session_id: Option<u64>,
+    message: Option<String>,
+    no_launch: bool,
+) -> Result<(), Failure> {
+    let id = match session_id {
+        Some(id) => id,
+        None => std::env::var("TERP_SESSION_ID")
+            .ok()
+            .and_then(|s| s.parse::<u64>().ok())
+            .ok_or_else(|| {
+                Failure::Message(
+                    "no session id (pass --session <id> or run inside a Terp session)".into(),
+                )
+            })?,
+    };
+    let mut client = connect_or_launch(no_launch)?;
+    client.call(
+        "attention.signal",
+        json!({ "session_id": id, "state": state, "message": message }),
+    )?;
+    Ok(())
+}
+
 fn confirmed(question: &str) -> bool {
     eprint!("{question} [y/N] ");
     let _ = std::io::stderr().flush();

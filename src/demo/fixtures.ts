@@ -1,6 +1,13 @@
 //! Made-up workspace for screenshots and the docs site. Nothing here is real: the person is "User",
 //! the paths live under /Users/user, and the repos are invented.
-import type { AgentSession, HistoryEntry, PrInfo, ProjectInfo, TerpConfig, WorktreeOverview } from "@/lib/tauri";
+import type {
+  AgentSession,
+  HistoryEntry,
+  PrInfo,
+  ProjectInfo,
+  TerpConfig,
+  WorktreeOverview,
+} from "@/lib/tauri";
 
 const NOW = Math.floor(Date.now() / 1000);
 const ago = (minutes: number) => NOW - minutes * 60;
@@ -32,13 +39,25 @@ export const PROJECTS: ProjectInfo[] = [
   project("code", "terp", { stack: "Rust", stacks: ["Rust", "TypeScript"], last_change_ts: ago(40) }),
   project("code", "muorg", { stack: "Kotlin", stacks: ["Kotlin"] }),
   project("code", "docs", { stack: "Markdown", stacks: ["Markdown"] }),
-  project("repos", "infra", { branch: "chore/tf", ahead: 1, stack: "Terraform", stacks: ["Terraform", "Python"] }),
+  project("repos", "infra", {
+    branch: "chore/tf",
+    ahead: 1,
+    stack: "Terraform",
+    stacks: ["Terraform", "Python"],
+  }),
   project("repos", "billing", { stack: "Python", stacks: ["Python"] }),
   project("repos", "mobile", { stack: "Kotlin", stacks: ["Kotlin"] }),
   project("repos", "scripts", { stack: "Python", stacks: ["Python"] }),
 ];
 
-const session = (id: number, cli: string, cwd: string, goal: string, startedMin: number, quietSec: number): AgentSession => ({
+const session = (
+  id: number,
+  cli: string,
+  cwd: string,
+  goal: string,
+  startedMin: number,
+  quietSec: number,
+): AgentSession => ({
   id,
   cli,
   cwd: `${HOME}/${cwd}`,
@@ -78,9 +97,30 @@ export const HISTORY: HistoryEntry[] = [
 ];
 
 export const WORKTREES: WorktreeOverview[] = [
-  { project: `${HOME}/code/api`, project_name: "api", path: `${HOME}/code/api.feat-rate-limit`, branch: "feat/rate-limit", dirty: true, last_active: ago(2 * 24 * 60) },
-  { project: `${HOME}/code/web`, project_name: "web", path: `${HOME}/code/web.fix-login`, branch: "fix/login", dirty: false, last_active: ago(5 * 24 * 60) },
-  { project: `${HOME}/repos/infra`, project_name: "infra", path: `${HOME}/repos/infra.tf-1.9`, branch: "infra/tf-1.9", dirty: false, last_active: ago(16 * 24 * 60) },
+  {
+    project: `${HOME}/code/api`,
+    project_name: "api",
+    path: `${HOME}/code/api.feat-rate-limit`,
+    branch: "feat/rate-limit",
+    dirty: true,
+    last_active: ago(2 * 24 * 60),
+  },
+  {
+    project: `${HOME}/code/web`,
+    project_name: "web",
+    path: `${HOME}/code/web.fix-login`,
+    branch: "fix/login",
+    dirty: false,
+    last_active: ago(5 * 24 * 60),
+  },
+  {
+    project: `${HOME}/repos/infra`,
+    project_name: "infra",
+    path: `${HOME}/repos/infra.tf-1.9`,
+    branch: "infra/tf-1.9",
+    dirty: false,
+    last_active: ago(16 * 24 * 60),
+  },
 ];
 
 export const PRS: PrInfo[] = [

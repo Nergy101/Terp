@@ -13,7 +13,17 @@ import { EmptyState } from "@/shell/EmptyState";
 import { useDebouncedValue } from "@/lib/hooks";
 import { reportError } from "@/lib/errors";
 
-const COLUMN_ORDER = ["backlog", "todo", "in_progress", "in-progress", "doing", "review", "blocked", "done", "archived"];
+const COLUMN_ORDER = [
+  "backlog",
+  "todo",
+  "in_progress",
+  "in-progress",
+  "doing",
+  "review",
+  "blocked",
+  "done",
+  "archived",
+];
 
 function columnRank(col: string): number {
   const i = COLUMN_ORDER.indexOf(col.toLowerCase());
@@ -34,7 +44,13 @@ function BoardError({ error }: { error: unknown }) {
 export function Board() {
   const { setSettingsOpen, openPalette, shortcutBindings } = useTerp();
   const { data: config } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
-  const { data: boards, isLoading, isFetching, refetch, error } = useQuery({
+  const {
+    data: boards,
+    isLoading,
+    isFetching,
+    refetch,
+    error,
+  } = useQuery({
     queryKey: ["boards"],
     queryFn: api.listBoards,
     refetchInterval: 5000,
@@ -113,7 +129,10 @@ export function Board() {
         </select>
         <span className="text-faint">{board?.cards.length ?? 0} cards</span>
         <div className="relative">
-          <Search size={11} className="absolute left-1.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" />
+          <Search
+            size={11}
+            className="absolute left-1.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none"
+          />
           <input
             className="bg-panel2 border border-border rounded-sm text-[12.5px] text-text pl-5 pr-1.5 py-0.5 w-[180px] outline-none hover:border-border-strong focus:border-accent/40"
             placeholder="filter cards…"

@@ -1,6 +1,8 @@
 //! Turn raw terminal output into the few readable lines that say what an agent is asking.
 
+// eslint-disable-next-line no-control-regex
 const ANSI = /\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]|\x1b[()][A-Za-z0-9]/g;
+// eslint-disable-next-line no-control-regex
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/g;
 const BOX_DRAWING = /[─-╿▀-▟]/g;
 const MAX_LINE_CHARS = 160;

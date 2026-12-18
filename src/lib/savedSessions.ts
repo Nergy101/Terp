@@ -3,7 +3,16 @@ import type { AgentSession, SavedSession } from "@/lib/tauri";
 import { isAgentCli } from "@/lib/agents";
 
 function toSaved(s: AgentSession): SavedSession {
-  return { id: s.id, cli: s.cli, is_agent: s.is_agent ?? isAgentCli(s.cli), cwd: s.cwd, goal: s.goal, started_at: s.started_at, conversation_id: s.conversation_id ?? null, model: s.model ?? null };
+  return {
+    id: s.id,
+    cli: s.cli,
+    is_agent: s.is_agent ?? isAgentCli(s.cli),
+    cwd: s.cwd,
+    goal: s.goal,
+    started_at: s.started_at,
+    conversation_id: s.conversation_id ?? null,
+    model: s.model ?? null,
+  };
 }
 
 function isSame(a: SavedSession, b: SavedSession): boolean {

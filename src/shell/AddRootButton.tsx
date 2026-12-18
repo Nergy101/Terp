@@ -66,7 +66,10 @@ export function AddRootButton({
               placeholder="/path/to/projects  (Tab completes)"
               className="w-32 min-w-0 flex-1 sm:w-56 sm:flex-none bg-input border border-border rounded-sm px-2 py-1 mono text-[13px] text-text outline-none focus:border-accent/50"
             />
-            <PathSuggestions suggestions={completion.suggestions} onPick={(item) => completion.pick(inputRef.current, item)} />
+            <PathSuggestions
+              suggestions={completion.suggestions}
+              onPick={(item) => completion.pick(inputRef.current, item)}
+            />
           </span>
           <button
             className="btn-primary !py-0.5"

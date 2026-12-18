@@ -20,7 +20,11 @@ export function runningFor(session: Pick<AgentSession, "started_at">, nowMs: num
 }
 
 /** How long an agent has been silent while needing you; null for any other state. */
-export function waitingFor(session: Pick<AgentSession, "last_output_at">, state: DotState, nowMs: number): number | null {
+export function waitingFor(
+  session: Pick<AgentSession, "last_output_at">,
+  state: DotState,
+  nowMs: number,
+): number | null {
   return state === "needs-attention" ? Math.max(0, nowMs - session.last_output_at) : null;
 }
 

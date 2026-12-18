@@ -13,7 +13,8 @@ describe("scopeCss", () => {
   });
 
   it("leaves at-rules alone", () => {
-    const css = "@font-face { font-family: 'X'; src: url(data:font/ttf;base64,AAA); } .t { font-family: 'X'; }";
+    const css =
+      "@font-face { font-family: 'X'; src: url(data:font/ttf;base64,AAA); } .t { font-family: 'X'; }";
     const out = scopeCss(css, "svg.x");
     expect(out).toContain("@font-face { font-family: 'X'; src: url(data:font/ttf;base64,AAA); }");
     expect(out).toContain("svg.x .t {");
@@ -22,12 +23,13 @@ describe("scopeCss", () => {
 
 describe("scopeSvgInner", () => {
   it("scopes style blocks", () => {
-    const out = scopeSvgInner("<style>path { fill: #fff; }</style><path d=\"M0 0\"/>", "ai-a");
+    const out = scopeSvgInner('<style>path { fill: #fff; }</style><path d="M0 0"/>', "ai-a");
     expect(out).toContain("svg.ai-a path {");
   });
 
   it("gives ids and their references a unique prefix", () => {
-    const html = '<defs><linearGradient id="g"/><filter id="glow"/></defs><path fill="url(#g)" filter="url(#glow)"/><use href="#g"/>';
+    const html =
+      '<defs><linearGradient id="g"/><filter id="glow"/></defs><path fill="url(#g)" filter="url(#glow)"/><use href="#g"/>';
     const out = scopeSvgInner(html, "ai-b");
     expect(out).toContain('id="ai-b-g"');
     expect(out).toContain('fill="url(#ai-b-g)"');

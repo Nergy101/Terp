@@ -6,7 +6,13 @@ const CHIP = "px-2 h-7 rounded-sm border text-[12.5px] transition-colors";
 const chipClass = (on: boolean) =>
   `${CHIP} ${on ? "border-accent/50 bg-accent-soft text-accent" : "border-border text-muted hover:text-text hover:border-border-strong"}`;
 
-export function ProjectFilterBar({ view, onChange }: { view: ProjectView; onChange: (view: ProjectView) => void }) {
+export function ProjectFilterBar({
+  view,
+  onChange,
+}: {
+  view: ProjectView;
+  onChange: (view: ProjectView) => void;
+}) {
   const set = (patch: Partial<ProjectView>) => onChange({ ...view, ...patch });
   return (
     <div className="flex items-center gap-1.5 flex-wrap mb-2.5">
@@ -18,19 +24,41 @@ export function ProjectFilterBar({ view, onChange }: { view: ProjectView; onChan
           onChange={(e) => set({ query: e.target.value })}
         />
         {view.query && (
-          <button className="absolute right-1.5 top-1.5 text-faint hover:text-text" title="Clear the search" onClick={() => set({ query: "" })}>
+          <button
+            className="absolute right-1.5 top-1.5 text-faint hover:text-text"
+            title="Clear the search"
+            onClick={() => set({ query: "" })}
+          >
             <X size={13} />
           </button>
         )}
       </div>
-      <button className={chipClass(view.dirtyOnly)} aria-pressed={view.dirtyOnly} title="Only projects with uncommitted changes" onClick={() => set({ dirtyOnly: !view.dirtyOnly })}>
+      <button
+        className={chipClass(view.dirtyOnly)}
+        aria-pressed={view.dirtyOnly}
+        title="Only projects with uncommitted changes"
+        onClick={() => set({ dirtyOnly: !view.dirtyOnly })}
+      >
         Dirty
       </button>
-      <button className={chipClass(view.behindOnly)} aria-pressed={view.behindOnly} title="Only projects behind their upstream" onClick={() => set({ behindOnly: !view.behindOnly })}>
+      <button
+        className={chipClass(view.behindOnly)}
+        aria-pressed={view.behindOnly}
+        title="Only projects behind their upstream"
+        onClick={() => set({ behindOnly: !view.behindOnly })}
+      >
         Behind
       </button>
-      <label className={`${CHIP} inline-flex items-center gap-1.5 cursor-pointer ${view.showWorktrees ? "border-accent/50 bg-accent-soft text-accent" : "border-border text-muted hover:text-text"}`} title="Also list linked git worktrees">
-        <input type="checkbox" className="accent-[var(--accent)]" checked={view.showWorktrees} onChange={(e) => set({ showWorktrees: e.target.checked })} />
+      <label
+        className={`${CHIP} inline-flex items-center gap-1.5 cursor-pointer ${view.showWorktrees ? "border-accent/50 bg-accent-soft text-accent" : "border-border text-muted hover:text-text"}`}
+        title="Also list linked git worktrees"
+      >
+        <input
+          type="checkbox"
+          className="accent-[var(--accent)]"
+          checked={view.showWorktrees}
+          onChange={(e) => set({ showWorktrees: e.target.checked })}
+        />
         Worktrees
       </label>
       <select
@@ -43,7 +71,10 @@ export function ProjectFilterBar({ view, onChange }: { view: ProjectView; onChan
         <option value="name">Name</option>
       </select>
       {isFiltering(view) && (
-        <button className="text-[12.5px] text-accent hover:underline" onClick={() => onChange({ ...DEFAULT_PROJECT_VIEW, sort: view.sort })}>
+        <button
+          className="text-[12.5px] text-accent hover:underline"
+          onClick={() => onChange({ ...DEFAULT_PROJECT_VIEW, sort: view.sort })}
+        >
           Reset filters
         </button>
       )}

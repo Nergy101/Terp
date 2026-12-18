@@ -53,7 +53,13 @@ describe("shortcut registry", () => {
     const binding = bindingFromEvent(event({ metaKey: true, ctrlKey: true }), "MacIntel");
     expect(binding).toEqual({ key: "k", mod: true, ctrl: true });
     expect(matchesShortcut(event({ metaKey: true, ctrlKey: true }), binding!, "MacIntel")).toBe(true);
-    expect(matchesShortcut(event({ key: "=", metaKey: true, shiftKey: true }), { key: "=", mod: true }, "MacIntel")).toBe(true);
+    expect(
+      matchesShortcut(
+        event({ key: "=", metaKey: true, shiftKey: true }),
+        { key: "=", mod: true },
+        "MacIntel",
+      ),
+    ).toBe(true);
   });
 
   it("persists only actual overrides", () => {

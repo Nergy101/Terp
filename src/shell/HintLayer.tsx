@@ -49,7 +49,9 @@ export function HintLayer() {
   useLayoutEffect(() => {
     if (!hint || !popover.current) return setPosition(null);
     const { width, height } = popover.current.getBoundingClientRect();
-    setPosition(placeTooltip(hint.anchor, { width, height }, { width: window.innerWidth, height: window.innerHeight }));
+    setPosition(
+      placeTooltip(hint.anchor, { width, height }, { width: window.innerWidth, height: window.innerHeight }),
+    );
   }, [hint]);
 
   useEffect(() => {
@@ -85,7 +87,11 @@ export function HintLayer() {
       ref={popover}
       role="tooltip"
       className="hint-popover"
-      style={{ left: position?.left ?? 0, top: position?.top ?? 0, visibility: position ? "visible" : "hidden" }}
+      style={{
+        left: position?.left ?? 0,
+        top: position?.top ?? 0,
+        visibility: position ? "visible" : "hidden",
+      }}
     >
       <HintText text={hint.text} />
     </div>

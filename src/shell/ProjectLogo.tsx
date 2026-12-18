@@ -17,7 +17,14 @@ export interface ProjectLogoProps {
   fallbackAgent?: boolean;
 }
 
-export function ProjectLogo({ cwd, agent, size = 16, className, title, fallbackAgent = true }: ProjectLogoProps) {
+export function ProjectLogo({
+  cwd,
+  agent,
+  size = 16,
+  className,
+  title,
+  fallbackAgent = true,
+}: ProjectLogoProps) {
   const dataUrl = useProjectLogo(cwd);
   if (!dataUrl && !fallbackAgent) return null;
   return (

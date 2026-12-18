@@ -19,7 +19,17 @@ describe("stackIconUrl", () => {
   });
 
   it("covers every .NET flavour", () => {
-    for (const s of [".NET Console", ".NET Tests", "Blazor", "MAUI", "WPF", "WinForms", "Avalonia", "EF / Data", "xUnit"]) {
+    for (const s of [
+      ".NET Console",
+      ".NET Tests",
+      "Blazor",
+      "MAUI",
+      "WPF",
+      "WinForms",
+      "Avalonia",
+      "EF / Data",
+      "xUnit",
+    ]) {
       expect(stackIconUrl(s, "light"), s).toBe(stackIconUrl(".NET", "light"));
     }
   });
@@ -27,7 +37,17 @@ describe("stackIconUrl", () => {
 
 describe("more technologies", () => {
   it("has logos for databases, services and tooling", () => {
-    for (const stack of ["Fresh", "PocketBase", "Supabase", "Tailwind CSS", "TypeScript", "PostgreSQL", "Kubernetes", "Flutter", "Vercel"]) {
+    for (const stack of [
+      "Fresh",
+      "PocketBase",
+      "Supabase",
+      "Tailwind CSS",
+      "TypeScript",
+      "PostgreSQL",
+      "Kubernetes",
+      "Flutter",
+      "Vercel",
+    ]) {
       expect(stackIconUrl(stack, "light"), stack).toBeTruthy();
     }
   });
@@ -40,7 +60,10 @@ describe("multiple stacks", () => {
   });
 
   it("shows a shared mark once and skips stacks without a logo", () => {
-    expect(stackLogos([".NET", "Blazor", "Elixir", "Docker"], "light").map((l) => l.stack)).toEqual([".NET", "Docker"]);
+    expect(stackLogos([".NET", "Blazor", "Elixir", "Docker"], "light").map((l) => l.stack)).toEqual([
+      ".NET",
+      "Docker",
+    ]);
   });
 
   it("falls back to the primary stack for projects cached without a list", () => {

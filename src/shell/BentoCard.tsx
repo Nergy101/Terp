@@ -33,7 +33,10 @@ export function BentoCard({
   tutorialId?: string;
 }) {
   return (
-    <div data-tutorial={tutorialId} className={`card p-4 sm:p-5 min-h-[150px] min-w-0 flex flex-col ${className}`}>
+    <div
+      data-tutorial={tutorialId}
+      className={`card p-4 sm:p-5 min-h-[150px] min-w-0 flex flex-col ${className}`}
+    >
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-border gap-2">
         <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.07em] text-faint font-semibold min-w-0">
           {title}

@@ -21,7 +21,9 @@ export function StopAllButton({ count, onStopAll }: { count: number; onStopAll: 
           ? "border-danger bg-danger/15 text-danger"
           : "border-border text-muted hover:text-danger hover:border-danger/40 hover:bg-panel2"
       }`}
-      title={armed ? "Click again to stop every running session" : "Stop every running session (asks to confirm)"}
+      title={
+        armed ? "Click again to stop every running session" : "Stop every running session (asks to confirm)"
+      }
       onClick={() => {
         if (!armed) return setArmed(true);
         setArmed(false);

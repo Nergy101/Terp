@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { AgentSession } from "@/lib/tauri";
-import { matchSessionRefs, mergeWorkspaceLayout, resolveWorkspaceLayout, sessionRef, type WorkspaceLayout } from "@/lib/workspace";
+import {
+  matchSessionRefs,
+  mergeWorkspaceLayout,
+  resolveWorkspaceLayout,
+  sessionRef,
+  type WorkspaceLayout,
+} from "@/lib/workspace";
 
 const session = (id: number, over: Partial<AgentSession> = {}): AgentSession => ({
   id,

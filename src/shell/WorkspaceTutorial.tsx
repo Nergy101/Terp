@@ -63,8 +63,7 @@ export function WorkspaceTutorial() {
   const [busy, setBusy] = useState(false);
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const visible =
-    !finished && cfg?.onboarding_completed === true && cfg?.tutorial_completed === false;
+  const visible = !finished && cfg?.onboarding_completed === true && cfg?.tutorial_completed === false;
 
   useEffect(() => {
     if (!visible) {
@@ -113,9 +112,7 @@ export function WorkspaceTutorial() {
     try {
       await api.completeTutorial();
       qc.setQueryData<TerpConfig>(["config"], (old) =>
-        old
-          ? { ...old, onboarding_completed: true, tutorial_completed: true }
-          : old,
+        old ? { ...old, onboarding_completed: true, tutorial_completed: true } : old,
       );
       setFinished(true);
     } catch (e) {
@@ -178,7 +175,11 @@ export function WorkspaceTutorial() {
             <X size={14} />
           </button>
         </div>
-        <h2 id="workspace-tutorial-title" className="mt-2 text-[18px] font-semibold text-text" aria-live="polite">
+        <h2
+          id="workspace-tutorial-title"
+          className="mt-2 text-[18px] font-semibold text-text"
+          aria-live="polite"
+        >
           {step.title}
         </h2>
         <p className="mt-2 text-[13.5px] leading-relaxed text-dim">{step.body}</p>

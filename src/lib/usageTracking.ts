@@ -32,7 +32,12 @@ export function usageEvents(before: UsageSnapshot, after: UsageSnapshot): UsageE
 
 function snapshot(): UsageSnapshot {
   const st = useTerp.getState();
-  return { view: currentView(st), theme: st.theme, paletteOpen: st.paletteOpen, cheatsheetOpen: st.cheatsheetOpen };
+  return {
+    view: currentView(st),
+    theme: st.theme,
+    paletteOpen: st.paletteOpen,
+    cheatsheetOpen: st.cheatsheetOpen,
+  };
 }
 
 /** Log the starting view and theme, then every change after that. */

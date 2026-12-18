@@ -88,7 +88,9 @@ describe("sessionDotState", () => {
     expect(sessionDotState({ ...base, cli: "claude" }, now, false)).toBe("working");
     expect(sessionDotState({ ...base, cli: "claude" }, now, false, { 7: true })).toBe("watching");
     expect(sessionDotState({ ...base, cli: "claude" }, now, true, { 7: true })).toBe("needs-attention");
-    expect(sessionDotState({ ...base, cli: "claude", last_output_at: now - 60_000 }, now, false)).toBe("idle");
+    expect(sessionDotState({ ...base, cli: "claude", last_output_at: now - 60_000 }, now, false)).toBe(
+      "idle",
+    );
   });
 });
 

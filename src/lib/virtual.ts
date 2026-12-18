@@ -106,10 +106,7 @@ export function useVirtualList<T>(
   }, []);
 
   const heights = useMemo(
-    () =>
-      items.map((item, i) =>
-        typeof rowHeight === "function" ? rowHeight(item, i) : rowHeight,
-      ),
+    () => items.map((item, i) => (typeof rowHeight === "function" ? rowHeight(item, i) : rowHeight)),
     [items, rowHeight],
   );
 

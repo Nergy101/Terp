@@ -156,7 +156,8 @@ export function sessionsForRoot<T extends { cwd: string }>(
   return (sessions ?? []).filter(
     (s) =>
       s.cwd === norm ||
-      (s.cwd.startsWith(`${norm}/`) && !allProjectPaths.some((p) => sessionBelongsTo(s.cwd, p, allProjectPaths))),
+      (s.cwd.startsWith(`${norm}/`) &&
+        !allProjectPaths.some((p) => sessionBelongsTo(s.cwd, p, allProjectPaths))),
   );
 }
 
@@ -220,6 +221,9 @@ export function rankRunningSessions(
 ): RankedSession[] {
   return sessions
     .filter((s) => s.status === "running")
-    .map((session) => ({ session, state: sessionDotState(session, now, Boolean(attention[session.id]), watching) }))
+    .map((session) => ({
+      session,
+      state: sessionDotState(session, now, Boolean(attention[session.id]), watching),
+    }))
     .sort((a, b) => sessionRank(a.state) - sessionRank(b.state));
 }

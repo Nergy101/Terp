@@ -3,12 +3,19 @@
 //! conversation in that folder (`--continue`), shells reopen in the same directory.
 import { useEffect, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type AgentSession, type SavedSession } from "@/lib/tauri";
+import { api, type SavedSession } from "@/lib/tauri";
 import { isAgentCli } from "@/lib/agents";
 import { syncSavedWithLive } from "@/lib/savedSessions";
 import { useTerp } from "@/store";
 
 const POLL_MS = 1500;
+
+/** Restore a custom tab title after resuming a conversation when the saved goal isn't an auto label. */
+async function restoreGoal(id: number, goal: string | null): Promise<void> {
+  const trimmed = goal?.trim();
+  if (!trimmed || /^(resumed |fork of last )/.test(trimmed)) return;
+  await api.renameSession(id, trimmed).catch(() => {});
+}
 
 /** Re-spawn one remembered session. Without a pinned conversation only the first agent per (cli, folder) can resume: `--continue` always picks that folder's latest conversation. */
 async function respawn(saved: SavedSession, resumedAgents: Set<string>): Promise<void> {
@@ -19,7 +26,8 @@ async function respawn(saved: SavedSession, resumedAgents: Set<string>): Promise
   // A pinned conversation resumes exactly itself, however many agents share the folder.
   if (saved.conversation_id) {
     try {
-      await api.resumeConversation(saved.cli, saved.cwd, saved.conversation_id, saved.model);
+      const id = await api.resumeConversation(saved.cli, saved.cwd, saved.conversation_id, saved.model);
+      await restoreGoal(id, saved.goal);
       return;
     } catch {
       /* the conversation never got a message — fall through to the folder-level resume */
@@ -29,7 +37,8 @@ async function respawn(saved: SavedSession, resumedAgents: Set<string>): Promise
   if (!resumedAgents.has(key)) {
     resumedAgents.add(key);
     try {
-      await api.resumeSession(saved.cli, saved.cwd, false, saved.model);
+      const id = await api.resumeSession(saved.cli, saved.cwd, false, saved.model);
+      await restoreGoal(id, saved.goal);
       return;
     } catch {
       /* no conversation to continue — start a fresh one below */
@@ -66,7 +75,11 @@ function rememberSessions(next: SavedSession[]) {
 
 export function useSessionPersistence() {
   const queryClient = useQueryClient();
-  const { data: live } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: POLL_MS });
+  const { data: live } = useQuery({
+    queryKey: ["sessions"],
+    queryFn: api.listSessions,
+    refetchInterval: POLL_MS,
+  });
   const { data: persisted } = useQuery({ queryKey: ["savedSessions"], queryFn: api.getSavedSessions });
   const startedRestore = useRef(false);
   const restoreDone = useRef(false);
@@ -86,13 +99,20 @@ export function useSessionPersistence() {
       rememberSessions(result.failed);
       restoreDone.current = true;
       if (result.restored > 0) {
-        useTerp.getState().pushToast(`Restored ${result.restored} session${result.restored === 1 ? "" : "s"} from last time`, "ok");
+        useTerp
+          .getState()
+          .pushToast(
+            `Restored ${result.restored} session${result.restored === 1 ? "" : "s"} from last time`,
+            "ok",
+          );
       }
       if (result.failed.length > 0) {
-        useTerp.getState().pushToast(
-          `Could not restore ${result.failed.length} session${result.failed.length === 1 ? "" : "s"}; kept for the next launch`,
-          "error",
-        );
+        useTerp
+          .getState()
+          .pushToast(
+            `Could not restore ${result.failed.length} session${result.failed.length === 1 ? "" : "s"}; kept for the next launch`,
+            "error",
+          );
       }
       void queryClient.invalidateQueries({ queryKey: ["sessions"] });
     })();

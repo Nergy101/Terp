@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { sortBookmarked, arrangeProjects, DEFAULT_PROJECT_VIEW, isFiltering, matchesView } from "@/lib/projectView";
+import {
+  sortBookmarked,
+  arrangeProjects,
+  DEFAULT_PROJECT_VIEW,
+  isFiltering,
+  matchesView,
+} from "@/lib/projectView";
 
 const p = (name: string, extra: Partial<Parameters<typeof matchesView>[0]> = {}) => ({
   name,
@@ -23,7 +29,8 @@ describe("project view", () => {
 
   it("filters dirty and behind projects", () => {
     const list = [p("clean"), p("dirty", { dirty: true }), p("behind", { behind: 2 })];
-    const names = (v: object) => arrangeProjects(list, { ...DEFAULT_PROJECT_VIEW, sort: "name", ...v }).map((x) => x.name);
+    const names = (v: object) =>
+      arrangeProjects(list, { ...DEFAULT_PROJECT_VIEW, sort: "name", ...v }).map((x) => x.name);
     expect(names({ dirtyOnly: true })).toEqual(["dirty"]);
     expect(names({ behindOnly: true })).toEqual(["behind"]);
     expect(names({})).toEqual(["behind", "clean", "dirty"]);
@@ -43,7 +50,8 @@ describe("project view", () => {
 
   it("hides linked worktrees until asked for", () => {
     const list = [p("api"), p("api-feature", { is_worktree: true })];
-    const names = (v: object) => arrangeProjects(list, { ...DEFAULT_PROJECT_VIEW, sort: "name", ...v }).map((x) => x.name);
+    const names = (v: object) =>
+      arrangeProjects(list, { ...DEFAULT_PROJECT_VIEW, sort: "name", ...v }).map((x) => x.name);
     expect(names({})).toEqual(["api"]);
     expect(names({ showWorktrees: true })).toEqual(["api", "api-feature"]);
   });

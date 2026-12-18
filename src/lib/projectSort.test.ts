@@ -9,11 +9,18 @@ const p = (name: string, last_change_ts: number | null, last_commit_ts: number |
 
 describe("sortByLastChange", () => {
   it("puts the most recently changed project first", () => {
-    expect(sortByLastChange([p("old", 100), p("new", 300), p("mid", 200)]).map((x) => x.name)).toEqual(["new", "mid", "old"]);
+    expect(sortByLastChange([p("old", 100), p("new", 300), p("mid", 200)]).map((x) => x.name)).toEqual([
+      "new",
+      "mid",
+      "old",
+    ]);
   });
 
   it("counts uncommitted work: a newer change beats an older commit", () => {
-    expect(sortByLastChange([p("committed", 500, 500), p("editing", 900, 100)]).map((x) => x.name)).toEqual(["editing", "committed"]);
+    expect(sortByLastChange([p("committed", 500, 500), p("editing", 900, 100)]).map((x) => x.name)).toEqual([
+      "editing",
+      "committed",
+    ]);
   });
 
   it("falls back to the last commit for projects cached before change times existed", () => {

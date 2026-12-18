@@ -29,8 +29,15 @@ export function PathSuggestions({
               i === suggestions.index ? "bg-accent-soft text-accent" : "text-text2 hover:bg-panel"
             }`}
           >
-            {item.is_dir ? <Folder size={13} className="text-accent shrink-0" /> : <File size={13} className="text-faint shrink-0" />}
-            <span className="truncate">{item.name}{item.is_dir ? "/" : ""}</span>
+            {item.is_dir ? (
+              <Folder size={13} className="text-accent shrink-0" />
+            ) : (
+              <File size={13} className="text-faint shrink-0" />
+            )}
+            <span className="truncate">
+              {item.name}
+              {item.is_dir ? "/" : ""}
+            </span>
           </button>
         </li>
       ))}

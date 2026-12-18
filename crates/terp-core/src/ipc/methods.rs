@@ -68,6 +68,20 @@ pub fn dispatch(core: &Core, request: &Request, out: &mut dyn EventOut) -> Resul
             let created = worktrees::create(repo, &create.branch).map_err(RpcError::failed)?;
             Ok(json!({ "path": created }))
         }
+        "attention.signal" => {
+            let sig: AttentionSignal = params(request)?;
+            let state = crate::attention::HookState::parse(&sig.state).ok_or_else(|| {
+                RpcError::invalid_params(format!(
+                    "unknown signal state {:?}; expected needs-input, working, idle, or done",
+                    sig.state
+                ))
+            })?;
+            let changed = core
+                .attention
+                .signal(sig.session_id, state, sig.message)
+                .map_err(RpcError::failed)?;
+            Ok(json!({ "changed": changed }))
+        }
         other => Err(RpcError::new(
             "unknown_method",
             format!("unknown method: {other}"),
@@ -150,6 +164,14 @@ struct OpenProject {
 struct CreateWorktree {
     repo: String,
     branch: String,
+}
+
+#[derive(Deserialize)]
+struct AttentionSignal {
+    session_id: u64,
+    state: String,
+    #[serde(default)]
+    message: Option<String>,
 }
 
 fn params<T: serde::de::DeserializeOwned>(request: &Request) -> Result<T, RpcError> {

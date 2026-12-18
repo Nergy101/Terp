@@ -11,7 +11,9 @@ describe("renderScreenLines", () => {
   });
 
   it("shows only the final state of a redrawn line", async () => {
-    const lines = await renderScreenLines([bytes("Thinking…\r\x1b[2KDo you want to proceed?\r\n1. Yes\r\n2. No")]);
+    const lines = await renderScreenLines([
+      bytes("Thinking…\r\x1b[2KDo you want to proceed?\r\n1. Yes\r\n2. No"),
+    ]);
     expect(lines).toEqual(["Do you want to proceed?", "1. Yes", "2. No"]);
   });
 

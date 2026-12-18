@@ -28,7 +28,14 @@ export interface QuickActionDraft {
 }
 
 export function draftFromPreset(p: CommandPreset): QuickActionDraft {
-  return { kind: kindOf(p), scope: scopeOf(p), target: p.project, label: p.label, text: p.command, agent: p.agent ?? "" };
+  return {
+    kind: kindOf(p),
+    scope: scopeOf(p),
+    target: p.project,
+    label: p.label,
+    text: p.command,
+    agent: p.agent ?? "",
+  };
 }
 
 export function emptyDraft(target: string): QuickActionDraft {
@@ -40,7 +47,15 @@ const fieldCls =
 const selectCls =
   "bg-panel2 border border-border rounded-sm text-[13px] text-muted px-2 py-1.5 hover:border-border-strong outline-none";
 
-function Segment<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+function Segment<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+}) {
   return (
     <div className="inline-flex rounded-sm border border-border overflow-hidden">
       {options.map(([id, label]) => (
@@ -83,8 +98,7 @@ export function QuickActionForm({
   const set = (patch: Partial<QuickActionDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const valid = draft.target !== "" && draft.text.trim() !== "";
   const project = projects.find((p) => p.path === draft.target) ?? null;
-  const suggestions =
-    draft.kind === "prompt" ? PROMPT_SUGGESTIONS : commandSuggestions(draft.scope, project);
+  const suggestions = draft.kind === "prompt" ? PROMPT_SUGGESTIONS : commandSuggestions(draft.scope, project);
 
   const sortedProjects = [...projects].sort((a, b) => a.name.localeCompare(b.name));
   const targetValue = `${draft.scope}:${draft.target}`;
@@ -104,7 +118,12 @@ export function QuickActionForm({
           ]}
           onChange={(kind) => set({ kind, text: "" })}
         />
-        <select className={`${selectCls} min-w-[180px]`} value={targetValue} onChange={(e) => onTarget(e.target.value)} title="Where this runs: one project, or every project in a folder">
+        <select
+          className={`${selectCls} min-w-[180px]`}
+          value={targetValue}
+          onChange={(e) => onTarget(e.target.value)}
+          title="Where this runs: one project, or every project in a folder"
+        >
           <optgroup label="Whole folder">
             {folders.map((f) => (
               <option key={f.root} value={`folder:${f.root}`}>
@@ -123,7 +142,12 @@ export function QuickActionForm({
         {draft.kind === "prompt" && (
           <span className="inline-flex items-center gap-1.5">
             {draft.agent && <AgentLogo agent={draft.agent} size={14} />}
-            <select className={selectCls} value={draft.agent} onChange={(e) => set({ agent: e.target.value })} title="Agent CLI that gets the prompt">
+            <select
+              className={selectCls}
+              value={draft.agent}
+              onChange={(e) => set({ agent: e.target.value })}
+              title="Agent CLI that gets the prompt"
+            >
               <option value="">Folder's agent</option>
               {draft.agent && !agents.includes(draft.agent) && (
                 <option value={draft.agent} disabled>
@@ -160,7 +184,11 @@ export function QuickActionForm({
       ) : (
         <input
           className={`${fieldCls} w-full mono`}
-          placeholder={draft.scope === "folder" ? "command to run in every project, e.g. git pull --ff-only" : "command, e.g. cargo test"}
+          placeholder={
+            draft.scope === "folder"
+              ? "command to run in every project, e.g. git pull --ff-only"
+              : "command, e.g. cargo test"
+          }
           value={draft.text}
           onChange={(e) => set({ text: e.target.value })}
           onKeyDown={(e) => {
@@ -184,10 +212,20 @@ export function QuickActionForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50" disabled={!valid} onClick={() => onSave(draft)}>
-          {draft.kind === "prompt" ? <Plus size={13} /> : <Terminal size={13} />} {editing ? "Save changes" : "Pin it"}
+        <button
+          className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50"
+          disabled={!valid}
+          onClick={() => onSave(draft)}
+        >
+          {draft.kind === "prompt" ? <Plus size={13} /> : <Terminal size={13} />}{" "}
+          {editing ? "Save changes" : "Pin it"}
         </button>
-        <button className="btn-ghost inline-flex items-center gap-1.5 disabled:opacity-50" disabled={!valid} onClick={() => onRunOnce(draft)} title="Run now without pinning">
+        <button
+          className="btn-ghost inline-flex items-center gap-1.5 disabled:opacity-50"
+          disabled={!valid}
+          onClick={() => onRunOnce(draft)}
+          title="Run now without pinning"
+        >
           <Play size={12} /> Run once
         </button>
         <button className="btn-ghost" onClick={onCancel}>

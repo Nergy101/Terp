@@ -104,6 +104,17 @@ enum Command {
         #[arg(long)]
         enter: bool,
     },
+    /// Report agent state from a lifecycle hook (needs-input, working, idle, done)
+    Signal {
+        /// One of: needs-input, working, idle, done
+        state: String,
+        /// Session id (defaults to $TERP_SESSION_ID)
+        #[arg(long)]
+        session: Option<u64>,
+        /// Optional summary line shown in the notification
+        #[arg(long)]
+        message: Option<String>,
+    },
     /// Stop a session
     Kill {
         id: u64,
@@ -176,6 +187,11 @@ pub fn run() -> ExitCode {
         Some(Command::Send { id, text, enter }) => {
             control::exit_code(control::send(id, &text, enter, cli.no_launch))
         }
+        Some(Command::Signal {
+            state,
+            session,
+            message,
+        }) => control::exit_code(control::signal(&state, session, message, cli.no_launch)),
         Some(Command::Kill { id, yes }) => {
             control::exit_code(control::kill(id, yes, style, cli.no_launch))
         }

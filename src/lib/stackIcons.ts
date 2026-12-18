@@ -3,10 +3,11 @@
 import type { Theme } from "@/store";
 import { isLightTheme } from "@/brand/themeMode";
 
-const ASSETS = import.meta.glob("/src/assets/stacks/*.svg", { query: "?url", import: "default", eager: true }) as Record<
-  string,
-  string
->;
+const ASSETS = import.meta.glob("/src/assets/stacks/*.svg", {
+  query: "?url",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
 
 /** Stack name as detected by the backend → logo file name (without `.svg`). */
 const STACK_ICON_FILE: Record<string, string> = {

@@ -35,7 +35,11 @@ export function quickQuestion(screenLines: string[]): string[] {
 }
 
 /** Ask `agent` (run headlessly) for a short summary of the screen; null when it can't or won't. */
-export async function agentSummary(agent: string, kind: "question" | "title", screenLines: string[]): Promise<string | null> {
+export async function agentSummary(
+  agent: string,
+  kind: "question" | "title",
+  screenLines: string[],
+): Promise<string | null> {
   if (screenLines.length === 0) return null;
   try {
     return await api.summarizeTerminal(agent, kind, screenLines.slice(-LINES_FOR_AGENT).join("\n"));

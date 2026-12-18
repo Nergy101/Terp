@@ -101,9 +101,7 @@ export default function App() {
       );
       if (cancelled) return;
       const normalizedScope = scope.replace(/\/+$/, "");
-      const configuredRoot = roots.some(
-        ({ expanded }) => expanded?.replace(/\/+$/, "") === normalizedScope,
-      );
+      const configuredRoot = roots.some(({ expanded }) => expanded?.replace(/\/+$/, "") === normalizedScope);
       workspaceRestoreStarted.current = true;
       if (configuredRoot) state.restoreSelection(null, scope);
     })().catch(() => {

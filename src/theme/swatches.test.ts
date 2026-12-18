@@ -9,7 +9,11 @@ describe("THEME_SWATCH", () => {
   for (const [theme, swatch] of Object.entries(THEME_SWATCH)) {
     it(`matches themes.css for ${theme}`, () => {
       const block = new RegExp(`\\[data-theme="${theme}"\\]\\s*\\{([^}]*)\\}`).exec(css)?.[1] ?? "";
-      expect({ bg: token(block, "bg"), panel: token(block, "panel"), accent: token(block, "accent") }).toEqual(swatch);
+      expect({
+        bg: token(block, "bg"),
+        panel: token(block, "panel"),
+        accent: token(block, "accent"),
+      }).toEqual(swatch);
     });
   }
 });

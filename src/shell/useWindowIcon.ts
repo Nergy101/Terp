@@ -6,8 +6,16 @@ import { api } from "@/lib/tauri";
 import { isMacPlatform } from "@/lib/platform";
 import { useTerp, type WindowIconStyle } from "@/store";
 
-const SCENE_ICONS = import.meta.glob("../assets/terp/terp-*-128.png", { query: "?url", import: "default", eager: true }) as Record<string, string>;
-const DOCK_ICONS = import.meta.glob("../assets/terp-dock/terp-*-512.png", { query: "?url", import: "default", eager: true }) as Record<string, string>;
+const SCENE_ICONS = import.meta.glob("../assets/terp/terp-*-128.png", {
+  query: "?url",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+const DOCK_ICONS = import.meta.glob("../assets/terp-dock/terp-*-512.png", {
+  query: "?url",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
 
 function iconUrl(scene: SceneId, style: WindowIconStyle): string | undefined {
   return SCENE_ICONS[`../assets/terp/terp-${style === "delft" ? "delft" : scene}-128.png`];

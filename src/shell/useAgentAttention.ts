@@ -16,6 +16,8 @@ interface AttentionRaised {
   title: string;
   body: string;
   summary: string[];
+  /** Why the backend flagged this session. */
+  reason?: "prompt" | "permission" | "finished" | "quiet" | "hook";
   /** The backend let this alert interrupt (not do-not-disturb, not snoozed). */
   loud: boolean;
 }
@@ -27,11 +29,16 @@ function useAttentionEvents() {
   useEffect(() => {
     if (!inTauri()) return;
     const unlisten: Promise<() => void>[] = [
-      listen<{ ids: number[] }>("attention://changed", (e) => useTerp.getState().setAttentionIds(e.payload.ids)),
+      listen<{ ids: number[] }>("attention://changed", (e) =>
+        useTerp.getState().setAttentionIds(e.payload.ids),
+      ),
       listen<AttentionRaised>("attention://raised", (e) => {
         const n = e.payload;
         const { pushNotification, soundOn } = useTerp.getState();
-        pushNotification({ sessionId: n.session_id, cwd: n.cwd, title: n.title, body: n.body, summary: n.summary }, { silent: !n.loud });
+        pushNotification(
+          { sessionId: n.session_id, cwd: n.cwd, title: n.title, body: n.body, summary: n.summary },
+          { silent: !n.loud },
+        );
         if (n.loud && soundOn) playChime();
       }),
     ];
@@ -95,7 +102,11 @@ function useAlertPolicySync() {
 
 /** Notifications of sessions that ended are dropped from the panel. */
 function useEndedSessionCleanup() {
-  const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: SESSIONS_POLL_MS });
+  const { data: sessions } = useQuery({
+    queryKey: ["sessions"],
+    queryFn: api.listSessions,
+    refetchInterval: SESSIONS_POLL_MS,
+  });
   useEffect(() => {
     if (!sessions) return; // not loaded yet is not "all sessions closed"
     const running = new Set(sessions.filter((s) => s.status === "running").map((s) => s.id));

@@ -10,19 +10,59 @@ use terp_core::{config, procs};
 
 #[tauri::command]
 pub async fn open_in_terminal(path: String) -> Result<(), String> {
-    // macOS: open Terminal.app at the directory.
-    let script = format!(
-        "tell application \"Terminal\" to do script \"cd {}\"",
-        path.replace('"', "\\\"")
-    );
-    let out = std::process::Command::new("osascript")
-        .args(["-e", &script])
-        .output()
-        .map_err(|e| e.to_string())?;
-    if !out.status.success() {
-        return Err(String::from_utf8_lossy(&out.stderr).to_string());
+    if !std::path::Path::new(&path).is_dir() {
+        return Err(format!("not a directory: {path}"));
     }
-    Ok(())
+    #[cfg(target_os = "macos")]
+    {
+        // Pass directory as argv to `open -a Terminal` — avoids AppleScript and shell interpolation.
+        let status = std::process::Command::new("open")
+            .args(["-a", "Terminal", &path])
+            .status()
+            .map_err(|e| format!("open Terminal: {e}"))?;
+        if !status.success() {
+            return Err(format!("open Terminal exited with {status}"));
+        }
+        Ok(())
+    }
+    #[cfg(target_os = "windows")]
+    {
+        if std::process::Command::new("wt")
+            .args(["-d", &path])
+            .spawn()
+            .is_ok()
+        {
+            return Ok(());
+        }
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", "/D", &path, "cmd"])
+            .spawn()
+            .map(drop)
+            .map_err(|e| format!("open terminal: {e}"))
+    }
+    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
+    {
+        let candidates: &[(&str, &[&str])] = &[
+            ("gnome-terminal", &["--working-directory"]),
+            ("konsole", &["--workdir"]),
+            ("kitty", &["--directory"]),
+            ("alacritty", &["--working-directory"]),
+            ("x-terminal-emulator", &[]),
+            ("xterm", &[]),
+        ];
+        for (bin, args) in candidates {
+            let mut cmd = std::process::Command::new(bin);
+            if let Some(flag) = args.first() {
+                cmd.args([*flag, &path]);
+            } else {
+                cmd.current_dir(&path);
+            }
+            if cmd.spawn().is_ok() {
+                return Ok(());
+            }
+        }
+        Err("no supported terminal emulator found on PATH".to_string())
+    }
 }
 
 /// Show a folder in the system file manager (Finder / Explorer / the desktop's default).

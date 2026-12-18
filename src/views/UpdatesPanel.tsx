@@ -160,14 +160,13 @@ export function UpdatesPanel({ active }: { active: boolean }) {
 
       {installedVersion ? (
         <div className="mt-3 rounded-sm border border-accent/50 bg-accent-soft px-2.5 py-2">
-          <p className="text-[13px] font-medium text-text">
-            Update installed — v{installedVersion} is ready
-          </p>
-          <p className="text-[12px] text-dim mt-0.5">
-            Restart Terp to start using the new version.
-          </p>
+          <p className="text-[13px] font-medium text-text">Update installed — v{installedVersion} is ready</p>
+          <p className="text-[12px] text-dim mt-0.5">Restart Terp to start using the new version.</p>
           <div className="mt-2 flex items-center gap-2">
-            <button className="btn-primary inline-flex items-center gap-1.5" onClick={() => void restartNow()}>
+            <button
+              className="btn-primary inline-flex items-center gap-1.5"
+              onClick={() => void restartNow()}
+            >
               <RotateCw size={13} /> Restart now
             </button>
             <button
@@ -230,8 +229,8 @@ export function UpdatesPanel({ active }: { active: boolean }) {
       )}
 
       <p className="text-[12px] text-dim mt-2">
-        Terp checks its update feed on GitHub releases; the update is verified with the app's
-        signing key before it installs.
+        Terp checks its update feed on GitHub releases; the update is verified with the app's signing key
+        before it installs.
       </p>
     </div>
   );

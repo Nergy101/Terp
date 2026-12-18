@@ -14,10 +14,15 @@ function subscribe(onChange: () => void) {
 }
 
 export function usePrefersReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, () => media()?.matches ?? false, () => false);
+  return useSyncExternalStore(
+    subscribe,
+    () => media()?.matches ?? false,
+    () => false,
+  );
 }
 
 export function useAnimate(): boolean {
   const ambient = useTerp((s) => s.ambientMotion);
-  return ambient && !usePrefersReducedMotion();
+  const reduced = usePrefersReducedMotion();
+  return ambient && !reduced;
 }

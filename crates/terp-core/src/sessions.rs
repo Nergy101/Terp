@@ -23,8 +23,47 @@ pub struct PlanWorkResult {
     pub prompt: String,
 }
 
+/// Build CLI args: folder/mode flags first, then `--` if a positional prompt starts with `-`.
+fn build_prompt_args(
+    cfg: &config::TerpConfig,
+    agent: &str,
+    folder_args: Option<&str>,
+    prompt: &str,
+) -> Result<Vec<String>, String> {
+    let mut args = match folder_args {
+        Some(raw) if !raw.trim().is_empty() => config::split_args(raw)?,
+        _ => Vec::new(),
+    };
+    let mode_flags = agent_mode_args(cfg, agent, &args);
+    if !mode_flags.is_empty() {
+        let mut combined = mode_flags;
+        combined.extend(args);
+        args = combined;
+    }
+    if prompt.starts_with('-') {
+        args.push("--".to_string());
+    }
+    args.push(prompt.to_string());
+    Ok(args)
+}
+
+fn spawn_recorded_agent(
+    core: &Core,
+    cfg: &config::TerpConfig,
+    agent: &str,
+    cwd: &str,
+    args: &[String],
+    goal: Option<String>,
+) -> Result<u64, String> {
+    record_history_with_config(&core.db, Some(cfg), agent, cwd, goal.as_deref(), args);
+    core.procs
+        .spawn_with_goal_with_config(core.sink.clone(), cfg, agent, cwd, args, goal)
+        .map_err(|e| e.to_string())
+}
+
 /// Spawn an interactive agent session in `cwd` with a task prompt. The
-/// configured per-folder agent CLI is used (plus its extra CLI args).
+/// configured per-folder agent CLI is used unless `agent` overrides it; the
+/// folder's extra CLI args only apply when using that folder's own agent.
 /// `kind` selects the task:
 ///   - "ask":          ask the user clarifying questions about the repo state and what to do next
 ///   - "decide":       decide and clean up the repo state itself (no questions, act)
@@ -34,6 +73,7 @@ pub fn agent_task(
     kind: String,
     root_key: Option<String>,
     context: Option<String>,
+    agent: Option<String>,
 ) -> Result<AgentTaskResult, String> {
     let repo = std::path::PathBuf::from(&cwd);
     if !repo.is_dir() {
@@ -44,10 +84,17 @@ pub fn agent_task(
         .filter(|k| cfg.roots.contains_key(k))
         .or_else(|| root_key_for(&cwd));
     let root = config::effective_root(&cfg, root_key.as_deref(), &cwd);
-    let agent = root
-        .as_ref()
-        .and_then(|r| r.agent.clone())
+    let folder_agent = root.as_ref().and_then(|r| r.agent.clone());
+    let agent = agent
+        .map(|a| a.trim().to_string())
+        .filter(|a| !a.is_empty())
+        .or_else(|| folder_agent.clone())
         .unwrap_or_else(|| "claude".to_string());
+    let folder_args = if folder_agent.as_deref() == Some(agent.as_str()) {
+        root.as_ref().and_then(|r| r.args.as_deref())
+    } else {
+        None
+    };
 
     // When cwd is a workspace folder root (not itself a git repo) — e.g. the
     // worktrees review runs in ~/code — there is no single repo state to
@@ -60,11 +107,10 @@ pub fn agent_task(
             "(not a git repository itself — a folder containing projects)".to_string()
         });
     let display_name = info.as_ref().map(|i| i.name.clone()).unwrap_or_else(|| {
-        cwd.trim_end_matches('/')
-            .rsplit('/')
-            .next()
-            .unwrap_or(&cwd)
-            .to_string()
+        std::path::Path::new(&cwd)
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| cwd.clone())
     });
 
     let prompt = match kind.as_str() {
@@ -143,23 +189,7 @@ pub fn agent_task(
         }
     }
 
-    let extra: Vec<String> = root
-        .as_ref()
-        .and_then(|r| r.args.clone())
-        .map(|a| a.split_whitespace().map(|s| s.to_string()).collect())
-        .unwrap_or_default();
-    let mut args: Vec<String> = extra;
-    // Per-agent default mode unless the folder's extra args override it.
-    {
-        let mode_flags = agent_mode_args(&cfg, &agent, &args);
-        if !mode_flags.is_empty() {
-            let mut v = mode_flags;
-            v.extend(args);
-            args = v;
-        }
-    }
-    // Take the prompt from stdin? No: interactive agent CLIs accept it as a positional arg.
-    args.push(prompt.clone());
+    let args = build_prompt_args(&cfg, &agent, folder_args, &prompt)?;
     let goal = Some(match kind.as_str() {
         "ask" => format!("ask agent about {}", display_name),
         "decide" => format!("clean up {}", display_name),
@@ -167,11 +197,7 @@ pub fn agent_task(
         "prs" => format!("fix pull requests ({})", display_name),
         _ => format!("agent task ({})", display_name),
     });
-    record_history_with_config(&core.db, Some(&cfg), &agent, &cwd, goal.as_deref(), &args);
-    let session_id = core
-        .procs
-        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &agent, &cwd, &args, goal)
-        .map_err(|e| e.to_string())?;
+    let session_id = spawn_recorded_agent(core, &cfg, &agent, &cwd, &args, goal)?;
 
     Ok(AgentTaskResult {
         session_id,
@@ -205,29 +231,17 @@ pub fn run_agent_prompt(
         .or_else(|| folder_agent.clone())
         .unwrap_or_else(|| "claude".to_string());
 
-    let mut args: Vec<String> = if folder_agent.as_deref() == Some(agent.as_str()) {
-        root.and_then(|r| r.args)
-            .map(|a| a.split_whitespace().map(str::to_string).collect())
-            .unwrap_or_default()
+    let folder_args = if folder_agent.as_deref() == Some(agent.as_str()) {
+        root.as_ref().and_then(|r| r.args.as_deref())
     } else {
-        Vec::new()
+        None
     };
-    let mode_flags = agent_mode_args(&cfg, &agent, &args);
-    if !mode_flags.is_empty() {
-        let mut v = mode_flags;
-        v.extend(args);
-        args = v;
-    }
-    args.push(prompt.clone());
+    let args = build_prompt_args(&cfg, &agent, folder_args, &prompt)?;
 
     let goal = goal
         .filter(|g| !g.trim().is_empty())
         .unwrap_or_else(|| summarize_goal(&prompt));
-    record_history_with_config(&core.db, Some(&cfg), &agent, &cwd, Some(&goal), &args);
-    let session_id = core
-        .procs
-        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &agent, &cwd, &args, Some(goal))
-        .map_err(|e| e.to_string())?;
+    let session_id = spawn_recorded_agent(core, &cfg, &agent, &cwd, &args, Some(goal))?;
     Ok(AgentTaskResult {
         session_id,
         agent,
@@ -263,36 +277,14 @@ pub fn plan_work(
         .unwrap_or_else(|| "claude".to_string());
 
     let full_prompt = planning_prompt(&repo_path, &prompt, ticket.as_deref());
-    // Interactive agent CLIs take the initial prompt as a positional arg.
-    // Per-folder extra CLI args (e.g. `--model opus`) go before the prompt.
-    let extra: Vec<String> = root
-        .as_ref()
-        .and_then(|r| r.args.clone())
-        .map(|a| a.split_whitespace().map(|s| s.to_string()).collect())
-        .unwrap_or_default();
-    let mut args: Vec<String> = extra;
-    {
-        let mode_flags = agent_mode_args(&cfg, &agent, &args);
-        if !mode_flags.is_empty() {
-            let mut v = mode_flags;
-            v.extend(args);
-            args = v;
-        }
-    }
-    args.push(full_prompt.clone());
-    let goal = Some(summarize_goal(&prompt));
-    record_history_with_config(
-        &core.db,
-        Some(&cfg),
+    let args = build_prompt_args(
+        &cfg,
         &agent,
-        &repo_path,
-        goal.as_deref(),
-        &args,
-    );
-    let session_id = core
-        .procs
-        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &agent, &repo_path, &args, goal)
-        .map_err(|e| e.to_string())?;
+        root.as_ref().and_then(|r| r.args.as_deref()),
+        &full_prompt,
+    )?;
+    let goal = Some(summarize_goal(&prompt));
+    let session_id = spawn_recorded_agent(core, &cfg, &agent, &repo_path, &args, goal)?;
     Ok(PlanWorkResult {
         session_id,
         agent,
@@ -308,7 +300,7 @@ pub fn spawn_agent(
     args: Vec<String>,
     goal: Option<String>,
 ) -> Result<u64, String> {
-    let cfg = config::load_config().unwrap_or_default();
+    let cfg = config::load_config().map_err(|e| e.to_string())?;
     spawn_agent_with_config(core, &cfg, cli, cwd, args, goal)
 }
 
@@ -332,17 +324,12 @@ fn spawn_agent_with_config(
         v.extend(args);
         v
     };
-    let _ = &mut args;
-    // A fresh Claude conversation gets a known id, so restoring this session resumes exactly it.
+    // A fresh Claude or Vibe conversation gets a known id, so restoring resumes exactly it.
     let conversation_id = conversations::can_pin(&cli, &args).then(conversations::new_id);
     if let Some(id) = &conversation_id {
         args.extend(conversations::pin_args(id));
     }
-    record_history_with_config(&core.db, Some(cfg), &cli, &cwd, goal.as_deref(), &args);
-    let session = core
-        .procs
-        .spawn_with_goal_with_config(core.sink.clone(), cfg, &cli, &cwd, &args, goal)
-        .map_err(|e| e.to_string())?;
+    let session = spawn_recorded_agent(core, cfg, &cli, &cwd, &args, goal)?;
     core.procs.set_conversation_id(session, conversation_id);
     Ok(session)
 }
@@ -357,8 +344,8 @@ fn preserve_model(cli: &str, args: &mut Vec<String>, model: Option<String>) {
     }
 }
 
-/// Bring back one specific Claude conversation (`claude --resume <id>`). Fails when that
-/// conversation has no transcript (nothing was said in it), so the caller can start fresh instead.
+/// Bring back one specific conversation (`claude`/`vibe`/`hermes --resume <id>`, `opencode --session <id>`).
+/// Fails when that conversation is missing from the agent's store, so the caller can fall back.
 pub fn resume_conversation(
     core: &Core,
     cli: String,
@@ -366,20 +353,18 @@ pub fn resume_conversation(
     conversation_id: String,
     model: Option<String>,
 ) -> Result<u64, String> {
-    if !conversations::is_claude(&cli) || !conversations::can_resume(&cwd, &conversation_id) {
+    let Some(resume) = conversations::resume_args_for(&cli, &conversation_id) else {
+        return Err("no conversation to resume".into());
+    };
+    if !conversations::can_resume_for(&cli, &cwd, &conversation_id) {
         return Err("no conversation to resume".into());
     }
-    let cfg = config::load_config().unwrap_or_default();
-    let resume = conversations::resume_args(&conversation_id);
+    let cfg = config::load_config().map_err(|e| e.to_string())?;
     let mut args = agent_mode_args(&cfg, &cli, &resume);
     args.extend(resume);
     preserve_model(&cli, &mut args, model);
     let goal = Some(format!("resumed {cli}"));
-    record_history_with_config(&core.db, Some(&cfg), &cli, &cwd, goal.as_deref(), &args);
-    let session = core
-        .procs
-        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &cli, &cwd, &args, goal)
-        .map_err(|e| e.to_string())?;
+    let session = spawn_recorded_agent(core, &cfg, &cli, &cwd, &args, goal)?;
     core.procs
         .set_conversation_id(session, Some(conversation_id));
     Ok(session)
@@ -387,7 +372,7 @@ pub fn resume_conversation(
 
 /// Resume (or fork) the most recent agent conversation in `cwd`.
 /// Reopen uses `<cli> --continue`; fork adds `--fork-session` (claude only —
-/// vibe falls back to a plain continue).
+/// other CLIs fall back to a plain continue).
 pub fn resume_session(
     core: &Core,
     cli: String,
@@ -399,9 +384,9 @@ pub fn resume_session(
     if !path.is_dir() {
         return Err(format!("not a directory: {cwd}"));
     }
-    let cfg = config::load_config().unwrap_or_default();
+    let cfg = config::load_config().map_err(|e| e.to_string())?;
     let mut args: Vec<String> = vec!["--continue".into()];
-    if fork && cli.contains("claude") {
+    if fork && conversations::is_claude(&cli) {
         args.push("--fork-session".into());
     }
     // Per-agent default mode applies to resumed sessions too.
@@ -416,10 +401,7 @@ pub fn resume_session(
     } else {
         format!("resumed {cli}")
     });
-    record_history_with_config(&core.db, Some(&cfg), &cli, &cwd, goal.as_deref(), &args);
-    core.procs
-        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &cli, &cwd, &args, goal)
-        .map_err(|e| e.to_string())
+    spawn_recorded_agent(core, &cfg, &cli, &cwd, &args, goal)
 }
 
 // ---- spawning on behalf of the CLI -------------------------------------------------------------
@@ -501,7 +483,7 @@ fn allowed_agent(cfg: &config::TerpConfig, agent: &str) -> Result<String, String
 
 /// Start a session for the CLI: configured agent only, folder inside your roots, optional new worktree.
 pub fn spawn(core: &Core, request: SpawnRequest) -> Result<SpawnResult, String> {
-    let cfg = config::load_config().unwrap_or_default();
+    let cfg = config::load_config().map_err(|e| e.to_string())?;
     spawn_with_config(core, &cfg, request)
 }
 
@@ -538,6 +520,22 @@ pub fn spawn_with_config(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn build_prompt_args_handles_quotes_and_leading_dashes() {
+        let cfg = config::default_config();
+        let args = build_prompt_args(
+            &cfg,
+            "claude",
+            Some(r#"--system-prompt "stay concise""#),
+            "- fix login bug",
+        )
+        .unwrap();
+        assert_eq!(
+            args,
+            vec!["--system-prompt", "stay concise", "--", "- fix login bug"]
+        );
+    }
 
     #[test]
     fn only_configured_agents_and_the_shell_may_start() {

@@ -30,14 +30,13 @@ function HunkLines({ hunk }: { hunk: { header: string; lines: string[] } }) {
       <div className="px-2 py-1 bg-panel2/70 mono text-[12.5px] text-accent">{hunk.header}</div>
       <div className="overflow-x-auto">
         {hunk.lines.map((l, i) => {
-          const cls =
-            l.startsWith("+")
-              ? "text-ok bg-ok/10"
-              : l.startsWith("-")
+          const cls = l.startsWith("+")
+            ? "text-ok bg-ok/10"
+            : l.startsWith("-")
               ? "text-danger bg-danger/10"
               : l.startsWith("\\")
-              ? "text-faint"
-              : "text-muted";
+                ? "text-faint"
+                : "text-muted";
           return (
             <div key={i} className={`mono text-[13px] leading-[1.45] px-2 whitespace-pre ${cls}`}>
               {l || " "}
@@ -68,7 +67,7 @@ export function Diff() {
     refetchInterval: 5000,
   });
 
-  const files: DiffFile[] = diff?.files ?? [];
+  const files: DiffFile[] = useMemo(() => diff?.files ?? [], [diff?.files]);
   // Keep the selection valid as the file list changes.
   useEffect(() => {
     if (selected && files.some((f) => f.path === selected)) return;
@@ -82,10 +81,7 @@ export function Diff() {
   }, [cwd]);
 
   const rev = diff?.base_sha ?? "HEAD";
-  const selectedFile = useMemo(
-    () => files.find((f) => f.path === selected) ?? null,
-    [files, selected],
-  );
+  const selectedFile = useMemo(() => files.find((f) => f.path === selected) ?? null, [files, selected]);
 
   const { data: fileDiff, isLoading: fileLoading } = useQuery({
     queryKey: ["fileDiff", cwd, selected, rev],
@@ -145,7 +141,11 @@ export function Diff() {
       {isLoading ? (
         <div className="flex-1 p-4 space-y-2">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="h-2.5 rounded bg-panel2 animate-pulse" style={{ width: `${88 - (i % 4) * 12}%` }} />
+            <div
+              key={i}
+              className="h-2.5 rounded bg-panel2 animate-pulse"
+              style={{ width: `${88 - (i % 4) * 12}%` }}
+            />
           ))}
         </div>
       ) : error ? (
@@ -153,8 +153,8 @@ export function Diff() {
       ) : files.length === 0 ? (
         <div className="flex-1 flex items-center justify-center p-4">
           <EmptyState>
-            No changes{diff?.base && diff.base !== "HEAD" ? ` against ${diff.base}` : ""} — working
-            tree is clean.
+            No changes{diff?.base && diff.base !== "HEAD" ? ` against ${diff.base}` : ""} — working tree is
+            clean.
           </EmptyState>
         </div>
       ) : (
@@ -175,7 +175,9 @@ export function Diff() {
                 >
                   <span className={`mono text-[12px] w-3 shrink-0 ${m.cls}`}>{m.letter}</span>
                   <span className="mono truncate flex-1 min-w-0">{f.path}</span>
-                  <span className="mono text-[12px] text-ok shrink-0">{f.additions ? `+${f.additions}` : ""}</span>
+                  <span className="mono text-[12px] text-ok shrink-0">
+                    {f.additions ? `+${f.additions}` : ""}
+                  </span>
                   <span className="mono text-[12px] text-danger shrink-0">
                     {f.deletions ? `-${f.deletions}` : ""}
                   </span>
@@ -192,9 +194,7 @@ export function Diff() {
                   <FileDiffIcon size={12} className="text-faint" />
                   <span className="mono text-text2 truncate">{selectedFile.path}</span>
                   {selectedFile.old_path && (
-                    <span className="mono text-faint text-[12.5px]">
-                      ← {selectedFile.old_path}
-                    </span>
+                    <span className="mono text-faint text-[12.5px]">← {selectedFile.old_path}</span>
                   )}
                   <span className={`chip !py-0 ${statusMeta(selectedFile.status).cls}`}>
                     {statusMeta(selectedFile.status).label}

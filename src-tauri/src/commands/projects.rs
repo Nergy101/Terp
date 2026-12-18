@@ -175,15 +175,10 @@ pub async fn rescan(state: State<'_, AppState>) -> Result<indexer::ScanResult, S
     for p in &result.projects {
         let _ = state.db.upsert_project(p);
     }
+    let keep: Vec<String> = result.projects.iter().map(|p| p.path.clone()).collect();
     state
         .db
-        .prune_missing(
-            &result
-                .projects
-                .iter()
-                .map(|p| p.path.clone())
-                .collect::<Vec<_>>(),
-        )
+        .prune_missing_except_roots(&keep, &result.missing_roots)
         .map_err(|e| e.to_string())?;
     Ok(result)
 }

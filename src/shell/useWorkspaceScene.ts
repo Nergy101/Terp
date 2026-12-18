@@ -7,7 +7,11 @@ import { isBusyQueryKey, useCommandsBusy } from "@/lib/busy";
 import { useTerp } from "@/store";
 
 export function useWorkspaceScene(): SceneId {
-  const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: 3000 });
+  const { data: sessions } = useQuery({
+    queryKey: ["sessions"],
+    queryFn: api.listSessions,
+    refetchInterval: 3000,
+  });
   const projects = useTerp((s) => s.projects);
   const needsInput = useTerp((s) => Object.keys(s.attentionSessionIds).length);
   const sceneOverride = useTerp((s) => s.sceneOverride);

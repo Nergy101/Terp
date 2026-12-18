@@ -81,12 +81,12 @@ pub enum SessionEvent {
 
 type Listeners = Arc<Mutex<Vec<Sender<SessionEvent>>>>;
 
-/// Send to every listener, forgetting the ones that hung up.
+/// Send to every listener when any are attached, forgetting the ones that hung up.
 fn broadcast(listeners: &Listeners, event: &SessionEvent) {
-    listeners
-        .lock()
-        .unwrap()
-        .retain(|tx| tx.send(event.clone()).is_ok());
+    let mut list = listeners.lock().unwrap_or_else(|e| e.into_inner());
+    if !list.is_empty() {
+        list.retain(|tx| tx.send(event.clone()).is_ok());
+    }
 }
 
 /// Snapshot of a session's buffered output (for terminal re-attach).
@@ -119,27 +119,26 @@ pub fn user_path() -> &'static str {
         };
         // 1) The login shell's PATH (picks up .zprofile/.zshrc/.bash_profile
         //    additions: Homebrew shellenv, nvm, fnm, bun, cargo, …).
-        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
-        if let Ok(out) = std::process::Command::new(&shell)
-            .args(["-ilc", "printf '%s' \"$PATH\""])
-            .stdin(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .output()
+        //    Guarded with a short timeout so slow/interactive dotfiles cannot stall startup.
+        #[cfg(unix)]
         {
-            let text = String::from_utf8_lossy(&out.stdout);
-            for p in text.split(':') {
-                push(p, &mut parts);
+            let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
+            if let Some(text) = probe_shell_path(&shell, std::time::Duration::from_secs(2)) {
+                for p in std::env::split_paths(&text) {
+                    push(&p.to_string_lossy(), &mut parts);
+                }
             }
         }
         // 2) The current process PATH.
-        if let Ok(cur) = std::env::var("PATH") {
-            for p in cur.split(':') {
-                push(p, &mut parts);
+        if let Some(cur) = std::env::var_os("PATH") {
+            for p in std::env::split_paths(&cur) {
+                push(&p.to_string_lossy(), &mut parts);
             }
         }
         // 3) Well-known user bin dirs (fallback when the shell probe fails).
         let home = dirs::home_dir().unwrap_or_default();
-        for p in [
+        #[cfg(unix)]
+        let extras = [
             "/opt/homebrew/bin".to_string(),
             "/opt/homebrew/sbin".to_string(),
             "/usr/local/bin".to_string(),
@@ -149,11 +148,58 @@ pub fn user_path() -> &'static str {
             home.join(".deno/bin").display().to_string(),
             home.join(".npm-global/bin").display().to_string(),
             home.join("go/bin").display().to_string(),
-        ] {
+        ];
+        #[cfg(not(unix))]
+        let extras = [
+            home.join(".local").join("bin").display().to_string(),
+            home.join(".cargo").join("bin").display().to_string(),
+            home.join(".bun").join("bin").display().to_string(),
+            home.join(".deno").join("bin").display().to_string(),
+            home.join("go").join("bin").display().to_string(),
+        ];
+        for p in extras {
             push(&p, &mut parts);
         }
-        parts.join(":")
+        std::env::join_paths(parts.iter().map(std::path::PathBuf::from))
+            .map(|os| os.to_string_lossy().into_owned())
+            .unwrap_or_else(|_| {
+                let sep = if cfg!(windows) { ";" } else { ":" };
+                parts.join(sep)
+            })
     })
+}
+
+#[cfg(unix)]
+fn probe_shell_path(shell: &str, timeout: std::time::Duration) -> Option<String> {
+    let mut child = std::process::Command::new(shell)
+        .args(["-ilc", "printf '%s' \"$PATH\""])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .ok()?;
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => {
+                if !status.success() {
+                    return None;
+                }
+                let mut stdout = child.stdout.take()?;
+                let mut out = String::new();
+                stdout.read_to_string(&mut out).ok()?;
+                return Some(out);
+            }
+            Ok(None) if std::time::Instant::now() < deadline => {
+                std::thread::sleep(std::time::Duration::from_millis(25));
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
 }
 
 /// An agent executable found during Settings → Detect installed agents.
@@ -224,22 +270,50 @@ pub fn detect_agents(cfg: &config::TerpConfig, candidates: &[String]) -> Vec<Det
 /// loads, just like in Ghostty/Terminal. `HARBOR_SHELL` overrides it.
 const SHELL_PLACEHOLDER: &str = "zsh";
 
-/// Account login shell: `$HARBOR_SHELL`, else macOS' directory entry (a GUI-launched app's
-/// `$SHELL` is unreliable), else `$SHELL`, else `/bin/zsh`.
+/// Account login shell: `$TERP_SHELL` / `$HARBOR_SHELL`, else OS account shell
+/// (`dscl` on macOS, `$SHELL` on Unix, PowerShell/`COMSPEC` on Windows).
 fn user_shell() -> &'static str {
     static SHELL: OnceLock<String> = OnceLock::new();
     SHELL.get_or_init(|| {
-        std::env::var("TERP_SHELL")
-            .or_else(|_| std::env::var("HARBOR_SHELL"))
-            .ok()
-            .or_else(account_shell)
-            .or_else(|| std::env::var("SHELL").ok())
-            .filter(|s| std::path::Path::new(s).is_file())
-            .unwrap_or_else(|| "/bin/zsh".to_string())
+        if let Ok(explicit) = std::env::var("TERP_SHELL").or_else(|_| std::env::var("HARBOR_SHELL"))
+        {
+            if std::path::Path::new(&explicit).is_file() {
+                return explicit;
+            }
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(shell) = account_shell().filter(|s| std::path::Path::new(s).is_file()) {
+            return shell;
+        }
+        #[cfg(unix)]
+        {
+            if let Ok(shell) = std::env::var("SHELL") {
+                if std::path::Path::new(&shell).is_file() {
+                    return shell;
+                }
+            }
+            for fallback in ["/bin/zsh", "/bin/bash", "/bin/sh"] {
+                if std::path::Path::new(fallback).is_file() {
+                    return fallback.to_string();
+                }
+            }
+            "/bin/sh".to_string()
+        }
+        #[cfg(windows)]
+        {
+            if find_executable("pwsh.exe").is_some() {
+                return "pwsh.exe".to_string();
+            }
+            if find_executable("powershell.exe").is_some() {
+                return "powershell.exe".to_string();
+            }
+            std::env::var("COMSPEC").unwrap_or_else(|_| "cmd.exe".to_string())
+        }
     })
 }
 
 /// `UserShell` from the macOS directory service (`dscl . -read ~ UserShell`).
+#[cfg(target_os = "macos")]
 fn account_shell() -> Option<String> {
     let home = dirs::home_dir()?;
     let out = std::process::Command::new("dscl")
@@ -268,36 +342,34 @@ const PTY_ROWS: u16 = 40;
 const PTY_COLS: u16 = 120;
 
 pub struct Procs {
-    sessions: Mutex<HashMap<u64, SessionHandle>>,
+    sessions: Mutex<HashMap<u64, Arc<SessionHandle>>>,
 }
 
 struct SessionHandle {
     cli: String,
     is_agent: bool,
     cwd: String,
-    child: Box<dyn Child + Send>,
-    master: Box<dyn MasterPty + Send>,
+    pid: Option<u32>,
+    child: Mutex<Box<dyn Child + Send>>,
+    master: Mutex<Box<dyn MasterPty + Send>>,
     /// Ring buffer of recent output chunks (seq, bytes) for re-attach replay.
     out: Arc<Mutex<OutputBuffer>>,
     /// Live listeners. Always locked after `out`, so a new listener sees every chunk exactly once.
     listeners: Listeners,
-    /// Taken once at spawn: `MasterPty::take_writer` hands out the writer only
-    /// once, so writing through it must be reused across `write` calls.
-    writer: Box<dyn Write + Send>,
-    /// Shared with the output reader thread so it can flip to Exited when
-    /// the PTY closes (EOF on the master fd means the child is gone).
+    /// Taken once at spawn: `MasterPty::take_writer` hands out the writer only once.
+    writer: Mutex<Box<dyn Write + Send>>,
+    /// Shared with the output reader thread so it can flip to Exited when the PTY closes.
     status: Arc<Mutex<SessionStatus>>,
     started_at: i64,
-    goal: Option<String>,
+    goal: Mutex<Option<String>>,
     /// Updated by the output reader thread on every chunk (unix ms).
     last_output_at: Arc<AtomicI64>,
-    conversation_id: Option<String>,
+    conversation_id: Mutex<Option<String>>,
     /// Explicit model flag supplied at spawn, if any.
     model: Option<String>,
-    /// What the terminal shows right now, kept by feeding every output chunk through a virtual terminal.
-    /// "Needs you" detection reads it instead of the UI's xterm.
+    /// Virtual terminal screen kept in sync with PTY output for attention detection.
     screen: Arc<Mutex<vt100::Parser>>,
-    /// Last look at what runs in the foreground of a shell session (see [`SessionHandle::running_agent`]).
+    /// Last look at what runs in the foreground of a shell session.
     foreground_probe: Mutex<ForegroundProbe>,
 }
 
@@ -312,40 +384,34 @@ struct ForegroundProbe {
 }
 
 impl SessionHandle {
-    fn refresh_foreground(&self) {
-        let mut probe = self.foreground_probe.lock().unwrap();
+    fn refresh_foreground(&self) -> (Option<&'static str>, Option<String>) {
+        let mut probe = self
+            .foreground_probe
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         if probe
             .at
             .is_some_and(|at| at.elapsed() < FOREGROUND_CHECK_TTL)
         {
-            return;
+            return (probe.agent, probe.model.clone());
         }
         let (agent, model) = self
             .foreground_agent_now()
             .map(|(agent, model)| (Some(agent), model))
             .unwrap_or((None, None));
         probe.agent = agent;
-        probe.model = model;
+        probe.model = model.clone();
         probe.at = Some(std::time::Instant::now());
+        (agent, model)
     }
 
-    /// For a plain shell: the agent CLI currently running in its foreground (e.g. you typed `claude`).
-    /// Sessions started as an agent never report one, and neither does an idle shell prompt.
-    fn running_agent(&self) -> Option<&'static str> {
+    /// For a plain shell: `(agent, model)` currently running in its foreground.
+    /// Runs outside the global `Procs::sessions` lock so `ps` cannot stall write/resize/kill.
+    fn foreground_info(&self) -> (Option<&'static str>, Option<String>) {
         if self.is_agent {
-            return None;
+            return (None, self.model.clone());
         }
-        self.refresh_foreground();
-        self.foreground_probe.lock().unwrap().agent
-    }
-
-    /// The explicit model of a shell-hosted foreground agent, if one was supplied.
-    fn running_model(&self) -> Option<String> {
-        if self.is_agent {
-            return self.model.clone();
-        }
-        self.refresh_foreground();
-        self.foreground_probe.lock().unwrap().model.clone()
+        self.refresh_foreground()
     }
 }
 
@@ -353,9 +419,13 @@ impl SessionHandle {
     /// The agent in the terminal's foreground process group (Unix only: Windows has no process groups to ask).
     #[cfg(unix)]
     fn foreground_agent_now(&self) -> Option<(&'static str, Option<String>)> {
-        let shell_pid = self.child.process_id().map(|p| p as i32);
-        self.master
-            .process_group_leader()
+        let shell_pid = self.pid.map(|p| p as i32);
+        let leader = self
+            .master
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .process_group_leader();
+        leader
             .filter(|leader| Some(*leader) != shell_pid)
             .and_then(crate::foreground::foreground_agent_info)
     }
@@ -368,10 +438,6 @@ impl SessionHandle {
 
 impl Procs {
     pub fn new() -> Self {
-        // Session ids must be unique across app restarts: the UI remembers
-        // sessions (tab bar persistence) and an id that repeats would attach a
-        // remembered tab to whatever new session got that id in another folder.
-        // Seed the counter from the current time in milliseconds.
         let now_ms = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis() as u64)
@@ -383,31 +449,40 @@ impl Procs {
     }
 
     pub fn list(&self) -> Vec<AgentSession> {
-        self.sessions
+        // Snapshot Arcs while holding the map lock, then drop it before probing `ps`.
+        let entries: Vec<(u64, Arc<SessionHandle>)> = self
+            .sessions
             .lock()
-            .unwrap()
+            .unwrap_or_else(|e| e.into_inner())
             .iter()
+            .map(|(id, h)| (*id, h.clone()))
+            .collect();
+        entries
+            .into_iter()
             .map(|(id, h)| {
-                // A shell that is running an agent counts as that agent's session.
-                let foreground = h.running_agent();
+                let (foreground, fg_model) = h.foreground_info();
                 let cli = foreground.map_or_else(|| h.cli.clone(), String::from);
                 let is_agent = foreground.is_some() || h.is_agent;
                 let model = if foreground.is_some() {
-                    h.running_model()
+                    fg_model
                 } else {
                     h.model.clone()
                 };
                 AgentSession {
-                    id: *id,
+                    id,
                     cli,
                     is_agent,
                     cwd: h.cwd.clone(),
-                    pid: h.child.process_id(),
+                    pid: h.pid,
                     started_at: h.started_at,
-                    status: *h.status.lock().unwrap(),
-                    goal: h.goal.clone(),
+                    status: *h.status.lock().unwrap_or_else(|e| e.into_inner()),
+                    goal: h.goal.lock().unwrap_or_else(|e| e.into_inner()).clone(),
                     last_output_at: h.last_output_at.load(Ordering::Relaxed),
-                    conversation_id: h.conversation_id.clone(),
+                    conversation_id: h
+                        .conversation_id
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .clone(),
                     model,
                 }
             })
@@ -465,6 +540,8 @@ impl Procs {
         // "not found" when started from /Applications. Give children the
         // login shell's PATH.
         cmd.env("PATH", user_path());
+        // Lets agent lifecycle hooks call `terp signal` without guessing their session id.
+        cmd.env("TERP_SESSION_ID", id.to_string());
 
         let pair = portable_pty::native_pty_system()
             .openpty(PtySize {
@@ -475,6 +552,7 @@ impl Procs {
             })
             .context("openpty")?;
         let child = pair.slave.spawn_command(cmd).context("spawn agent")?;
+        let pid = child.process_id();
         let master = pair.master;
         let writer = master.take_writer().context("take pty writer")?;
 
@@ -513,40 +591,47 @@ impl Procs {
                                     Ordering::Relaxed,
                                 );
                             }
-                            screen.lock().unwrap().process(&bytes);
+                            screen
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .process(&bytes);
                             let seq = {
-                                let mut buffer = out.lock().unwrap();
+                                let mut buffer = out.lock().unwrap_or_else(|e| e.into_inner());
+                                let has_listeners = !listeners
+                                    .lock()
+                                    .unwrap_or_else(|e| e.into_inner())
+                                    .is_empty();
                                 let seq = buffer.push(bytes.clone());
-                                broadcast(
-                                    &listeners,
-                                    &SessionEvent::Output {
-                                        seq,
-                                        bytes: bytes.clone(),
-                                    },
-                                );
+                                if has_listeners {
+                                    broadcast(
+                                        &listeners,
+                                        &SessionEvent::Output {
+                                            seq,
+                                            bytes: bytes.clone(),
+                                        },
+                                    );
+                                }
                                 seq
                             };
                             let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
-                            // `{seq, b64}`: seq lets a re-attaching terminal skip
-                            // chunks it already replayed from the snapshot.
-                            let payload = serde_json::json!({ "seq": seq, "b64": b64 }).to_string();
-                            sink.emit(&format!("session://output/{id}"), payload.into());
+                            sink.emit(
+                                &format!("session://output/{id}"),
+                                serde_json::json!({ "seq": seq, "b64": b64 }),
+                            );
                         }
                         Err(_) => break,
                     }
                 }
-                *status.lock().unwrap() = SessionStatus::Exited;
+                *status.lock().unwrap_or_else(|e| e.into_inner()) = SessionStatus::Exited;
                 {
-                    let _ordered = out.lock().unwrap();
+                    let _ordered = out.lock().unwrap_or_else(|e| e.into_inner());
                     broadcast(&listeners, &SessionEvent::Exit);
                 }
                 sink.emit(&format!("session://exit/{id}"), serde_json::Value::Null);
             });
         }
 
-        let handle = SessionHandle {
-            // Keep the agent ID for custom executable overrides. For shells
-            // and direct paths, show the executable's actual basename.
+        let handle = Arc::new(SessionHandle {
             cli: if cli == SHELL_PLACEHOLDER || cli.contains('/') || cli.contains('\\') {
                 std::path::Path::new(&program)
                     .file_name()
@@ -556,30 +641,41 @@ impl Procs {
             },
             is_agent,
             cwd: cwd.to_string(),
-            child,
-            master,
+            pid,
+            child: Mutex::new(child),
+            master: Mutex::new(master),
             out,
             listeners,
-            writer,
+            writer: Mutex::new(writer),
             status,
             started_at,
-            goal,
+            goal: Mutex::new(goal),
             last_output_at,
             screen,
-            conversation_id: None,
+            conversation_id: Mutex::new(None),
             model,
             foreground_probe: Mutex::new(ForegroundProbe::default()),
-        };
-        self.sessions.lock().unwrap().insert(id, handle);
+        });
+        self.sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(id, handle);
         Ok(id)
+    }
+
+    fn handle(&self, id: u64) -> Option<Arc<SessionHandle>> {
+        self.sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&id)
+            .cloned()
     }
 
     /// Snapshot of the buffered output of a session (replay on (re)attach).
     pub fn output_snapshot(&self, id: u64) -> Option<SessionOutput> {
         use base64::Engine as _;
-        let sessions = self.sessions.lock().unwrap();
-        let h = sessions.get(&id)?;
-        let buf = h.out.lock().unwrap();
+        let h = self.handle(id)?;
+        let buf = h.out.lock().unwrap_or_else(|e| e.into_inner());
         let chunks = buf
             .chunks
             .iter()
@@ -598,14 +694,16 @@ impl Procs {
     /// The receiver disconnects when the session is gone.
     pub fn subscribe(&self, id: u64) -> Option<(SessionOutput, Receiver<SessionEvent>)> {
         use base64::Engine as _;
-        let sessions = self.sessions.lock().unwrap();
-        let h = sessions.get(&id)?;
-        let buffer = h.out.lock().unwrap();
+        let h = self.handle(id)?;
+        let buffer = h.out.lock().unwrap_or_else(|e| e.into_inner());
         let (tx, rx) = channel();
-        if *h.status.lock().unwrap() == SessionStatus::Exited {
+        if *h.status.lock().unwrap_or_else(|e| e.into_inner()) == SessionStatus::Exited {
             let _ = tx.send(SessionEvent::Exit);
         } else {
-            h.listeners.lock().unwrap().push(tx);
+            h.listeners
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(tx);
         }
         let chunks = buffer
             .chunks
@@ -626,9 +724,8 @@ impl Procs {
 
     /// The text on a session's screen right now, one entry per row (trailing blanks trimmed); None when unknown.
     pub fn screen_lines(&self, id: u64) -> Option<Vec<String>> {
-        let sessions = self.sessions.lock().unwrap();
-        let h = sessions.get(&id)?;
-        let parser = h.screen.lock().unwrap();
+        let h = self.handle(id)?;
+        let parser = h.screen.lock().unwrap_or_else(|e| e.into_inner());
         Some(
             parser
                 .screen()
@@ -640,48 +737,55 @@ impl Procs {
 
     /// Rename a session's goal (user-edited tab title).
     pub fn set_goal(&self, id: u64, goal: Option<String>) -> Result<()> {
-        let mut sessions = self.sessions.lock().unwrap();
-        if let Some(h) = sessions.get_mut(&id) {
-            h.goal = goal;
+        if let Some(h) = self.handle(id) {
+            *h.goal.lock().unwrap_or_else(|e| e.into_inner()) = goal;
         }
         Ok(())
     }
 
     /// Remember which conversation a session runs, so a restart can resume exactly it.
     pub fn set_conversation_id(&self, id: u64, conversation_id: Option<String>) {
-        if let Some(h) = self.sessions.lock().unwrap().get_mut(&id) {
-            h.conversation_id = conversation_id;
+        if let Some(h) = self.handle(id) {
+            *h.conversation_id.lock().unwrap_or_else(|e| e.into_inner()) = conversation_id;
         }
     }
 
     pub fn write(&self, id: u64, data: &str) -> Result<()> {
-        let mut sessions = self.sessions.lock().unwrap();
-        if let Some(h) = sessions.get_mut(&id) {
-            h.writer.write_all(data.as_bytes())?;
-            h.writer.flush()?;
+        if let Some(h) = self.handle(id) {
+            let mut writer = h.writer.lock().unwrap_or_else(|e| e.into_inner());
+            writer.write_all(data.as_bytes())?;
+            writer.flush()?;
         }
         Ok(())
     }
 
     pub fn resize(&self, id: u64, rows: u16, cols: u16) -> Result<()> {
-        let sessions = self.sessions.lock().unwrap();
-        if let Some(h) = sessions.get(&id) {
-            h.master.resize(PtySize {
-                rows,
-                cols,
-                pixel_width: 0,
-                pixel_height: 0,
-            })?;
-            h.screen.lock().unwrap().set_size(rows, cols);
+        if let Some(h) = self.handle(id) {
+            h.master
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .resize(PtySize {
+                    rows,
+                    cols,
+                    pixel_width: 0,
+                    pixel_height: 0,
+                })?;
+            h.screen
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .set_size(rows, cols);
         }
         Ok(())
     }
 
     pub fn kill(&self, id: u64) -> Result<()> {
-        let mut sessions = self.sessions.lock().unwrap();
-        if let Some(mut h) = sessions.remove(&id) {
-            let _ = h.child.kill();
-            // status is dropped with the handle; frontend is notified via exit event
+        let removed = self
+            .sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&id);
+        if let Some(h) = removed {
+            let _ = h.child.lock().unwrap_or_else(|e| e.into_inner()).kill();
         }
         Ok(())
     }

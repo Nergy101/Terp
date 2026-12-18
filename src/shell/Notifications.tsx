@@ -3,7 +3,17 @@ import { EmptyState } from "@/shell/EmptyState";
 import { ProjectLogo } from "@/shell/ProjectLogo";
 import { TerpState } from "@/shell/TerpState";
 import { useEffect, useMemo, useState } from "react";
-import { AlarmClock, Bell, ChevronDown, ChevronRight, Sparkles, BellOff, BellRing, Volume2, VolumeX, X } from "@/shell/icons";
+import {
+  AlarmClock,
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  Sparkles,
+  BellOff,
+  Volume2,
+  VolumeX,
+  X,
+} from "@/shell/icons";
 import { QuestionSummary, QuickReply } from "@/shell/QuickReply";
 import { markAttentionHandled, snoozeAttention } from "@/lib/attentionActions";
 import { useTerp, type AppNotification } from "@/store";
@@ -65,7 +75,11 @@ function Popup({ n }: { n: AppNotification }) {
         <button className="text-faint hover:text-text" onClick={() => dismiss(n.id)} title="Dismiss">
           <X size={13} />
         </button>
-        <button className="text-faint hover:text-text" onClick={snooze} title="Snooze this session's alerts for 30 minutes">
+        <button
+          className="text-faint hover:text-text"
+          onClick={snooze}
+          title="Snooze this session's alerts for 30 minutes"
+        >
           <AlarmClock size={13} />
         </button>
       </span>
@@ -154,7 +168,11 @@ function AlertToggles() {
         className={`${base} ${doNotDisturb ? "text-warn" : "text-faint hover:text-text"}`}
         onClick={() => setDoNotDisturb(!doNotDisturb)}
         aria-pressed={doNotDisturb}
-        title={doNotDisturb ? "Do not disturb is on — alerts are only collected here" : "Do not disturb: silence popups, system notifications and sound"}
+        title={
+          doNotDisturb
+            ? "Do not disturb is on — alerts are only collected here"
+            : "Do not disturb: silence popups, system notifications and sound"
+        }
       >
         <BellOff size={15} />
       </button>
@@ -227,7 +245,11 @@ function NotificationGroups({ notifications }: { notifications: AppNotification[
                 })
               }
             >
-              {isCollapsed ? <ChevronRight size={12} className="text-faint" /> : <ChevronDown size={12} className="text-faint" />}
+              {isCollapsed ? (
+                <ChevronRight size={12} className="text-faint" />
+              ) : (
+                <ChevronDown size={12} className="text-faint" />
+              )}
               <ProjectLogo cwd={g.cwd} size={16} />
               <span className="mono text-[12.5px] text-text2 truncate">{g.label}</span>
               <span className="text-[11px] text-faint">({g.items.length})</span>
@@ -272,7 +294,11 @@ export function NotificationPanel() {
         <div className="flex items-center gap-1.5">
           <AlertToggles />
           {notifications.length > 0 && (
-            <button className="btn-ghost !py-1" onClick={discardAll} title="Remove every notification from the list">
+            <button
+              className="btn-ghost !py-1"
+              onClick={discardAll}
+              title="Remove every notification from the list"
+            >
               Discard all
             </button>
           )}
@@ -286,7 +312,9 @@ export function NotificationPanel() {
         </div>
       </div>
       {notifications.length === 0 ? (
-        <EmptyState className="px-4 py-4">Nothing here. Agents that need you show up in this list.</EmptyState>
+        <EmptyState className="px-4 py-4">
+          Nothing here. Agents that need you show up in this list.
+        </EmptyState>
       ) : (
         <NotificationGroups notifications={notifications} />
       )}

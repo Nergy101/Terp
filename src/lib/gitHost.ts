@@ -1,14 +1,7 @@
 //! Recognise the git host behind a remote URL (GitHub, Azure DevOps, GitLab, Codeberg, Gitea, …).
 
 export type GitHostKind =
-  | "github"
-  | "azure-devops"
-  | "gitlab"
-  | "codeberg"
-  | "gitea"
-  | "forgejo"
-  | "bitbucket"
-  | "generic";
+  "github" | "azure-devops" | "gitlab" | "codeberg" | "gitea" | "forgejo" | "bitbucket" | "generic";
 
 export interface GitRemote {
   kind: GitHostKind;
@@ -54,7 +47,10 @@ function kindOfHost(host: string): GitHostKind {
 
 /** "org/project/_git/repo" or "v3/org/project/repo" → "project/repo". */
 function azureRepo(path: string): string {
-  const parts = path.replace(/^v3\//, "").split("/").filter((p) => p && p !== "_git");
+  const parts = path
+    .replace(/^v3\//, "")
+    .split("/")
+    .filter((p) => p && p !== "_git");
   return parts.slice(-2).join("/");
 }
 

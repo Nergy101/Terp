@@ -11,7 +11,11 @@ const POLL_MS = 10_000;
 
 export function useAutoTitles() {
   const queryClient = useQueryClient();
-  const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: 2000 });
+  const { data: sessions } = useQuery({
+    queryKey: ["sessions"],
+    queryFn: api.listSessions,
+    refetchInterval: 2000,
+  });
   const { data: config } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
   const latest = useRef<{ sessions?: AgentSession[]; config?: TerpConfig }>({});
   latest.current = { sessions, config };
@@ -23,7 +27,9 @@ export function useAutoTitles() {
     const tick = async () => {
       const { aiSummaries, projects } = useTerp.getState();
       if (busy.current || !aiSummaries) return;
-      const candidate = latest.current.sessions?.find((s) => !attempted.current.has(s.id) && needsAutoTitle(s, Date.now()));
+      const candidate = latest.current.sessions?.find(
+        (s) => !attempted.current.has(s.id) && needsAutoTitle(s, Date.now()),
+      );
       if (!candidate) return;
       busy.current = true;
       try {

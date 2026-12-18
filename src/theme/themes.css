@@ -111,8 +111,12 @@
   --ok-rgb: 63 125 58;
   --warn-rgb: 180 83 9;
   --danger-rgb: 185 28 28;
-  --delft-tile: radial-gradient(circle, #93a5d6 0 4px, transparent 5px) -24px -24px / 48px 48px, linear-gradient(#d9deeb 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(90deg, #d9deeb 1px, transparent 1px) 0 0 / 48px 48px; /* tile background */
-  --delft-rim: inset 0 0 0 2px #1e3a8a, inset 0 0 0 5px #ffffff, inset 0 0 0 6px #1e3a8a; /* double plate rim · box-shadow */
+  --delft-tile:
+    radial-gradient(circle, #93a5d6 0 4px, transparent 5px) -24px -24px / 48px 48px,
+    linear-gradient(#d9deeb 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, #d9deeb 1px, transparent 1px) 0 0 / 48px 48px; /* tile background */
+  --delft-rim:
+    inset 0 0 0 2px #1e3a8a, inset 0 0 0 5px #ffffff, inset 0 0 0 6px #1e3a8a; /* double plate rim · box-shadow */
 }
 
 /* Handheld — Four greens on a dot-matrix LCD, with RPG text boxes, pixel hearts and an A button. */
@@ -150,8 +154,11 @@
   --ok-rgb: 155 188 15;
   --warn-rgb: 245 215 110;
   --danger-rgb: 255 138 101;
-  --lcd-grid: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px); /* dot-matrix overlay */
-  --pixel-frame: 0 -4px 0 0 #9bbc0f, 0 4px 0 0 #9bbc0f, -4px 0 0 0 #9bbc0f, 4px 0 0 0 #9bbc0f; /* stepped pixel border · box-shadow */
+  --lcd-grid:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 3px); /* dot-matrix overlay */
+  --pixel-frame:
+    0 -4px 0 0 #9bbc0f, 0 4px 0 0 #9bbc0f, -4px 0 0 0 #9bbc0f, 4px 0 0 0 #9bbc0f; /* stepped pixel border · box-shadow */
 }
 
 /* 1-bit Light — Black ink on white paper. Greys are faked with dither patterns, as on a classic 1-bit Mac. */
@@ -352,10 +359,64 @@
 /* Particles — Winter snow and Night fireflies.
    Render ~15 <span class="terp-snow"> / <span class="terp-firefly"> in an absolutely positioned,
    pointer-events: none layer; give each its own left/top and animation-delay. */
-.terp-snow, .terp-firefly { position: absolute; border-radius: 50%; pointer-events: none; }
-.terp-snow { top: -12px; width: 4px; height: 4px; background: #ffffff; box-shadow: 0 0 0 1px var(--snow, #8fbfe2); animation: terp-snow 7s linear infinite; }
-.terp-firefly { width: 4px; height: 4px; background: var(--firefly, #fde047); box-shadow: 0 0 6px 2px rgba(253, 224, 71, 0.6); animation: terp-firefly 8s ease-in-out infinite; }
-:root:not([data-theme="winter"]) .terp-snow, :root:not([data-theme="night"]) .terp-firefly { display: none; }
-@keyframes terp-snow { 0% { transform: translate(0, 0); } 50% { transform: translate(10px, 50vh); } 100% { transform: translate(-6px, 105vh); } }
-@keyframes terp-firefly { 0%, 100% { transform: translate(0, 0); opacity: .25; } 25% { transform: translate(16px, -12px); opacity: 1; } 50% { transform: translate(-8px, -24px); opacity: .35; } 75% { transform: translate(-18px, -6px); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .terp-snow, .terp-firefly { animation: none; } }
+.terp-snow,
+.terp-firefly {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.terp-snow {
+  top: -12px;
+  width: 4px;
+  height: 4px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px var(--snow, #8fbfe2);
+  animation: terp-snow 7s linear infinite;
+}
+.terp-firefly {
+  width: 4px;
+  height: 4px;
+  background: var(--firefly, #fde047);
+  box-shadow: 0 0 6px 2px rgba(253, 224, 71, 0.6);
+  animation: terp-firefly 8s ease-in-out infinite;
+}
+:root:not([data-theme="winter"]) .terp-snow,
+:root:not([data-theme="night"]) .terp-firefly {
+  display: none;
+}
+@keyframes terp-snow {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(10px, 50vh);
+  }
+  100% {
+    transform: translate(-6px, 105vh);
+  }
+}
+@keyframes terp-firefly {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.25;
+  }
+  25% {
+    transform: translate(16px, -12px);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(-8px, -24px);
+    opacity: 0.35;
+  }
+  75% {
+    transform: translate(-18px, -6px);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .terp-snow,
+  .terp-firefly {
+    animation: none;
+  }
+}

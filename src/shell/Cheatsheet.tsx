@@ -7,7 +7,10 @@ const GROUP_ORDER = ["Navigation", "Planning", "Sessions", "Attention", "Termina
 
 const HOME_CARD_ROWS: [string, string][] = [
   ["Fix / Merge", "Per-PR buttons on the Pull requests card — agent fix, then squash-merge"],
-  ["Fix dependabot / renovate PRs", "Header buttons on the Pull requests card — one agent session per folder root"],
+  [
+    "Fix dependabot / renovate PRs",
+    "Header buttons on the Pull requests card — one agent session per folder root",
+  ],
   ["Ask agent which to remove", "Worktrees card — reviews stale worktrees per folder"],
 ];
 

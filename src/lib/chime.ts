@@ -33,7 +33,7 @@ export function playChime(): void {
     context ??= new AudioContext();
     const start = context.currentTime;
     blub(start, 720, 240, 0.16, 0.16); // big blub
-    blub(start + 0.14, 520, 180, 0.10, 0.12); // smaller follow-up blub
+    blub(start + 0.14, 520, 180, 0.1, 0.12); // smaller follow-up blub
   } catch {
     /* audio unavailable */
   }

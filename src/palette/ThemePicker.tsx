@@ -110,7 +110,9 @@ export function ThemePicker() {
                   </span>
                 )}
                 <span className="text-[14px] font-medium">{r.name}</span>
-                {r.id === "system" && <span className="text-[12px] text-dim">follows OS · {systemTheme()}</span>}
+                {r.id === "system" && (
+                  <span className="text-[12px] text-dim">follows OS · {systemTheme()}</span>
+                )}
                 <span className="ml-auto text-[12px] uppercase tracking-wide text-faint">{r.mode}</span>
                 {current && <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0" />}
               </button>

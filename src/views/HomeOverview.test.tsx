@@ -77,15 +77,14 @@ describe("Home recent activity imports", () => {
     fireEvent.click(screen.getByRole("button", { name: "Import old" }));
     await waitFor(() => expect(api.importAgentSessions).toHaveBeenCalled());
     await waitFor(() =>
-      expect(useTerp.getState().pushToast).toHaveBeenCalledWith(
-        "Imported 1 old session.",
-        "ok",
-      ),
+      expect(useTerp.getState().pushToast).toHaveBeenCalledWith("Imported 1 old session.", "ok"),
     );
   });
 
   it("keeps reopen available for ordinary Terp history", async () => {
-    vi.mocked(api.allHistory).mockResolvedValue([{ ...importedEntry, imported_from: null, external_id: null }]);
+    vi.mocked(api.allHistory).mockResolvedValue([
+      { ...importedEntry, imported_from: null, external_id: null },
+    ]);
     renderHome();
 
     expect(await screen.findByRole("button", { name: /Reopen/ })).toBeTruthy();

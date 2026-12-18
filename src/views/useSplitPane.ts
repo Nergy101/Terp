@@ -55,14 +55,11 @@ export function useSplitPane(tabIds: number[], activeId: number | null, setActiv
   );
 
   /** Restore a persisted layout after session IDs have been re-matched. */
-  const restore = useCallback(
-    (state: { splitId: number | null; ratio: number; focusedPane: Pane }) => {
-      setRequestedSplit(state.splitId);
-      setRatioState(clampSplitRatio(state.ratio));
-      setFocusedPane(state.focusedPane);
-    },
-    [],
-  );
+  const restore = useCallback((state: { splitId: number | null; ratio: number; focusedPane: Pane }) => {
+    setRequestedSplit(state.splitId);
+    setRatioState(clampSplitRatio(state.ratio));
+    setFocusedPane(state.focusedPane);
+  }, []);
 
   // Hidden terminals cannot measure themselves: re-fit after the layout changed.
   useEffect(() => {
@@ -70,5 +67,18 @@ export function useSplitPane(tabIds: number[], activeId: number | null, setActiv
     return () => clearTimeout(timer);
   }, [splitId, ratio, activeId]);
 
-  return { splitId, ratio, setRatio, restore, prune, focusedId, focusedPane, setFocusedPane, selectTab, showBeside, unsplit, splitWithNeighbour };
+  return {
+    splitId,
+    ratio,
+    setRatio,
+    restore,
+    prune,
+    focusedId,
+    focusedPane,
+    setFocusedPane,
+    selectTab,
+    showBeside,
+    unsplit,
+    splitWithNeighbour,
+  };
 }

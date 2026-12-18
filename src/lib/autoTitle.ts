@@ -26,7 +26,11 @@ export function needsAutoTitle(
 
 /** One short line: no quotes, markdown or trailing punctuation; null when nothing usable is left. */
 export function cleanTitle(answer: string | null): string | null {
-  const line = (answer ?? "").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+  const line =
+    (answer ?? "")
+      .split("\n")
+      .map((l) => l.trim())
+      .find(Boolean) ?? "";
   const title = line.replace(/^[#>*\-\s"'`]+|[\s"'`.*:;,]+$/g, "");
   if (!title) return null;
   return title.length > MAX_TITLE_CHARS ? `${title.slice(0, MAX_TITLE_CHARS - 1)}…` : title;

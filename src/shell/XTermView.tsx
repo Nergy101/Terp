@@ -2,19 +2,15 @@
 //!  - attach: bind to an already-spawned PTY session id (read/write).
 //!  - spawn : create a new session via `spawn_agent` in `cwd` (used by Terminal tab).
 import { useEffect, useRef, useState } from "react";
-import { Terminal as XTerm } from "xterm";
-import { FitAddon } from "xterm-addon-fit";
-import { SearchAddon } from "xterm-addon-search";
-import { CanvasAddon } from "xterm-addon-canvas";
+import { Terminal as XTerm } from "@xterm/xterm";
+import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
+import { WebglAddon } from "@xterm/addon-webgl";
 import { listen } from "@tauri-apps/api/event";
-import "xterm/css/xterm.css";
+import "@xterm/xterm/css/xterm.css";
 import { api } from "@/lib/tauri";
 import { reportError } from "@/lib/errors";
-import {
-  SHORTCUT_DEFINITIONS,
-  hasShortcutModifier,
-  matchesShortcut,
-} from "@/lib/shortcuts";
+import { SHORTCUT_DEFINITIONS, hasShortcutModifier, matchesShortcut } from "@/lib/shortcuts";
 import {
   loadTerminalFontSize,
   nextTerminalFontSize,
@@ -22,11 +18,7 @@ import {
   subscribeTerminalFontSize,
 } from "@/lib/terminal";
 import { useTerp, type Theme } from "@/store";
-import {
-  isPermissionGranted,
-  requestPermission,
-  sendNotification,
-} from "@tauri-apps/plugin-notification";
+import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 
 /** Fire a macOS notification (asks for permission once). */
 export async function notify(title: string, body: string) {
@@ -155,7 +147,16 @@ export interface XTermViewProps {
 /** After the tab switch has re-fitted the terminal (Sessions dispatches a resize after 60 ms). */
 const FOCUS_AFTER_SWITCH_MS = 100;
 
-export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onSearchRequest, active = true }: XTermViewProps) {
+export function XTermView({
+  sessionId,
+  cwd,
+  cli,
+  args,
+  sessionKey,
+  onExited,
+  onSearchRequest,
+  active = true,
+}: XTermViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<XTerm | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
@@ -168,6 +169,8 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<SearchAddon | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const onSearchRequestRef = useRef(onSearchRequest);
+  onSearchRequestRef.current = onSearchRequest;
   const argsKey = JSON.stringify(args ?? null);
 
   useEffect(() => {
@@ -210,7 +213,8 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
     const term = new XTerm({
       // Menlo/JetBrains first; Fira Code Nerd Font fills in box-drawing /
       // powerline glyphs that Claude Code and other TUIs emit.
-      fontFamily: '"JetBrains Mono", "FiraCode Nerd Font Mono", "Fira Code Nerd Font", Menlo, ui-monospace, monospace',
+      fontFamily:
+        '"JetBrains Mono", "FiraCode Nerd Font Mono", "Fira Code Nerd Font", Menlo, ui-monospace, monospace',
       fontSize: fontSizeRef.current,
       lineHeight: 1.25,
       cursorBlink: true,
@@ -224,21 +228,18 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
     term.loadAddon(search);
     searchRef.current = search;
     term.open(host);
-    // Canvas renderer instead of the default DOM renderer: it draws the block
-    // element / box-drawing characters itself (customGlyphs), so full-block
-    // art — like Claude Code's startup logo (▐▛███▛█ with a black-background
-    // cutout) — connects seamlessly. With the DOM renderer, the font's block
-    // glyphs don't fill the 1.25 line height and the logo shows black seams.
-    // Must be loaded after `open` (see the addon's README). Kept so it can be
-    // disposed *before* term.dispose(): with xterm 5.3 the addon's auto-dispose
-    // inside AddonManager throws (RenderService.setRenderer(undefined)).
-    let canvasAddon: CanvasAddon | null = null;
+    // WebGL renderer for crisp block/box-drawing glyphs and fast redraws,
+    // falling back to xterm's built-in DOM renderer if WebGL is unavailable or lost.
+    let webglAddon: WebglAddon | null = null;
     try {
-      canvasAddon = new CanvasAddon();
-      term.loadAddon(canvasAddon);
+      webglAddon = new WebglAddon();
+      webglAddon.onContextLoss(() => {
+        webglAddon?.dispose();
+        webglAddon = null;
+      });
+      term.loadAddon(webglAddon);
     } catch {
-      canvasAddon = null;
-      /* canvas unavailable — DOM renderer still works (with seams) */
+      webglAddon = null;
     }
     try {
       fit.fit();
@@ -250,15 +251,14 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
     term.attachCustomKeyEventHandler((ev) => {
       if (ev.type !== "keydown") return true;
       const matches = (definition: (typeof SHORTCUT_DEFINITIONS)[number]) =>
-        matchesShortcut(
-          ev,
-          useTerp.getState().shortcutBindings[definition.id] ?? definition.defaultBinding,
-        );
+        matchesShortcut(ev, useTerp.getState().shortcutBindings[definition.id] ?? definition.defaultBinding);
       const stop = () => {
         ev.preventDefault();
         ev.stopPropagation();
       };
-      const terminalMatch = SHORTCUT_DEFINITIONS.find((definition) => definition.scope === "terminal" && matches(definition));
+      const terminalMatch = SHORTCUT_DEFINITIONS.find(
+        (definition) => definition.scope === "terminal" && matches(definition),
+      );
       if (terminalMatch) {
         switch (terminalMatch.id) {
           case "terminal-newline":
@@ -275,7 +275,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
             return false;
           case "terminal-search":
             stop();
-            if (onSearchRequest) onSearchRequest();
+            if (onSearchRequestRef.current) onSearchRequestRef.current();
             else {
               setSearchOpen(true);
               setTimeout(() => searchInputRef.current?.focus(), 0);
@@ -290,7 +290,8 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
           case "terminal-zoom-out":
           case "terminal-zoom-reset": {
             stop();
-            const direction = terminalMatch.id === "terminal-zoom-in" ? 1 : terminalMatch.id === "terminal-zoom-out" ? -1 : 0;
+            const direction =
+              terminalMatch.id === "terminal-zoom-in" ? 1 : terminalMatch.id === "terminal-zoom-out" ? -1 : 0;
             const next = nextTerminalFontSize(fontSizeRef.current, direction);
             fontSizeRef.current = next;
             saveTerminalFontSize(next);
@@ -302,7 +303,10 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
             stop();
             navigator.clipboard?.writeText(selection).catch((error) => {
               reportError(error, "Could not copy the terminal selection", [
-                { label: "Retry", onClick: () => void navigator.clipboard?.writeText(selection).catch(() => {}) },
+                {
+                  label: "Retry",
+                  onClick: () => void navigator.clipboard?.writeText(selection).catch(() => {}),
+                },
               ]);
             });
             return false;
@@ -322,11 +326,18 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
     });
     termRef.current = term;
 
+    let resizeTimer: number | null = null;
     const resize = () => {
       try {
         fit.fit();
         const id = sessionRef.current;
-        if (id !== null) api.sessionResize(id, term.rows, term.cols).catch(() => {});
+        if (id === null) return;
+        if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(() => {
+          resizeTimer = null;
+          const cur = sessionRef.current;
+          if (cur !== null) api.sessionResize(cur, term.rows, term.cols).catch(() => {});
+        }, 50);
       } catch {
         /* ignore */
       }
@@ -341,6 +352,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
     });
 
     return () => {
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
       window.removeEventListener("resize", resize);
       ro.disconnect();
       dataDisposable.dispose();
@@ -348,7 +360,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
       fitRef.current = null;
       termRef.current = null;
       try {
-        canvasAddon?.dispose();
+        webglAddon?.dispose();
       } catch {
         /* ignore */
       }
@@ -374,70 +386,119 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
       return out;
     };
 
+    const decodeSeqLE = (frame: Uint8Array): number => {
+      const view = new DataView(frame.buffer, frame.byteOffset + 1, 8);
+      return Number(view.getBigUint64(0, true));
+    };
+
+    const registerListener = async <T,>(
+      event: string,
+      handler: (ev: { payload: T }) => void,
+    ): Promise<boolean> => {
+      const unlisten = await listen<T>(event, handler);
+      if (disposed) {
+        unlisten();
+        return false;
+      }
+      unlisteners.push(unlisten);
+      return true;
+    };
+
     const attach = async (id: number) => {
       sessionRef.current = id;
       setStatus("running");
-      // Events that arrive while we fetch the backfill snapshot are queued here.
       const pending: { seq: number; bytes: Uint8Array }[] = [];
       let ready = false;
-      // Highest seq written so far — so a chunk that is both in the snapshot
-      // and queued as an event is not written twice.
       let lastSeq = 0;
-      unlisteners.push(
-        await listen<string>(`session://output/${id}`, (ev) => {
-          // Payload is `{"seq":N,"b64":"..."}`: seq lets us dedupe against the snapshot.
-          let seq = 0;
-          let b64 = ev.payload;
-          try {
-            const msg = JSON.parse(ev.payload) as { seq?: number; b64?: string };
-            if (msg && typeof msg.b64 === "string") {
-              seq = msg.seq ?? 0;
-              b64 = msg.b64;
-            }
-          } catch {
-            /* legacy/plain base64 payload */
-          }
-          const bytes = decodeB64(b64);
-          if (ready) {
-            if (seq === 0 || seq > lastSeq) {
-              if (seq > lastSeq) lastSeq = seq;
-              term.write(bytes);
-            }
-          } else {
-            pending.push({ seq, bytes });
-          }
-        }),
-      );
-      unlisteners.push(
-        await listen(`session://exit/${id}`, () => {
-          if (!disposed) setStatus("exited");
-          term.write("\r\n\x1b[2m[process exited]\x1b[0m\r\n");
-          onExited?.();
-        }),
-      );
-      // Replay what the session already printed before we attached: output is
-      // streamed only while a terminal listens, so a session that ran while
-      // the Sessions view was unmounted (e.g. on Home → "Go into", or after
-      // switching Focus tabs) would otherwise show an empty terminal.
+
+      const writeChunk = (seq: number, bytes: Uint8Array) => {
+        if (disposed) return;
+        if (seq === 0 || seq > lastSeq) {
+          if (seq > lastSeq) lastSeq = seq;
+          term.write(bytes);
+        }
+      };
+
+      const markExited = () => {
+        if (disposed) return;
+        setStatus("exited");
+        term.write("\r\n\x1b[2m[process exited]\x1b[0m\r\n");
+        onExited?.();
+      };
+
+      // Prefer zero-base64 binary frames over a Tauri Channel; fall back to events if unavailable.
+      let subscribed = false;
       try {
-        const snap = await api.sessionOutput(id);
+        const snap = await api.sessionSubscribe(id, (frame) => {
+          if (disposed || frame.length === 0) return;
+          if (frame[0] === 1) {
+            markExited();
+            return;
+          }
+          if (frame[0] === 0 && frame.length >= 9) {
+            const seq = decodeSeqLE(frame);
+            const bytes = frame.subarray(9);
+            if (ready) writeChunk(seq, bytes);
+            else pending.push({ seq, bytes: bytes.slice() });
+          }
+        });
+        if (disposed) return;
         if (snap) {
           for (const c of snap.chunks) term.write(decodeB64(c.b64));
           lastSeq = snap.last_seq;
+          subscribed = true;
         }
       } catch {
-        /* snapshot unavailable — just stream live */
+        if (disposed) return;
       }
-      ready = true;
-      for (const chunk of pending) {
-        if (chunk.seq === 0 || chunk.seq > lastSeq) {
-          if (chunk.seq > lastSeq) lastSeq = chunk.seq;
-          term.write(chunk.bytes);
+
+      if (!subscribed) {
+        const okOut = await registerListener<string | { seq?: number; b64?: string }>(
+          `session://output/${id}`,
+          (ev) => {
+            if (disposed) return;
+            let seq = 0;
+            let b64 = "";
+            if (typeof ev.payload === "string") {
+              b64 = ev.payload;
+              try {
+                const msg = JSON.parse(ev.payload) as { seq?: number; b64?: string };
+                if (msg && typeof msg.b64 === "string") {
+                  seq = msg.seq ?? 0;
+                  b64 = msg.b64;
+                }
+              } catch {
+                /* legacy/plain base64 payload */
+              }
+            } else if (ev.payload && typeof ev.payload.b64 === "string") {
+              seq = ev.payload.seq ?? 0;
+              b64 = ev.payload.b64;
+            }
+            if (!b64) return;
+            const bytes = decodeB64(b64);
+            if (ready) writeChunk(seq, bytes);
+            else pending.push({ seq, bytes });
+          },
+        );
+        if (!okOut) return;
+        const okExit = await registerListener(`session://exit/${id}`, markExited);
+        if (!okExit) return;
+        try {
+          const snap = await api.sessionOutput(id);
+          if (disposed) return;
+          if (snap) {
+            for (const c of snap.chunks) term.write(decodeB64(c.b64));
+            lastSeq = snap.last_seq;
+          }
+        } catch {
+          if (disposed) return;
         }
       }
+
+      if (disposed) return;
+      ready = true;
+      for (const chunk of pending) writeChunk(chunk.seq, chunk.bytes);
       api.sessionResize(id, term.rows, term.cols).catch(() => {});
-      // Make the terminal take keyboard input right away (typing in a
-      // freshly-attached session shouldn't need an extra click).
       try {
         term.focus();
       } catch {
@@ -491,10 +552,10 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
               status === "running"
                 ? "bg-ok"
                 : status === "error"
-                ? "bg-danger"
-                : status === "exited"
-                ? "bg-dim"
-                : "bg-warn"
+                  ? "bg-danger"
+                  : status === "exited"
+                    ? "bg-dim"
+                    : "bg-warn"
             }`}
           />
           <span className="mono truncate">{cwd}</span>
@@ -540,7 +601,9 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onS
           <button
             className="btn-ghost !py-0.5 !px-1.5 text-[12.5px]"
             title="Previous match (⇧↵)"
-            onClick={() => searchQuery && searchRef.current?.findPrevious(searchQuery, { incremental: false })}
+            onClick={() =>
+              searchQuery && searchRef.current?.findPrevious(searchQuery, { incremental: false })
+            }
           >
             ↑
           </button>

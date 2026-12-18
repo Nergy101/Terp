@@ -1,7 +1,10 @@
 //! Wording for "how many things are in this folder": projects and worktrees are counted apart.
 import type { ProjectInfo } from "@/lib/tauri";
 
-export function countProjects(list: Pick<ProjectInfo, "is_worktree">[]): { projects: number; worktrees: number } {
+export function countProjects(list: Pick<ProjectInfo, "is_worktree">[]): {
+  projects: number;
+  worktrees: number;
+} {
   const worktrees = list.filter((p) => p.is_worktree).length;
   return { projects: list.length - worktrees, worktrees };
 }

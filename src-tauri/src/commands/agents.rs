@@ -12,8 +12,9 @@ pub async fn agent_task(
     kind: String,
     root_key: Option<String>,
     context: Option<String>,
+    agent: Option<String>,
 ) -> Result<AgentTaskResult, String> {
-    sessions::agent_task(&state, cwd, kind, root_key, context)
+    sessions::agent_task(&state, cwd, kind, root_key, context, agent)
 }
 
 /// Start an agent CLI in `cwd` with a free-form prompt (Home → Quick actions).

@@ -1,6 +1,6 @@
 //! Typed wrappers around Tauri commands.
 import { trackBusy } from "@/lib/busy";
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 
 export interface ProjectInfo {
   path: string;
@@ -26,6 +26,7 @@ export interface ProjectInfo {
 export interface ScanResult {
   projects: ProjectInfo[];
   scanned_roots: string[];
+  missing_roots?: string[];
 }
 
 export interface WorktreeInfo {
@@ -79,7 +80,16 @@ export interface PathCompletion {
 export interface DiffFile {
   path: string;
   old_path: string | null;
-  status: "added" | "modified" | "deleted" | "renamed" | "copied" | "untracked" | "conflicted" | "typechange" | string;
+  status:
+    | "added"
+    | "modified"
+    | "deleted"
+    | "renamed"
+    | "copied"
+    | "untracked"
+    | "conflicted"
+    | "typechange"
+    | string;
   additions: number;
   deletions: number;
   untracked: boolean;
@@ -357,8 +367,7 @@ export const api = {
   /** Every `.ico` in a project, best candidate first, each with a PNG data-URL preview. */
   listProjectIcons: (path: string) => invoke<IconCandidate[]>("list_project_icons", { path }),
   projectLog: (path: string, n: number) => invoke<CommitInfo[]>("project_log", { path, n }),
-  repoDiff: (path: string, base?: string) =>
-    invoke<RepoDiff>("repo_diff", { path, base: base ?? null }),
+  repoDiff: (path: string, base?: string) => invoke<RepoDiff>("repo_diff", { path, base: base ?? null }),
   fileDiff: (path: string, file: string, rev?: string) =>
     invoke<FileDiff>("file_diff", { path, file, rev: rev ?? null }),
   listWorktrees: (path: string) => invoke<WorktreeInfo[]>("list_worktrees", { path }),
@@ -367,7 +376,8 @@ export const api = {
   removeWorktree: (path: string, branch: string) =>
     trackBusy(invoke<void>("remove_worktree", { path, branch })),
   /** Which terminal the user is looking at (null = none); the backend never raises for it. */
-  setWatchedSession: (id: number | null, windowFocused: boolean) => invoke<void>("set_watched_session", { id, windowFocused }),
+  setWatchedSession: (id: number | null, windowFocused: boolean) =>
+    invoke<void>("set_watched_session", { id, windowFocused }),
   /** Ids of the sessions that need the user right now (decided in the backend). */
   listAttention: () => invoke<number[]>("list_attention"),
   dismissAttention: (id: number) => invoke<void>("dismiss_attention", { id }),
@@ -384,10 +394,19 @@ export const api = {
   listSessions: () => invoke<AgentSession[]>("list_sessions"),
   spawnAgent: (cli: string, cwd: string, args: string[], goal?: string) =>
     invoke<number>("spawn_agent", { cli, cwd, args, goal: goal ?? null }),
-  renameSession: (id: number, title: string | null) =>
-    invoke<void>("rename_session", { id, title }),
+  renameSession: (id: number, title: string | null) => invoke<void>("rename_session", { id, title }),
   sessionWrite: (id: number, data: string) => invoke<void>("session_write", { id, data }),
   sessionOutput: (id: number) => invoke<SessionOutput | null>("session_output", { id }),
+  /** Subscribe to raw binary PTY frames (`[0][u64 LE seq][bytes]` or `[1]` for exit). */
+  sessionSubscribe: (id: number, onFrame: (frame: Uint8Array) => void): Promise<SessionOutput | null> => {
+    const channel = new Channel<ArrayBuffer | Uint8Array | number[]>();
+    channel.onmessage = (payload) => {
+      if (payload instanceof Uint8Array) onFrame(payload);
+      else if (payload instanceof ArrayBuffer) onFrame(new Uint8Array(payload));
+      else if (Array.isArray(payload)) onFrame(new Uint8Array(payload));
+    };
+    return invoke<SessionOutput | null>("session_subscribe", { id, channel });
+  },
   sessionResize: (id: number, rows: number, cols: number) =>
     invoke<void>("session_resize", { id, rows, cols }),
   killSession: (id: number) => invoke<void>("kill_session", { id }),
@@ -400,12 +419,10 @@ export const api = {
   completeOnboarding: (folders: string[]) => invoke<void>("complete_onboarding", { folders }),
   completeTutorial: () => invoke<void>("complete_tutorial"),
   detectAgents: (agents: string[]) => invoke<DetectedAgent[]>("detect_agents", { agents }),
-  setOpenWithAgents: (agents: string[] | null) =>
-    invoke<void>("set_open_with_agents", { agents }),
+  setOpenWithAgents: (agents: string[] | null) => invoke<void>("set_open_with_agents", { agents }),
   expandRootPath: (key: string) => invoke<string | null>("expand_root_path", { key }),
   agentModeChoices: () => invoke<AgentModesInfo[]>("agent_mode_choices"),
-  setAgentMode: (agent: string, mode: string | null) =>
-    invoke<void>("set_agent_mode", { agent, mode }),
+  setAgentMode: (agent: string, mode: string | null) => invoke<void>("set_agent_mode", { agent, mode }),
   addExtraAgent: (agent: string, executable?: string | null) =>
     invoke<void>("add_extra_agent", { agent, executable: executable ?? null }),
   removeExtraAgent: (agent: string) => invoke<void>("remove_extra_agent", { agent }),
@@ -413,8 +430,7 @@ export const api = {
     invoke<void>("set_agent_executable", { agent, executable }),
   addAgentMode: (agent: string, name: string, args: string) =>
     invoke<void>("add_agent_mode", { agent, name, args }),
-  removeAgentMode: (agent: string, name: string) =>
-    invoke<void>("remove_agent_mode", { agent, name }),
+  removeAgentMode: (agent: string, name: string) => invoke<void>("remove_agent_mode", { agent, name }),
   setRoot: (path: string, tracker: string | null, agent: string | null, args?: string | null) =>
     invoke<void>("set_root", { path, tracker, agent, args: args ?? null }),
   setProjectOverride: (path: string, over: ProjectOverride) =>
@@ -449,25 +465,28 @@ export const api = {
     invoke<number>("resume_conversation", { cli, cwd, conversationId, model: model ?? null }),
   resumeSession: (cli: string, cwd: string, fork: boolean, model?: string | null) =>
     invoke<number>("resume_session", { cli, cwd, fork, model: model ?? null }),
-  setIntegration: (name: string, enabled: boolean) =>
-    invoke<void>("set_integration", { name, enabled }),
+  setIntegration: (name: string, enabled: boolean) => invoke<void>("set_integration", { name, enabled }),
   beginWorkPlan: (repoPath: string, number: string) =>
     invoke<BeginWorkResult>("begin_work_plan", { repoPath, number }),
   listAllPrs: () => invoke<PrInfo[]>("list_all_prs"),
   mergePr: (path: string, number: number) => invoke<string>("merge_pr", { path, number }),
   runAgentPrompt: (cwd: string, prompt: string, agent?: string, goal?: string) =>
-    trackBusy(invoke<AgentTaskResult>("run_agent_prompt", { cwd, prompt, agent: agent ?? null, goal: goal ?? null })),
+    trackBusy(
+      invoke<AgentTaskResult>("run_agent_prompt", { cwd, prompt, agent: agent ?? null, goal: goal ?? null }),
+    ),
   agentTask: (
     cwd: string,
     kind: "ask" | "decide" | "worktrees" | "prs",
     rootKey?: string,
     context?: string,
+    agent?: string,
   ) =>
     invoke<AgentTaskResult>("agent_task", {
       cwd,
       kind,
       rootKey: rootKey ?? null,
       context: context ?? null,
+      agent: agent ?? null,
     }),
   planWork: (repoPath: string, prompt: string, ticket?: string, rootKey?: string) =>
     invoke<PlanWorkResult>("plan_work", {
@@ -481,6 +500,5 @@ export const api = {
   completePath: (typed: string, base: string | null, dirsOnly: boolean) =>
     invoke<PathCompletion[]>("complete_path", { typed, base, dirsOnly }),
   getSavedSessions: () => invoke<SavedSession[]>("get_saved_sessions"),
-  setSavedSessions: (sessions: SavedSession[]) =>
-    invoke<void>("set_saved_sessions", { sessions }),
+  setSavedSessions: (sessions: SavedSession[]) => invoke<void>("set_saved_sessions", { sessions }),
 };

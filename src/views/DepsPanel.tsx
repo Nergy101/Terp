@@ -36,9 +36,7 @@ export function DepsPanel({ active }: { active: boolean }) {
   return (
     <div className="px-4 py-3 border-b border-border shrink-0">
       <div className="flex items-center justify-between mb-2">
-        <div className="text-[14px] uppercase tracking-[0.07em] text-faint font-semibold">
-          Dependencies
-        </div>
+        <div className="text-[14px] uppercase tracking-[0.07em] text-faint font-semibold">Dependencies</div>
         <button
           className="inline-flex items-center gap-1 text-[12.5px] text-dim hover:text-text"
           onClick={() => openUrl(DOCS_DEPS_URL)}
@@ -54,7 +52,10 @@ export function DepsPanel({ active }: { active: boolean }) {
           {deps.map((d) => (
             <li key={d.label} className="flex items-center gap-2.5 flex-wrap">
               {d.installed ? (
-                <span className="inline-flex items-center gap-1 text-ok text-[13px] font-medium shrink-0" title={d.found.join("\n")}>
+                <span
+                  className="inline-flex items-center gap-1 text-ok text-[13px] font-medium shrink-0"
+                  title={d.found.join("\n")}
+                >
                   <CheckCircle2 size={13} /> {depBadge(d)}
                 </span>
               ) : (

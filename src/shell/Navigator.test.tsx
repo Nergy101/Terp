@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ProjectInfo } from "@/lib/tauri";
 
 vi.mock("@/lib/virtual", () => ({
-  useVirtualList: (items: any[]) => ({
+  useVirtualList: (items: unknown[]) => ({
     ref: { current: null },
     rows: items.map((item, index) => ({ item, index, top: index * 40, height: 40 })),
     total: items.length * 40,

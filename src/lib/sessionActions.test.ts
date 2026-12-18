@@ -44,4 +44,44 @@ describe("killSessionWithConfirmation", () => {
     expect(api.killSession).toHaveBeenCalledTimes(2);
     expect(onKilled).toHaveBeenCalledOnce();
   });
+
+  it("awaits async window.confirm before killing", async () => {
+    let resolveConfirm!: (value: boolean) => void;
+    const originalConfirm = window.confirm;
+    window.confirm = (() =>
+      new Promise<boolean>((resolve) => {
+        resolveConfirm = resolve;
+      })) as unknown as typeof window.confirm;
+    try {
+      const pending = killSessionWithConfirmation(session);
+      await Promise.resolve();
+      expect(api.killSession).not.toHaveBeenCalled();
+
+      resolveConfirm(false);
+      await expect(pending).resolves.toBe(false);
+      expect(api.killSession).not.toHaveBeenCalled();
+    } finally {
+      window.confirm = originalConfirm;
+    }
+  });
+
+  it("kills only after an async confirmation resolves true", async () => {
+    vi.mocked(api.killSession).mockResolvedValue(undefined);
+    let resolveConfirm!: (value: boolean) => void;
+    const onKilled = vi.fn();
+    const pending = killSessionWithConfirmation(session, {
+      confirm: () =>
+        new Promise<boolean>((resolve) => {
+          resolveConfirm = resolve;
+        }),
+      onKilled,
+    });
+    await Promise.resolve();
+    expect(api.killSession).not.toHaveBeenCalled();
+
+    resolveConfirm(true);
+    await expect(pending).resolves.toBe(true);
+    expect(api.killSession).toHaveBeenCalledWith(7);
+    expect(onKilled).toHaveBeenCalledOnce();
+  });
 });

@@ -4,7 +4,15 @@
 import { useSyncExternalStore } from "react";
 
 /** Query keys (first element) that run git or scan the disk. */
-const BUSY_QUERY_KEYS: ReadonlySet<string> = new Set(["scan", "worktrees", "allWorktrees", "allPrs", "branches", "diff", "fileDiff"]);
+const BUSY_QUERY_KEYS: ReadonlySet<string> = new Set([
+  "scan",
+  "worktrees",
+  "allWorktrees",
+  "allPrs",
+  "branches",
+  "diff",
+  "fileDiff",
+]);
 
 export function isBusyQueryKey(key: readonly unknown[]): boolean {
   return BUSY_QUERY_KEYS.has(String(key[0]));
