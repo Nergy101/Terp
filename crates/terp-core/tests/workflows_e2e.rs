@@ -86,6 +86,16 @@ fn gated_sequence_runs_end_to_end_with_fake_agent() {
 
     let old_home = std::env::var("HOME").ok();
     std::env::set_var("HOME", &home);
+    // The engine's cherry-pick runs git as a child of this process; CI runners
+    // have no configured identity (and no gecos fallback), so provide one.
+    for (k, v) in [
+        ("GIT_AUTHOR_NAME", "t"),
+        ("GIT_AUTHOR_EMAIL", "t@t"),
+        ("GIT_COMMITTER_NAME", "t"),
+        ("GIT_COMMITTER_EMAIL", "t@t"),
+    ] {
+        std::env::set_var(k, v);
+    }
 
     let result = std::panic::catch_unwind(|| {
         let procs = Arc::new(Procs::new());
