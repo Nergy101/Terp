@@ -4,6 +4,17 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.28] - 2026-12-18
+
+### Added
+
+- Per-agent env vars and OpenCode wheel scrolling
+- Add multi-agent workflows, races and CLI
+
+### Fixed
+
+- Provide git identity for the workflow e2e cherry-pick
+
 ## [0.1.27] - 2026-12-18
 
 ### Added
