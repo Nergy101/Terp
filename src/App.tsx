@@ -9,6 +9,7 @@ import { CommandPalette } from "@/palette/CommandPalette";
 import { ThemePicker } from "@/palette/ThemePicker";
 import { Settings } from "@/views/Settings";
 import { WorkspaceOnboarding } from "@/shell/WorkspaceOnboarding";
+import { WorkspaceTutorial } from "@/shell/WorkspaceTutorial";
 import { Toasts } from "@/shell/Toasts";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { Cheatsheet } from "@/shell/Cheatsheet";
@@ -266,6 +267,7 @@ export default function App() {
       <ThemePicker />
       <Settings />
       <WorkspaceOnboarding />
+      <WorkspaceTutorial />
       <Cheatsheet />
       <Toasts />
       <NotificationPanel />

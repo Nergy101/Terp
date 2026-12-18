@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
+  Download,
   ExternalLink,
   GitCompare,
   RotateCcw,
@@ -110,6 +111,7 @@ export function HomeOverview({
   const [agentBusy, setAgentBusy] = useState<string | null>(null);
   // Recent activity pagination: 4 per page, so the card matches the Stacks card beside it.
   const [histPage, setHistPage] = useState(1);
+  const [importing, setImporting] = useState(false);
 
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
   const { data: sessions } = useQuery({ queryKey: ["sessions"], queryFn: api.listSessions, refetchInterval: 3000 });
@@ -305,6 +307,32 @@ export function HomeOverview({
     }
   };
 
+  const importOldSessions = async () => {
+    if (importing) return;
+    setImporting(true);
+    try {
+      const result = await api.importAgentSessions();
+      await qc.invalidateQueries({ queryKey: ["allHistory"] });
+      await qc.invalidateQueries({ queryKey: ["sessionHistory"] });
+      if (result.found === 0) {
+        pushToast("No old sessions found in Claude Code, Vibe, Codex, or OpenCode.", "ok");
+      } else if (result.imported === 0) {
+        pushToast(`No new sessions — ${result.duplicates} already in Recent activity.`, "ok");
+      } else {
+        pushToast(
+          `Imported ${result.imported} old session${result.imported === 1 ? "" : "s"}${
+            result.duplicates ? ` · ${result.duplicates} already present` : ""
+          }.`,
+          "ok",
+        );
+      }
+    } catch (e) {
+      pushToast(`Could not import old sessions: ${String(e)}`, "error");
+    } finally {
+      setImporting(false);
+    }
+  };
+
   /** Spawn the project's agent with a task prompt: `ask` questions or `decide` + clean up. */
   const runAgentTask = async (
     cwd: string,
@@ -355,6 +383,7 @@ export function HomeOverview({
       {/* Overview — stat tiles */}
       <BentoCard
         title="Overview"
+        tutorialId="overview"
         className="md:col-span-2 min-w-0"
         loading={scanLoading}
       >
@@ -372,6 +401,7 @@ export function HomeOverview({
       {/* Needs attention */}
       <BentoCard
         title="Needs attention"
+        tutorialId="attention"
         className="min-w-0"
         loading={scanLoading}
         action={
@@ -519,28 +549,40 @@ export function HomeOverview({
       {/* Recent activity — session history across projects */}
       <BentoCard
         title="Recent activity"
+        tutorialId="recent-activity"
         className="min-w-0"
         loading={histLoading}
         action={
-          history && history.length > 0 ? (
+          <span className="flex items-center gap-1.5">
             <button
-              className="inline-flex items-center gap-1 px-2 h-7 rounded-sm border border-border text-[12.5px] text-muted hover:text-danger hover:border-danger/40 transition-colors"
-              title="Clear the session history (Home → Recent activity)"
-              onClick={async () => {
-                try {
-                  await api.clearHistory();
-                  qc.setQueryData(["allHistory"], []);
-                  qc.invalidateQueries({ queryKey: ["allHistory"] });
-                  pushToast("Recent activity cleared", "ok");
-                } catch (e) {
-                  pushToast(`Could not clear history: ${String(e)}`, "error");
-                }
-              }}
+              className="inline-flex items-center gap-1 px-2 h-7 rounded-sm border border-border text-[12.5px] text-muted hover:text-accent hover:border-accent/40 transition-colors disabled:opacity-50"
+              title="Import old sessions from Claude Code, Vibe, Codex, and OpenCode"
+              disabled={importing}
+              onClick={() => void importOldSessions()}
             >
-              <Trash2 size={12} />
-              Clear
+              <Download size={12} />
+              {importing ? "Importing…" : "Import old"}
             </button>
-          ) : undefined
+            {history && history.length > 0 && (
+              <button
+                className="inline-flex items-center gap-1 px-2 h-7 rounded-sm border border-border text-[12.5px] text-muted hover:text-danger hover:border-danger/40 transition-colors"
+                title="Clear the session history (Home → Recent activity)"
+                onClick={async () => {
+                  try {
+                    await api.clearHistory();
+                    qc.setQueryData(["allHistory"], []);
+                    qc.invalidateQueries({ queryKey: ["allHistory"] });
+                    pushToast("Recent activity cleared", "ok");
+                  } catch (e) {
+                    pushToast(`Could not clear history: ${String(e)}`, "error");
+                  }
+                }}
+              >
+                <Trash2 size={12} />
+                Clear
+              </button>
+            )}
+          </span>
         }
       >
         {histLoading ? (
@@ -550,7 +592,7 @@ export function HomeOverview({
           </div>
         ) : !history || history.length === 0 ? (
           <p className="text-dim text-[14px] py-1">
-            No agent sessions yet. Start one from a project's Sessions tab and it shows here.
+            No agent sessions yet. Start one from a project's Sessions tab, or import old agent CLI sessions.
           </p>
         ) : (
           (() => {
@@ -563,6 +605,7 @@ export function HomeOverview({
                 <ul className="space-y-1 mb-3">
                   {pageItems.map((h, i) => {
                     const owner = projectOf(h.cwd);
+                    const imported = h.imported_from != null;
                     return (
                       <li key={`${h.cli}-${h.started_at}-${(page - 1) * PER_PAGE + i}`} className="flex items-center gap-2 py-1 min-w-0">
                         <ProjectLogo cwd={h.cwd} agent={h.cli} size={20} className="shrink-0" title={h.cli} />
@@ -571,7 +614,14 @@ export function HomeOverview({
                         <span className="ml-auto text-[12px] text-dim shrink-0 tabular-nums text-right w-[52px]">{timeAgo(h.started_at)}</span>
                         <span className="flex items-center gap-1 shrink-0">
                           {/* Fixed-width action slots so rows align regardless of agent capabilities */}
-                          {isAgentSession(h) ? (
+                          {imported ? (
+                            <span
+                              className="w-[74px] inline-flex justify-center text-[11px] text-dim"
+                              title={`Imported from ${h.imported_from}; reopen is not available`}
+                            >
+                              imported
+                            </span>
+                          ) : isAgentSession(h) ? (
                             <button
                               className={`${btn} w-[74px] justify-center`}
                               title={`Reopen: ${h.cli} --continue`}
@@ -582,7 +632,7 @@ export function HomeOverview({
                           ) : (
                             <span className="w-[74px] inline-flex justify-center text-[11px] text-dim">shell</span>
                           )}
-                          {h.cli.includes("claude") ? (
+                          {!imported && h.cli.includes("claude") ? (
                             <button
                               className={iconBtn}
                               title="Fork: claude --continue --fork-session"

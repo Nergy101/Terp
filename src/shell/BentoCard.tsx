@@ -19,6 +19,7 @@ export function BentoCard({
   children,
   className = "",
   loading = false,
+  tutorialId,
 }: {
   title: string;
   /** Optional control rendered right next to the title text (left side). */
@@ -28,9 +29,11 @@ export function BentoCard({
   className?: string;
   /** Show a spinner in the card header while its data is being fetched. */
   loading?: boolean;
+  /** Stable target used by the first-run Home tutorial spotlight. */
+  tutorialId?: string;
 }) {
   return (
-    <div className={`card p-4 sm:p-5 min-h-[150px] min-w-0 flex flex-col ${className}`}>
+    <div data-tutorial={tutorialId} className={`card p-4 sm:p-5 min-h-[150px] min-w-0 flex flex-col ${className}`}>
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-border gap-2">
         <div className="flex items-center gap-2 text-[13px] uppercase tracking-[0.07em] text-faint font-semibold min-w-0">
           {title}

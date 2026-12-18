@@ -3,6 +3,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{config, db, git};
 
+/// Metadata-only history is cheap to retain; imports can contain many older sessions.
+pub const HISTORY_LIMIT: usize = 500;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HistoryEntry {
     pub cli: String,
@@ -14,6 +17,12 @@ pub struct HistoryEntry {
     /// Explicit model flag used for this spawn, if one was supplied.
     #[serde(default)]
     pub model: Option<String>,
+    /// Stable ID from an external agent session store, used to deduplicate imports.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub external_id: Option<String>,
+    /// Agent CLI store this entry was imported from; absent for Terp-created history.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub imported_from: Option<String>,
 }
 
 /// Append a spawned session to the persistent history (capped, newest last).
@@ -58,9 +67,11 @@ pub fn record_history_with_config(
         goal: goal.map(|s| s.to_string()),
         started_at: chrono::Utc::now().timestamp(),
         model: crate::foreground::model_from_args(cli, args),
+        external_id: None,
+        imported_from: None,
     });
-    if list.len() > 200 {
-        list = list.split_off(list.len() - 200);
+    if list.len() > HISTORY_LIMIT {
+        list = list.split_off(list.len() - HISTORY_LIMIT);
     }
     if let Ok(raw) = serde_json::to_string(&list) {
         let _ = db.set_kv("session_history", &raw);

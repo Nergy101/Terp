@@ -6,8 +6,8 @@ use tauri::State;
 
 use super::AppState;
 use crate::stats_sampler::SessionTracker;
-use terp_core::common::HistoryEntry;
-use terp_core::{procs, sessions, summarize};
+use terp_core::common::{HistoryEntry, HISTORY_LIMIT};
+use terp_core::{agent_import, procs, sessions, summarize};
 
 #[tauri::command]
 pub async fn list_sessions(state: State<'_, AppState>) -> Result<Vec<procs::AgentSession>, String> {
@@ -142,8 +142,20 @@ pub async fn all_history(state: State<'_, AppState>) -> Result<Vec<HistoryEntry>
         .and_then(|raw| serde_json::from_str(&raw).ok())
         .unwrap_or_default();
     list.reverse();
-    list.truncate(200);
+    list.truncate(HISTORY_LIMIT);
     Ok(list)
+}
+
+/// Import metadata from existing Claude Code, Vibe, Codex, and OpenCode session stores.
+#[tauri::command]
+pub async fn import_agent_sessions(
+    state: State<'_, AppState>,
+) -> Result<agent_import::ImportReport, String> {
+    let db = state.db.clone();
+    tokio::task::spawn_blocking(move || agent_import::import_agent_sessions(&db))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| e.to_string())
 }
 
 /// Clear the session history (Home → Recent activity → Clear).

@@ -321,6 +321,7 @@ export function Home() {
         {/* Sessions — first thing you see: what is running and what needs you */}
         <BentoCard
           title="Sessions"
+          tutorialId="sessions"
           className="md:col-span-2 min-w-0"
           loading={sessionsLoading}
           action={
@@ -442,7 +443,7 @@ export function Home() {
           afterAttention={
             <>
         {/* Quick actions — next to Needs attention */}
-        <BentoCard title="Quick actions" className="min-w-0">
+        <BentoCard title="Quick actions" tutorialId="quick-actions" className="min-w-0">
           <HomeQuickActions projects={projects} />
         </BentoCard>
 
@@ -548,6 +549,7 @@ export function Home() {
         {/* Folders — roots with per-folder tracker/agent config */}
         <BentoCard
           title="Folders"
+          tutorialId="folders"
           className="md:col-span-2 min-w-0"
           action={<AddRootButton compact />}
         >

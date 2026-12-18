@@ -116,6 +116,16 @@ export interface HistoryEntry {
   started_at: number;
   /** Explicit model flag from the original spawn; null means the CLI default. */
   model: string | null;
+  /** Stable external session ID retained for import deduplication. */
+  external_id?: string | null;
+  /** Agent CLI store this entry was imported from; absent for Terp-created history. */
+  imported_from?: string | null;
+}
+
+export interface ImportAgentSessionsResult {
+  found: number;
+  imported: number;
+  duplicates: number;
 }
 
 export interface WorktreeOverview {
@@ -228,6 +238,8 @@ export interface TerpConfig {
   roots: Record<string, RootConfig>;
   /** False only for a fresh config that still needs first-run folder setup. */
   onboarding_completed?: boolean | null;
+  /** False while the post-setup Home card tour is still pending. */
+  tutorial_completed?: boolean | null;
   /** Per-project deviations from the root, keyed by the project's absolute path. */
   projects?: Record<string, ProjectOverride>;
   integrations: Integrations;
@@ -384,6 +396,7 @@ export const api = {
   saveConfigText: (text: string) => invoke<void>("save_config_text", { text }),
   getConfig: () => invoke<TerpConfig>("get_config"),
   completeOnboarding: (folders: string[]) => invoke<void>("complete_onboarding", { folders }),
+  completeTutorial: () => invoke<void>("complete_tutorial"),
   detectAgents: (agents: string[]) => invoke<DetectedAgent[]>("detect_agents", { agents }),
   expandRootPath: (key: string) => invoke<string | null>("expand_root_path", { key }),
   agentModeChoices: () => invoke<AgentModesInfo[]>("agent_mode_choices"),
@@ -417,6 +430,7 @@ export const api = {
   sessionHistory: (cwd: string) => invoke<HistoryEntry[]>("session_history", { cwd }),
   allWorktrees: () => invoke<WorktreeOverview[]>("all_worktrees"),
   allHistory: () => invoke<HistoryEntry[]>("all_history"),
+  importAgentSessions: () => invoke<ImportAgentSessionsResult>("import_agent_sessions"),
   clearHistory: () => invoke<void>("clear_history"),
   listPresets: () => invoke<CommandPreset[]>("list_presets"),
   setPresets: (presets: CommandPreset[]) => invoke<void>("set_presets", { presets }),

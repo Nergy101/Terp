@@ -1017,7 +1017,14 @@ export function Sessions() {
                           >
                             {timeAgo(h.started_at)}
                           </span>
-                          {isAgentSession(h) ? (
+                          {h.imported_from != null ? (
+                            <span
+                              className="text-[11px] text-dim"
+                              title={`Imported from ${h.imported_from}; reopen is not available`}
+                            >
+                              imported
+                            </span>
+                          ) : isAgentSession(h) ? (
                             <button
                               className="p-1 rounded-sm text-faint hover:text-accent hover:bg-panel"
                               title={`Reopen: ${h.cli} --continue`}
@@ -1028,7 +1035,7 @@ export function Sessions() {
                           ) : (
                             <span className="text-[11px] text-dim">shell</span>
                           )}
-                          {h.cli.includes("claude") && (
+                          {h.imported_from == null && h.cli.includes("claude") && (
                             <button
                               className="p-1 rounded-sm text-faint hover:text-accent hover:bg-panel"
                               title={`Fork: ${h.cli} --continue --fork-session`}

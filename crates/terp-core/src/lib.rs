@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 pub mod activity;
 pub mod adapters;
+pub mod agent_import;
 pub mod attention;
 pub mod begin_work;
 pub mod cli;

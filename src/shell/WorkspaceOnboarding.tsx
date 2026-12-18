@@ -27,7 +27,13 @@ export function WorkspaceOnboarding() {
     try {
       await api.completeOnboarding(paths);
       qc.setQueryData<TerpConfig>(["config"], (old) =>
-        old ? { ...old, onboarding_completed: true } : old,
+        old
+          ? {
+              ...old,
+              onboarding_completed: true,
+              tutorial_completed: paths.length === 0 ? true : old.tutorial_completed ?? false,
+            }
+          : old,
       );
       setFinished(true);
       await rescanAndRefresh(qc);

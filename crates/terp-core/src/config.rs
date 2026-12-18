@@ -12,6 +12,10 @@ pub struct TerpConfig {
     /// onboarding, so existing installations are not asked to set up again.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub onboarding_completed: Option<bool>,
+    /// First-run guided tour of the Home cards. `None` marks configs that
+    /// predate the tutorial, so existing installations are not shown it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tutorial_completed: Option<bool>,
     /// Per-project deviations from the root's tracker / agent / args, keyed by the project's absolute path:
     /// `[projects."/Users/me/code/api"] tracker = "linear"`. Anything left out falls back to the root.
     #[serde(default)]
@@ -200,6 +204,7 @@ pub fn default_config() -> TerpConfig {
     TerpConfig {
         roots: HashMap::new(),
         onboarding_completed: Some(false),
+        tutorial_completed: Some(false),
         projects: HashMap::new(),
         integrations: Integrations::default(),
         trackers: Trackers::default(),
@@ -477,6 +482,7 @@ mod mode_tests {
         let cfg = default_config();
         assert!(cfg.roots.is_empty());
         assert_eq!(cfg.onboarding_completed, Some(false));
+        assert_eq!(cfg.tutorial_completed, Some(false));
         assert!(toml::to_string(&cfg)
             .unwrap()
             .contains("onboarding_completed = false"));
@@ -486,6 +492,7 @@ mod mode_tests {
     fn configs_without_an_onboarding_flag_are_left_alone() {
         let cfg: TerpConfig = toml::from_str("").unwrap();
         assert_eq!(cfg.onboarding_completed, None);
+        assert_eq!(cfg.tutorial_completed, None);
     }
 
     #[test]

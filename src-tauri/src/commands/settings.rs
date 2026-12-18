@@ -99,10 +99,11 @@ fn normalize_root_key(path: &str) -> String {
 }
 
 /// Finish first-run folder setup, adding any selected roots in one config write.
-/// With no folders, this simply completes onboarding and leaves roots empty.
+/// Choosing folders starts the Home tour; skipping setup skips the tour too.
 #[tauri::command]
 pub async fn complete_onboarding(folders: Vec<String>) -> Result<(), String> {
     let mut cfg = config::load_config().map_err(|e| e.to_string())?;
+    let has_folders = folders.iter().any(|path| !path.trim().is_empty());
     for path in folders {
         let path = path.trim();
         if path.is_empty() {
@@ -111,6 +112,20 @@ pub async fn complete_onboarding(folders: Vec<String>) -> Result<(), String> {
         cfg.roots.entry(normalize_root_key(path)).or_default();
     }
     cfg.onboarding_completed = Some(true);
+    cfg.tutorial_completed = Some(if has_folders {
+        cfg.tutorial_completed.unwrap_or(false)
+    } else {
+        true
+    });
+    config::save_config(&cfg).map_err(|e| e.to_string())
+}
+
+/// Mark the guided Home tour as complete, whether finished or skipped.
+#[tauri::command]
+pub async fn complete_tutorial() -> Result<(), String> {
+    let mut cfg = config::load_config().map_err(|e| e.to_string())?;
+    cfg.onboarding_completed = Some(true);
+    cfg.tutorial_completed = Some(true);
     config::save_config(&cfg).map_err(|e| e.to_string())
 }
 
