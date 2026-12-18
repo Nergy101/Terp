@@ -4,6 +4,13 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.21] - 2026-12-18
+
+### Added
+
+- ⌘F quick-find project, ⌘⇧L theme picker modal, ⌘⌫/⌘⌦ line kill in terminals
+- 10 QoL improvements — ⌘P project switcher, tab drag/rename/copy, recent commands, bulk worktree cleanup, ⌘⇧L theme toggle, tab filter, notification grouping, split presets
+
 ## [0.1.20] - 2026-12-17
 
 ### Added
