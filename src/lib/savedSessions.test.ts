@@ -16,8 +16,10 @@ const live = (over: Partial<AgentSession> = {}): AgentSession => ({
 });
 
 describe("syncSavedWithLive", () => {
-  it("remembers the pinned conversation of each running session", () => {
-    expect(syncSavedWithLive([], [live()])?.[0].conversation_id).toBe("conv-1");
+  it("remembers the pinned conversation and explicit model of each running session", () => {
+    const saved = syncSavedWithLive([], [live({ model: "sonnet-4-5" })])!;
+    expect(saved[0].conversation_id).toBe("conv-1");
+    expect(saved[0].model).toBe("sonnet-4-5");
   });
   it("reports no change when the remembered list is already current", () => {
     const saved = syncSavedWithLive([], [live()])!;

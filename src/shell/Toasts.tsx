@@ -27,6 +27,22 @@ export function Toasts() {
           >
             <ToastIcon kind={t.kind} />
             <span className="leading-snug break-words">{t.text}</span>
+            {t.actions && t.actions.length > 0 && (
+              <span className="flex items-center gap-1 shrink-0">
+                {t.actions.map((action) => (
+                  <button
+                    key={action.label}
+                    className="btn-ghost !py-0.5 !px-2 text-[12.5px] text-accent"
+                    onClick={() => {
+                      dismissToast(t.id);
+                      action.onClick();
+                    }}
+                  >
+                    {action.label}
+                  </button>
+                ))}
+              </span>
+            )}
             <button
               className="ml-1 text-faint hover:text-text shrink-0"
               onClick={() => dismissToast(t.id)}

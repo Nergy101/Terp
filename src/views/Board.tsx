@@ -1,7 +1,7 @@
 //! Board tab — swrm kanban boards (columns = status, cards grouped).
 //! Reads boards via `list_boards` (registry `~/.swarmboard/boards.json`, with a
 //! zero-config fallback to `~/.kanban/kanban.db`).
-import { shortcutLabel } from "@/lib/shortcut";
+import { shortcutLabelFor } from "@/lib/shortcut";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RefreshCw, Search, User } from "@/shell/icons";
@@ -32,7 +32,7 @@ function BoardError({ error }: { error: unknown }) {
 }
 
 export function Board() {
-  const { setSettingsOpen, openPalette } = useTerp();
+  const { setSettingsOpen, openPalette, shortcutBindings } = useTerp();
   const { data: config } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
   const { data: boards, isLoading, isFetching, refetch, error } = useQuery({
     queryKey: ["boards"],
@@ -123,10 +123,10 @@ export function Board() {
         </div>
         <button
           className="inline-flex items-center gap-1 text-faint hover:text-text"
-          title={`Command palette (${shortcutLabel("K")})`}
+          title={`Command palette (${shortcutLabelFor("palette", shortcutBindings)})`}
           onClick={() => openPalette()}
         >
-          <span className="text-[12.5px]">{shortcutLabel("K")}</span>
+          <span className="text-[12.5px]">{shortcutLabelFor("palette", shortcutBindings)}</span>
         </button>
         <button
           className="inline-flex items-center gap-1 text-faint hover:text-text"

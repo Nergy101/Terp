@@ -1,5 +1,5 @@
 //! Top strip + swarm strip — always visible, 36–40px.
-import { shortcutLabel } from "@/lib/shortcut";
+import { shortcutLabelFor } from "@/lib/shortcut";
 import { Settings } from "@/shell/icons";
 import { Lockup, THEME_ICON } from "@/brand";
 import { useWorkspaceScene } from "@/shell/useWorkspaceScene";
@@ -11,7 +11,7 @@ import { isRunningAgent } from "@/lib/agents";
 import { NotificationBell } from "@/shell/Notifications";
 
 export function TopStrip() {
-  const { setMode, setPaletteOpen, setSettingsOpen, theme } = useTerp();
+  const { setMode, setPaletteOpen, setSettingsOpen, theme, shortcutBindings } = useTerp();
   const updateAvailable = useTerp((s) => s.updateAvailable);
   const scene = useWorkspaceScene();
   useWindowIcon(scene);
@@ -48,7 +48,7 @@ export function TopStrip() {
         className="ml-2 flex items-center gap-2 border border-border bg-panel rounded-sm px-3 py-1.5 text-[13.5px] text-faint hover:text-text hover:border-border-strong transition-colors shrink-0"
         onClick={() => setPaletteOpen(true)}
       >
-        <span>{shortcutLabel("K")}</span>
+        <span>{shortcutLabelFor("palette", shortcutBindings)}</span>
         <span className="text-dim hidden min-[1150px]:inline">quick actions</span>
       </button>
 
@@ -74,8 +74,8 @@ export function TopStrip() {
           onClick={() => setSettingsOpen(true)}
           title={
             updateAvailable
-              ? `New version v${updateAvailable} available — open settings (${shortcutLabel(",")})`
-              : `Open settings (${shortcutLabel(",")})`
+              ? `New version v${updateAvailable} available — open settings (${shortcutLabelFor("settings", shortcutBindings)})`
+              : `Open settings (${shortcutLabelFor("settings", shortcutBindings)})`
           }
           aria-label="Settings"
         >

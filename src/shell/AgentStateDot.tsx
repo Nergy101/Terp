@@ -17,11 +17,11 @@ export function AgentStateDot({ state, className = "w-2 h-2" }: { state: DotStat
 }
 
 /** Coloured text label for a state ("Needs attention", "Working", …) with the same hint as the dot. */
-export function AgentStateLabel({ state }: { state: DotState }) {
+export function AgentStateLabel({ state, label: override }: { state: DotState; label?: string }) {
   const { text, label, hint } = DOT[state];
   return (
     <span className={`text-[12px] font-medium ${text}`} title={hint}>
-      {label}
+      {override ?? label}
     </span>
   );
 }

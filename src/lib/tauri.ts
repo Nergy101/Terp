@@ -63,6 +63,8 @@ export interface AgentSession {
   last_output_at: number;
   /** Claude conversation this session is pinned to; restarts resume exactly it. */
   conversation_id?: string | null;
+  /** Explicit model flag supplied at spawn; absent means the agent default. */
+  model?: string | null;
 }
 
 export interface PathCompletion {
@@ -109,6 +111,8 @@ export interface HistoryEntry {
   cwd: string;
   goal: string | null;
   started_at: number;
+  /** Explicit model flag from the original spawn; null means the CLI default. */
+  model: string | null;
 }
 
 export interface WorktreeOverview {
@@ -164,6 +168,7 @@ export interface SavedSession {
   goal: string | null;
   started_at: number;
   conversation_id?: string | null;
+  model?: string | null;
 }
 
 export interface BoardCard {
@@ -404,10 +409,10 @@ export const api = {
   wipeStats: () => invoke<void>("wipe_stats"),
   summarizeTerminal: (cli: string, kind: "question" | "title", screen: string) =>
     invoke<string>("summarize_terminal", { cli, kind, screen }),
-  resumeConversation: (cli: string, cwd: string, conversationId: string) =>
-    invoke<number>("resume_conversation", { cli, cwd, conversationId }),
-  resumeSession: (cli: string, cwd: string, fork: boolean) =>
-    invoke<number>("resume_session", { cli, cwd, fork }),
+  resumeConversation: (cli: string, cwd: string, conversationId: string, model?: string | null) =>
+    invoke<number>("resume_conversation", { cli, cwd, conversationId, model: model ?? null }),
+  resumeSession: (cli: string, cwd: string, fork: boolean, model?: string | null) =>
+    invoke<number>("resume_session", { cli, cwd, fork, model: model ?? null }),
   setIntegration: (name: string, enabled: boolean) =>
     invoke<void>("set_integration", { name, enabled }),
   beginWorkPlan: (repoPath: string, number: string) =>

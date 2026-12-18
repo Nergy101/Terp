@@ -4,9 +4,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/tauri";
 import { rankRunningSessions, type RankedSession } from "@/lib/agents";
 import { goIntoSession } from "@/lib/goIntoSession";
+import { killSessionWithConfirmation } from "@/lib/sessionActions";
 import { ProjectLogo } from "@/shell/ProjectLogo";
 import { AgentStateDot, AgentStateLabel } from "@/shell/AgentStateDot";
-import { SessionTimes } from "@/shell/SessionTimes";
+import { sessionModelLabel, sessionStatusLabel } from "@/lib/sessionPresentation";
 import { Trash2 } from "@/shell/icons";
 import { useTerp } from "@/store";
 
@@ -19,11 +20,12 @@ function SessionItem({ ranked, current }: { ranked: RankedSession; current: bool
   const { session, state } = ranked;
 
   const stop = () => {
-    api
-      .killSession(session.id)
-      .catch(() => {})
-      .then(() => queryClient.invalidateQueries({ queryKey: ["sessions"] }));
+    void killSessionWithConfirmation(session, {
+      onKilled: () => queryClient.invalidateQueries({ queryKey: ["sessions"] }),
+    });
   };
+  const statusLabel = sessionStatusLabel(session.cli, state);
+  const modelLabel = sessionModelLabel(session.cli, session.model);
 
   return (
     <li
@@ -45,9 +47,14 @@ function SessionItem({ ranked, current }: { ranked: RankedSession; current: bool
         <span className="flex flex-col min-w-0 leading-tight">
           <span className="text-[13.5px] text-text2 truncate">{folderName(session.cwd)}</span>
           <span className="flex items-center gap-1.5 text-[12px]">
-            <AgentStateLabel state={state} />
+            <AgentStateLabel state={state} label={statusLabel} />
           </span>
-          <SessionTimes session={session} state={state} />
+          <span
+            className="text-[12px] text-faint truncate min-w-0 max-w-full"
+            title={modelLabel === "default model" ? "No model flag; using the agent default" : modelLabel}
+          >
+            {modelLabel}
+          </span>
         </span>
       </button>
       <button

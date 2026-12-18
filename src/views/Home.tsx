@@ -27,6 +27,8 @@ import { HomeSessionLanes } from "@/views/HomeSessionLanes";
 import { buildSessionLanes } from "@/lib/sessionLanes";
 import { StopAllButton } from "@/views/HomeStopAll";
 import { goIntoSession } from "@/lib/goIntoSession";
+import { killSessionWithConfirmation } from "@/lib/sessionActions";
+import { shortcutLabelFor } from "@/lib/shortcut";
 import { agentDisplayName, agentsWithExtras } from "@/lib/agentCatalog";
 import { agentForProject, agentForRoot } from "@/lib/agents";
 
@@ -107,7 +109,7 @@ function ArgsInput({
 }
 
 export function Home() {
-  const { setProjects, selectProject, selectRoot, bookmarks, setBookmarks, setFocusTab, setFocusSessionId, setMode, attentionSessionIds, watchingSessionIds } =
+  const { setProjects, selectProject, selectRoot, bookmarks, setBookmarks, setFocusTab, setFocusSessionId, setMode, attentionSessionIds, watchingSessionIds, shortcutBindings } =
     useTerp();
   const qc = useQueryClient();
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({});
@@ -137,8 +139,15 @@ export function Home() {
   });
   const runningSessionIds = (sessions ?? []).filter((s) => s.status === "running").map((s) => s.id);
   const stopAllSessions = () => {
-    Promise.all(runningSessionIds.map((id) => api.killSession(id).catch(() => {}))).then(() =>
-      qc.invalidateQueries({ queryKey: ["sessions"] }),
+    const running = (sessions ?? []).filter((session) => session.status === "running");
+    void Promise.all(
+      running.map((session) =>
+        killSessionWithConfirmation(session, {
+          // StopAllButton already asked for a second click.
+          confirm: () => true,
+          onKilled: () => qc.invalidateQueries({ queryKey: ["sessions"] }),
+        }),
+      ),
     );
   };
   const { data: boards, isLoading: boardsLoading, isFetching: boardsFetching } = useQuery({
@@ -392,8 +401,9 @@ export function Home() {
                     agentFor={(lane) => (lane.project ? agentForProject(cfg, lane.project) : agentForRoot(cfg, lane.root ?? ""))}
                     onGoInto={goIntoSession}
                     onStop={(s) => {
-                      api.killSession(s.id).catch(() => {});
-                      qc.invalidateQueries({ queryKey: ["sessions"] });
+                      void killSessionWithConfirmation(s, {
+                        onKilled: () => qc.invalidateQueries({ queryKey: ["sessions"] }),
+                      });
                     }}
                     onOpenLane={(lane) => (lane.project ? selectProject(lane.project) : selectRoot(lane.root ?? ""))}
                     onNewSession={(lane) =>
@@ -695,7 +705,7 @@ export function Home() {
             </>
           )}
           <p className="text-[13px] text-dim mt-3">
-            Per-folder tracker + planning agent — also editable in Settings (⌘,). Changes apply
+            Per-folder tracker + planning agent — also editable in Settings ({shortcutLabelFor("settings", shortcutBindings)}). Changes apply
             immediately.
           </p>
         </BentoCard>

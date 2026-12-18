@@ -167,7 +167,7 @@ pub fn agent_task(
         "prs" => format!("fix pull requests ({})", display_name),
         _ => format!("agent task ({})", display_name),
     });
-    record_history(&core.db, &agent, &cwd, goal.as_deref());
+    record_history(&core.db, &agent, &cwd, goal.as_deref(), &args);
     let session_id = core
         .procs
         .spawn_with_goal(core.sink.clone(), &agent, &cwd, &args, goal)
@@ -223,7 +223,7 @@ pub fn run_agent_prompt(
     let goal = goal
         .filter(|g| !g.trim().is_empty())
         .unwrap_or_else(|| summarize_goal(&prompt));
-    record_history(&core.db, &agent, &cwd, Some(&goal));
+    record_history(&core.db, &agent, &cwd, Some(&goal), &args);
     let session_id = core
         .procs
         .spawn_with_goal(core.sink.clone(), &agent, &cwd, &args, Some(goal))
@@ -281,7 +281,7 @@ pub fn plan_work(
     }
     args.push(full_prompt.clone());
     let goal = Some(summarize_goal(&prompt));
-    record_history(&core.db, &agent, &repo_path, goal.as_deref());
+    record_history(&core.db, &agent, &repo_path, goal.as_deref(), &args);
     let session_id = core
         .procs
         .spawn_with_goal(core.sink.clone(), &agent, &repo_path, &args, goal)
@@ -320,13 +320,23 @@ pub fn spawn_agent(
     if let Some(id) = &conversation_id {
         args.extend(conversations::pin_args(id));
     }
-    record_history(&core.db, &cli, &cwd, goal.as_deref());
+    record_history(&core.db, &cli, &cwd, goal.as_deref(), &args);
     let session = core
         .procs
         .spawn_with_goal(core.sink.clone(), &cli, &cwd, &args, goal)
         .map_err(|e| e.to_string())?;
     core.procs.set_conversation_id(session, conversation_id);
     Ok(session)
+}
+
+fn preserve_model(cli: &str, args: &mut Vec<String>, model: Option<String>) {
+    if let Some(model) = model {
+        if crate::foreground::model_from_args(cli, args).is_none() {
+            let mut with_model = vec!["--model".to_string(), model];
+            with_model.append(args);
+            *args = with_model;
+        }
+    }
 }
 
 /// Bring back one specific Claude conversation (`claude --resume <id>`). Fails when that
@@ -336,6 +346,7 @@ pub fn resume_conversation(
     cli: String,
     cwd: String,
     conversation_id: String,
+    model: Option<String>,
 ) -> Result<u64, String> {
     if !conversations::is_claude(&cli) || !conversations::can_resume(&cwd, &conversation_id) {
         return Err("no conversation to resume".into());
@@ -344,8 +355,9 @@ pub fn resume_conversation(
     let resume = conversations::resume_args(&conversation_id);
     let mut args = agent_mode_args(&cfg, &cli, &resume);
     args.extend(resume);
+    preserve_model(&cli, &mut args, model);
     let goal = Some(format!("resumed {cli}"));
-    record_history(&core.db, &cli, &cwd, goal.as_deref());
+    record_history(&core.db, &cli, &cwd, goal.as_deref(), &args);
     let session = core
         .procs
         .spawn_with_goal(core.sink.clone(), &cli, &cwd, &args, goal)
@@ -358,7 +370,13 @@ pub fn resume_conversation(
 /// Resume (or fork) the most recent agent conversation in `cwd`.
 /// Reopen uses `<cli> --continue`; fork adds `--fork-session` (claude only —
 /// vibe falls back to a plain continue).
-pub fn resume_session(core: &Core, cli: String, cwd: String, fork: bool) -> Result<u64, String> {
+pub fn resume_session(
+    core: &Core,
+    cli: String,
+    cwd: String,
+    fork: bool,
+    model: Option<String>,
+) -> Result<u64, String> {
     let path = std::path::Path::new(&cwd);
     if !path.is_dir() {
         return Err(format!("not a directory: {cwd}"));
@@ -369,17 +387,18 @@ pub fn resume_session(core: &Core, cli: String, cwd: String, fork: bool) -> Resu
         args.push("--fork-session".into());
     }
     // Per-agent default mode applies to resumed sessions too.
-    let args = {
+    let mut args = {
         let mut v = agent_mode_args(&cfg, &cli, &args);
         v.extend(args);
         v
     };
+    preserve_model(&cli, &mut args, model);
     let goal = Some(if fork {
         format!("fork of last {cli}")
     } else {
         format!("resumed {cli}")
     });
-    record_history(&core.db, &cli, &cwd, goal.as_deref());
+    record_history(&core.db, &cli, &cwd, goal.as_deref(), &args);
     core.procs
         .spawn_with_goal(core.sink.clone(), &cli, &cwd, &args, goal)
         .map_err(|e| e.to_string())

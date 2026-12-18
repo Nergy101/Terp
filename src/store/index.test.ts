@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_NAV_WIDTH, MIN_NAV_WIDTH, useTerp } from "@/store";
+import { resolveShortcutBindings } from "@/lib/shortcuts";
+import { EMPTY_WORKSPACE_LAYOUT } from "@/lib/workspace";
 
 beforeEach(() => {
   vi.useRealTimers();
@@ -13,6 +15,10 @@ beforeEach(() => {
     planSessions: {},
     toasts: [],
     attentionSessionIds: {},
+    attentionRaisedAt: {},
+    workspaceLayouts: {},
+    lastWorkspaceScope: null,
+    shortcutBindings: resolveShortcutBindings().bindings,
   });
 });
 
@@ -90,6 +96,14 @@ describe("attention", () => {
     useTerp.getState().setSessionAttention(3, false);
     expect(useTerp.getState().attentionSessionIds).toEqual({});
   });
+
+  it("retains raise time after a notification is discarded", () => {
+    useTerp.getState().pushNotification({ sessionId: 3, cwd: "/code/a", title: "Waiting", body: "Question" });
+    const notification = useTerp.getState().notifications[0];
+    useTerp.getState().discardNotification(notification.id);
+    expect(useTerp.getState().notifications).toHaveLength(0);
+    expect(useTerp.getState().attentionRaisedAt[3]).toBe(notification.at);
+  });
 });
 
 describe("sidebar width", () => {
@@ -100,5 +114,34 @@ describe("sidebar width", () => {
     expect(useTerp.getState().navWidth).toBe(MAX_NAV_WIDTH);
     useTerp.getState().setNavWidth(300.4);
     expect(useTerp.getState().navWidth).toBe(300);
+  });
+});
+
+describe("workspace and shortcut preferences", () => {
+  it("stores layouts per scope and restores selection without leaving Home", () => {
+    useTerp.getState().setWorkspaceLayout("/code/a", EMPTY_WORKSPACE_LAYOUT);
+    expect(useTerp.getState().workspaceLayouts["/code/a"]).toEqual(EMPTY_WORKSPACE_LAYOUT);
+    expect(useTerp.getState().lastWorkspaceScope).toBe("/code/a");
+    useTerp.getState().restoreSelection({ path: "/code/a" } as never, null);
+    expect(useTerp.getState().selectedProject?.path).toBe("/code/a");
+    expect(useTerp.getState().mode).toBe("home");
+  });
+
+  it("updates and resets an effective shortcut binding", () => {
+    useTerp.getState().setShortcutBinding("palette", { key: "x", mod: true });
+    expect(useTerp.getState().shortcutBindings.palette).toEqual({ key: "x", mod: true });
+    useTerp.getState().resetShortcutBinding("palette");
+    expect(useTerp.getState().shortcutBindings.palette).toEqual({ key: "k", mod: true });
+  });
+});
+
+describe("actionable toasts", () => {
+  it("keeps actions on the toast and invokes them", () => {
+    const retry = vi.fn();
+    useTerp.getState().pushToast("failed", "error", [{ label: "Retry", onClick: retry }]);
+    const toast = useTerp.getState().toasts.at(-1)!;
+    expect(toast.actions?.[0].label).toBe("Retry");
+    toast.actions?.[0].onClick();
+    expect(retry).toHaveBeenCalledOnce();
   });
 });

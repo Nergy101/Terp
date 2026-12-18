@@ -3,13 +3,28 @@ import { create } from "zustand";
 import type { ProjectInfo, SavedSession } from "@/lib/tauri";
 import { THEMES, type ThemeId, type SceneId } from "@/brand/terpData";
 import { SCENE_CHOICES } from "@/brand/scene";
+import {
+  DEFAULT_SHORTCUT_BINDINGS,
+  extractShortcutOverrides,
+  loadShortcutOverrides,
+  resolveShortcutBindings,
+  saveShortcutOverrides,
+  type ShortcutBinding,
+  type ShortcutBindings,
+} from "@/lib/shortcuts";
+import { EMPTY_WORKSPACE_LAYOUT, type WorkspaceLayout } from "@/lib/workspace";
 
 /** "working" = background work was started (worktree, PR, agent): shows the windmill. */
 export type ToastKind = "info" | "ok" | "error" | "working";
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
 export interface Toast {
   id: number;
   kind: ToastKind;
   text: string;
+  actions?: ToastAction[];
 }
 
 export interface AppNotification {
@@ -33,7 +48,10 @@ const MAX_NOTIFICATIONS = 50;
 export interface SessionActions {
   newShell?: () => void;
   newAgent?: (cli?: string) => void;
+  /** Hide the active tab without stopping its PTY. */
   closeActive?: () => void;
+  /** Kill the active PTY after confirmation. */
+  killActive?: () => void;
   gotoTab?: (index: number) => void;
   tabCount?: () => number;
 }
@@ -72,6 +90,10 @@ interface PersistedUi {
   aiSummaries?: boolean;
   bookmarks?: string[];
   sceneOverride?: SceneId | null;
+  /** Per-project/session-root layout, keyed by absolute project or root path. */
+  workspaceLayouts?: Record<string, WorkspaceLayout>;
+  /** Last selected project/root path, used to restore selection without leaving Home. */
+  lastWorkspaceScope?: string | null;
 }
 
 function loadPersistedUi(): PersistedUi {
@@ -94,6 +116,8 @@ function persistUi(st: TerpState) {
       aiSummaries: st.aiSummaries,
       bookmarks: st.bookmarks,
       sceneOverride: st.sceneOverride,
+      workspaceLayouts: st.workspaceLayouts,
+      lastWorkspaceScope: st.lastWorkspaceScope,
     };
     localStorage.setItem(UI_KEY, JSON.stringify(p));
   } catch {
@@ -219,6 +243,13 @@ interface TerpState {
   openThemePicker: () => void;
   /** commit=true keeps the previewed theme; false restores themePickerOrigin. */
   closeThemePicker: (commit: boolean) => void;
+
+  /** Effective keyboard bindings, including user overrides. */
+  shortcutBindings: ShortcutBindings;
+  setShortcutBinding: (id: string, binding: ShortcutBinding) => void;
+  resetShortcutBinding: (id: string) => void;
+  resetShortcuts: () => void;
+
   /** Pinned brand scene (header lockup + app icon); null = follow workspace status. */
   sceneOverride: SceneId | null;
   setSceneOverride: (s: SceneId | null) => void;
@@ -235,6 +266,13 @@ interface TerpState {
 
   projects: ProjectInfo[];
   setProjects: (p: ProjectInfo[]) => void;
+
+  /** Persisted per-project/session-root workspace layouts. */
+  workspaceLayouts: Record<string, WorkspaceLayout>;
+  lastWorkspaceScope: string | null;
+  setWorkspaceLayout: (scope: string, layout: WorkspaceLayout) => void;
+  /** Restore selection without changing the intentional Home entry mode. */
+  restoreSelection: (project: ProjectInfo | null, root: string | null) => void;
 
   selectedProject: ProjectInfo | null;
   selectProject: (p: ProjectInfo | null) => void;
@@ -283,7 +321,7 @@ interface TerpState {
 
   // Toast notifications (bottom-right status strip).
   toasts: Toast[];
-  pushToast: (text: string, kind?: ToastKind) => void;
+  pushToast: (text: string, kind?: ToastKind, actions?: ToastAction[]) => void;
   dismissToast: (id: number) => void;
 
   // Keyboard shortcuts cheatsheet overlay.
@@ -304,6 +342,8 @@ interface TerpState {
 
   // In-app notification centre (agent needs attention …).
   notifications: AppNotification[];
+  /** Raise time retained after a notification is dismissed, for queue ordering. */
+  attentionRaisedAt: Record<number, number>;
   pushNotification: (n: Pick<AppNotification, "sessionId" | "cwd" | "title" | "body" | "summary">, options?: { silent?: boolean }) => void;
   /** Hide the popup but keep the entry in the notification list. */
   dismissNotificationPopup: (id: number) => void;
@@ -337,6 +377,7 @@ interface TerpState {
 }
 
 const persistedUi = loadPersistedUi();
+const initialShortcuts = resolveShortcutBindings(loadShortcutOverrides()).bindings;
 
 export const useTerp = create<TerpState>((set, get) => ({
   ambientMotion: initialAmbientMotion(),
@@ -390,6 +431,23 @@ export const useTerp = create<TerpState>((set, get) => ({
     if (!commit && themePickerOrigin) setTheme(themePickerOrigin);
     set({ themePickerOpen: false, themePickerOrigin: null });
   },
+  shortcutBindings: initialShortcuts,
+  setShortcutBinding: (id, binding) =>
+    set((st) => {
+      const shortcutBindings = { ...st.shortcutBindings, [id]: { ...binding } };
+      saveShortcutOverrides(extractShortcutOverrides(shortcutBindings));
+      return { shortcutBindings };
+    }),
+  resetShortcutBinding: (id) =>
+    set((st) => {
+      const shortcutBindings = { ...st.shortcutBindings, [id]: { ...DEFAULT_SHORTCUT_BINDINGS[id] } };
+      saveShortcutOverrides(extractShortcutOverrides(shortcutBindings));
+      return { shortcutBindings };
+    }),
+  resetShortcuts: () => {
+    saveShortcutOverrides({});
+    set({ shortcutBindings: resolveShortcutBindings().bindings });
+  },
   sceneOverride: initialSceneOverride(),
   setSceneOverride: (sceneOverride) => set({ sceneOverride }),
 
@@ -402,12 +460,28 @@ export const useTerp = create<TerpState>((set, get) => ({
 
   projects: [],
   setProjects: (projects) => set({ projects }),
+  workspaceLayouts: persistedUi.workspaceLayouts ?? {},
+  lastWorkspaceScope: persistedUi.lastWorkspaceScope ?? null,
+  setWorkspaceLayout: (scope, layout) =>
+    set((st) => {
+      const current = st.workspaceLayouts[scope] ?? EMPTY_WORKSPACE_LAYOUT;
+      if (st.workspaceLayouts[scope] && JSON.stringify(current) === JSON.stringify(layout)) {
+        return { lastWorkspaceScope: scope };
+      }
+      return {
+        workspaceLayouts: { ...st.workspaceLayouts, [scope]: layout },
+        lastWorkspaceScope: scope,
+      };
+    }),
+  restoreSelection: (selectedProject, selectedRoot) =>
+    set({ selectedProject, selectedRoot, focusSessionId: null }),
 
   selectedProject: null,
   selectProject: (selectedProject) =>
     set((st) => ({
       selectedProject,
       selectedRoot: null,
+      lastWorkspaceScope: selectedProject?.path ?? st.lastWorkspaceScope,
       mode: selectedProject || st.selectedRoot ? "focus" : "home",
       // Switching to a different project drops the remembered focus session
       // (it belonged to the old project). Same-tick callers that set a new
@@ -425,6 +499,7 @@ export const useTerp = create<TerpState>((set, get) => ({
       return {
         selectedRoot,
         selectedProject: null,
+        lastWorkspaceScope: selectedRoot ?? st.selectedProject?.path ?? st.lastWorkspaceScope,
         mode: selectedRoot ? "focus" : st.selectedProject ? "focus" : "home",
         focusSessionId: same ? st.focusSessionId : null,
       };
@@ -465,13 +540,13 @@ export const useTerp = create<TerpState>((set, get) => ({
     set({ focusSessionId }),
 
   toasts: [],
-  pushToast: (text, kind = "info") =>
+  pushToast: (text, kind = "info", actions) =>
     set((st) => {
       const id = (st.toasts.at(-1)?.id ?? 0) + 1;
-      const toasts = [...st.toasts.slice(-4), { id, kind, text }];
+      const toasts = [...st.toasts.slice(-4), { id, kind, text, ...(actions?.length ? { actions } : {}) }];
       setTimeout(() => {
         useTerp.setState((cur) => ({ toasts: cur.toasts.filter((t) => t.id !== id) }));
-      }, 4500);
+      }, actions?.length ? 10_000 : 4500);
       return { toasts };
     }),
   dismissToast: (id) => set((st) => ({ toasts: st.toasts.filter((t) => t.id !== id) })),
@@ -489,11 +564,15 @@ export const useTerp = create<TerpState>((set, get) => ({
   setWatchedSessionId: (watchedSessionId) => set({ watchedSessionId }),
 
   notifications: [],
+  attentionRaisedAt: {},
   pushNotification: (n, options) =>
     set((st) => {
       const id = (st.notifications[0]?.id ?? 0) + 1;
       const entry: AppNotification = { ...n, id, at: Date.now(), read: false, popup: !options?.silent };
-      return { notifications: [entry, ...st.notifications].slice(0, MAX_NOTIFICATIONS) };
+      return {
+        notifications: [entry, ...st.notifications].slice(0, MAX_NOTIFICATIONS),
+        attentionRaisedAt: { ...st.attentionRaisedAt, [n.sessionId]: entry.at },
+      };
     }),
   dismissNotificationPopup: (id) =>
     set((st) => ({
@@ -508,10 +587,13 @@ export const useTerp = create<TerpState>((set, get) => ({
     set((st) => {
       const notifications = st.notifications.filter((n) => runningSessionIds.has(n.sessionId));
       const stale = Object.keys(st.attentionSessionIds).filter((id) => !runningSessionIds.has(Number(id)));
-      if (notifications.length === st.notifications.length && stale.length === 0) return st;
+      const staleRaised = Object.keys(st.attentionRaisedAt).filter((id) => !runningSessionIds.has(Number(id)));
+      if (notifications.length === st.notifications.length && stale.length === 0 && staleRaised.length === 0) return st;
       const attentionSessionIds = { ...st.attentionSessionIds };
       for (const id of stale) delete attentionSessionIds[Number(id)];
-      return { notifications, attentionSessionIds };
+      const attentionRaisedAt = { ...st.attentionRaisedAt };
+      for (const id of staleRaised) delete attentionRaisedAt[Number(id)];
+      return { notifications, attentionSessionIds, attentionRaisedAt };
     }),
   doNotDisturb: persistedUi.doNotDisturb ?? false,
   setDoNotDisturb: (doNotDisturb) => set({ doNotDisturb }),
@@ -520,7 +602,13 @@ export const useTerp = create<TerpState>((set, get) => ({
   aiSummaries: persistedUi.aiSummaries ?? true,
   setAiSummaries: (aiSummaries) => set({ aiSummaries }),
   snoozedUntil: {},
-  snoozeSession: (sessionId, until) => set((st) => ({ snoozedUntil: { ...st.snoozedUntil, [sessionId]: until } })),
+  snoozeSession: (sessionId, until) =>
+    set((st) => ({
+      snoozedUntil: { ...st.snoozedUntil, [sessionId]: until },
+      notifications: st.notifications.map((notification) =>
+        notification.sessionId === sessionId ? { ...notification, popup: false } : notification,
+      ),
+    })),
   notificationsPanelOpen: false,
   setNotificationsPanelOpen: (notificationsPanelOpen) => set({ notificationsPanelOpen }),
   attentionSessionIds: {},

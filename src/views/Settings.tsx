@@ -12,6 +12,7 @@ import { UpdatesPanel } from "@/views/UpdatesPanel";
 import { CliPanel } from "@/views/CliPanel";
 import { DepsPanel } from "@/views/DepsPanel";
 import { AgentModesSection } from "@/views/AgentModes";
+import { ShortcutSettings } from "@/views/ShortcutSettings";
 import { WrappedSection } from "@/views/WrappedSettings";
 import { agentsWithExtras } from "@/lib/agentCatalog";
 import { useTerp } from "@/store";
@@ -268,6 +269,8 @@ export function Settings() {
             <span className="text-dim">Pinned scene for the header mark and app icon — “Follows status” uses the live one.</span>
           </div>
         </div>
+
+        <ShortcutSettings />
 
         {/* Roots — GUI */}
         <div className="px-4 py-3 border-b border-border shrink-0">

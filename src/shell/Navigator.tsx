@@ -23,7 +23,6 @@ import { useQuery } from "@tanstack/react-query";
 import { api, type ProjectInfo, type WorktreeInfo } from "@/lib/tauri";
 import { useVirtualList } from "@/lib/virtual";
 import { AddRootButton } from "@/shell/AddRootButton";
-import { AgentLogo } from "@/shell/AgentLogo";
 import { ProjectLogo } from "@/shell/ProjectLogo";
 import {
   agentForProject,
@@ -222,7 +221,7 @@ export function Navigator() {
                       title={`${root} — open the folder itself (sessions in the folder root, e.g. agent cleanups)`}
                       onClick={() => selectRoot(root)}
                     >
-                      <AgentLogo agent={cfg ? agentForRoot(cfg, root) : null} size={15} />
+                      <ProjectLogo cwd={root} agent={cfg ? agentForRoot(cfg, root) : null} size={15} />
                       <span className="mono text-[13.5px] truncate">{shortPath(root)}</span>
                     </button>
                   </div>
@@ -239,7 +238,7 @@ export function Navigator() {
                     }`}
                     onClick={() => selectProject(p)}
                   >
-                    <AgentLogo agent={cfg ? agentForProject(cfg, p) : null} size={15} className="shrink-0" />
+                    <ProjectLogo cwd={p.path} agent={cfg ? agentForProject(cfg, p) : null} size={15} className="shrink-0" />
                     <span className="truncate text-[14px]">{p.name}</span>
                     {p.dirty && <span className="w-2 h-2 rounded-full bg-warn shrink-0" title="Uncommitted changes" />}
                   </button>

@@ -344,6 +344,7 @@ mod tests {
             goal: None,
             last_output_at: last_output_ms,
             conversation_id: None,
+            model: None,
         }
     }
 

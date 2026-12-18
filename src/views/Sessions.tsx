@@ -3,10 +3,10 @@
 //! in the selected project (planning agents started from Plan, agent CLIs,
 //! plain shells) and a full interactive xterm attached to the selected one.
 //! `+ New` starts another shell or agent session in the project directory.
-import { shortcutLabel } from "@/lib/shortcut";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { shortcutLabelFor } from "@/lib/shortcut";
+import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Columns2, Copy, History, Pencil, Plus, RotateCcw, Search, Split, Square, TerminalSquare, X } from "@/shell/icons";
+import { ChevronDown, Columns2, Copy, Folder, History, Pencil, Plus, RotateCcw, Search, Split, Square, TerminalSquare, X } from "@/shell/icons";
 import { api, type AgentSession, type HistoryEntry, type SavedSession } from "@/lib/tauri";
 import { timeAgo } from "@/lib/time";
 import { XTermView } from "@/shell/XTermView";
@@ -17,6 +17,10 @@ import { ProjectLogo } from "@/shell/ProjectLogo";
 import { AgentStateDot } from "@/shell/AgentStateDot";
 import { agentForProject, agentForRoot, isAgentCli, sessionDotState, sessionsForProject, sessionsForRoot } from "@/lib/agents";
 import { loadSplitPresets, saveSplitPreset, deleteSplitPreset, type SplitPreset } from "@/lib/splitPresets";
+import { reportError } from "@/lib/errors";
+import { shellQuote } from "@/lib/shell";
+import { killSessionWithConfirmation } from "@/lib/sessionActions";
+import { mergeWorkspaceLayout, resolveWorkspaceLayout, sessionRef, type SessionRef, type WorkspaceLayout } from "@/lib/workspace";
 import { useTerp } from "@/store";
 
 interface SessionTab {
@@ -25,6 +29,27 @@ interface SessionTab {
   cwd: string;
   title: string;
   lastOutputAt: number;
+  session: AgentSession;
+}
+
+function workspaceLayoutFor(
+  tabs: SessionTab[],
+  active: SessionTab | null,
+  split: { splitId: number | null; ratio: number; focusedPane: "main" | "side" },
+  hiddenIds: Set<number>,
+): WorkspaceLayout {
+  const byId = new Map(tabs.map((tab) => [tab.id, tab]));
+  const refFor = (id: number | null): SessionRef | null => {
+    const tab = id == null ? undefined : byId.get(id);
+    return tab ? sessionRef(tab.session) : null;
+  };
+  const side = refFor(split.splitId);
+  return {
+    tabOrder: tabs.map((tab) => sessionRef(tab.session)),
+    active: active ? sessionRef(active.session) : null,
+    split: split.splitId != null && side ? { side, ratio: split.ratio, focusedPane: split.focusedPane } : null,
+    hidden: tabs.filter((tab) => hiddenIds.has(tab.id)).map((tab) => sessionRef(tab.session)),
+  };
 }
 
 export function Sessions() {
@@ -44,9 +69,18 @@ export function Sessions() {
     watchingSessionIds,
     setWatchedSessionId,
     openPalette,
+    workspaceLayouts,
+    setWorkspaceLayout,
+    shortcutBindings,
   } = useTerp();
   const qc = useQueryClient();
-  const [activeId, setActiveId] = useState<number | null>(focusSessionId);
+  const [activeId, setActiveIdState] = useState<number | null>(focusSessionId);
+  const workspaceActiveTouchedRef = useRef(false);
+  const workspaceSplitTouchedRef = useRef(false);
+  const setActiveId = useCallback((value: SetStateAction<number | null>) => {
+    workspaceActiveTouchedRef.current = true;
+    setActiveIdState(value);
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyRef = useRef<HTMLDivElement>(null);
@@ -56,6 +90,13 @@ export function Sessions() {
   // Explicit tab order (session ids). New sessions are inserted right after the
   // active tab; unknown sessions (spawned elsewhere, e.g. Plan) append at the end.
   const [order, setOrder] = useState<number[]>([]);
+  // Hidden tabs remain mounted and running; only their tab-bar entry is hidden.
+  const [hiddenIds, setHiddenIds] = useState<Set<number>>(new Set());
+  const [workspaceReady, setWorkspaceReady] = useState(false);
+  const workspaceLayoutRef = useRef<WorkspaceLayout | null>(null);
+  const workspaceLayoutScopeRef = useRef<string | null>(null);
+  const workspaceInitializedRef = useRef(false);
+  const previousSessionIdsRef = useRef<Set<number>>(new Set());
   // Where the next spawned session should be placed: id of the tab it
   // should follow (-1 = at the end, 0 = at the very front).
   const insertAfterRef = useRef<number | null>(null);
@@ -136,24 +177,136 @@ export function Sessions() {
           const folder = s.cwd.split("/").pop() || s.cwd;
           title = title ? `${title} · ${folder}` : `${s.cli} · ${folder}`;
         }
-        return { id: s.id, cli: s.cli, cwd: s.cwd, title, lastOutputAt: s.last_output_at };
+        return { id: s.id, cli: s.cli, cwd: s.cwd, title, lastOutputAt: s.last_output_at, session: s };
       }),
     [visibleSessions, planBySession, cwd, allPaths],
   );
 
-  // Reset the active tab when switching projects (focusSessionId is cleared
-  // by selectProject itself; callers that immediately set a new focusSessionId
-  // win and the effect below activates it).
+  const sessionIdsKey = tabs.map((tab) => tab.id).join(",");
+  const tabsRef = useRef(tabs);
+  tabsRef.current = tabs;
+  const focusSessionRef = useRef(focusSessionId);
+  focusSessionRef.current = focusSessionId;
+  const splitRef = useRef<ReturnType<typeof useSplitPane> | null>(null);
+  const workspaceHadSessionsRef = useRef(false);
+  if (workspaceLayoutScopeRef.current !== cwd) {
+    workspaceLayoutScopeRef.current = cwd;
+    workspaceLayoutRef.current = cwd ? workspaceLayouts[cwd] ?? null : null;
+    workspaceInitializedRef.current = false;
+  }
+
+  // The store may hydrate after the first render. Keep that original layout
+  // until the initial restore has run; later writes must not replace it.
   useEffect(() => {
-    setActiveId(focusSessionId);
+    if (!cwd || workspaceInitializedRef.current || workspaceLayoutRef.current) return;
+    const saved = workspaceLayouts[cwd];
+    if (saved) workspaceLayoutRef.current = saved;
+  }, [cwd, workspaceLayouts]);
+
+  // Reset runtime state when switching projects. The persisted layout is
+  // applied once below; later session changes only reconcile live tabs.
+  useEffect(() => {
+    setActiveIdState(focusSessionId);
+    workspaceActiveTouchedRef.current = false;
+    workspaceSplitTouchedRef.current = false;
+    setOrder([]);
+    setHiddenIds(new Set());
+    setWorkspaceReady(false);
+    workspaceHadSessionsRef.current = false;
+    workspaceInitializedRef.current = false;
+    previousSessionIdsRef.current = new Set();
     setMenuOpen(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cwd]);
 
   // Jump-in from elsewhere (e.g. "Go into" on Home's Agents card, or Plan).
+  // Focusing a hidden session makes it visible again without killing it.
   useEffect(() => {
-    if (focusSessionId != null) setActiveId(focusSessionId);
+    if (focusSessionId == null) return;
+    setActiveId(focusSessionId);
+    setHiddenIds((current) => {
+      if (!current.has(focusSessionId)) return current;
+      const next = new Set(current);
+      next.delete(focusSessionId);
+      return next;
+    });
   }, [focusSessionId]);
+
+  // Restore the saved layout once per project. Later session-set changes only
+  // reconcile live tabs, so a slow respawn or a user edit cannot be overwritten
+  // by replaying the old saved layout.
+  useEffect(() => {
+    if (!cwd) return;
+    const currentTabs = tabsRef.current;
+    const sessions = currentTabs.map((tab) => tab.session);
+    const liveIds = new Set(sessions.map((session) => session.id));
+    const deadSessionIds = [...previousSessionIdsRef.current].filter((id) => !liveIds.has(id));
+    const saved = workspaceLayoutRef.current;
+    const hasSavedLayout = Boolean(
+      saved && (saved.tabOrder.length > 0 || saved.active || saved.split || saved.hidden.length > 0),
+    );
+    const focused = focusSessionRef.current;
+    if (sessions.length > 0) workspaceHadSessionsRef.current = true;
+    // Do not let the initial empty query response erase a layout that is
+    // waiting for restored sessions. After a real session set existed, an empty
+    // set is allowed to clear the layout normally.
+    if (
+      !workspaceInitializedRef.current &&
+      hasSavedLayout &&
+      sessions.length === 0 &&
+      !workspaceHadSessionsRef.current
+    )
+      return;
+
+    if (!workspaceInitializedRef.current) {
+      if (saved && hasSavedLayout) {
+        const resolved = resolveWorkspaceLayout(saved, sessions);
+        const hidden = new Set(resolved.hiddenIds);
+        if (focused != null) hidden.delete(focused);
+        setOrder(resolved.order);
+        setHiddenIds(hidden);
+        setActiveIdState((current) => {
+          if (focused != null && sessions.some((session) => session.id === focused)) return focused;
+          if (current != null && resolved.order.includes(current) && !hidden.has(current)) return current;
+          return resolved.activeId;
+        });
+        splitRef.current?.restore({
+          splitId: resolved.splitId != null && !hidden.has(resolved.splitId) ? resolved.splitId : null,
+          ratio: resolved.ratio,
+          focusedPane: resolved.focusedPane,
+        });
+      } else {
+        setOrder((current) => {
+          const known = new Set(current);
+          return [...current, ...sessions.map((session) => session.id).filter((id) => !known.has(id))];
+        });
+        setHiddenIds(new Set());
+        setActiveIdState((current) => {
+          if (focused != null && sessions.some((session) => session.id === focused)) return focused;
+          if (current != null && sessions.some((session) => session.id === current)) return current;
+          return sessions[0]?.id ?? null;
+        });
+      }
+      workspaceInitializedRef.current = true;
+    } else {
+      // New and removed sessions are reconciled without reapplying saved state.
+      // Keep inert IDs briefly: a spawn can be adopted before the next poll.
+      setOrder((current) => {
+        const known = new Set(current);
+        return [...current, ...sessions.map((session) => session.id).filter((id) => !known.has(id))];
+      });
+      setActiveIdState((current) => {
+        if (focused != null && liveIds.has(focused)) return focused;
+        if (current != null && liveIds.has(current)) return current;
+        return sessions[0]?.id ?? null;
+      });
+      splitRef.current?.prune(deadSessionIds);
+    }
+    previousSessionIdsRef.current = liveIds;
+    setWorkspaceReady(true);
+    // `split` is intentionally read from the render that owns this session-set change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cwd, sessionIdsKey]);
 
   // Tab bars stay mounted (hidden) so scrollback survives switching. A hidden
   // xterm can't measure itself, so re-fit the newly visible one after the
@@ -234,31 +387,73 @@ export function Sessions() {
     return out;
   }, [tabs, order]);
 
-  // Append sessions we haven't seen yet (e.g. spawned from Plan) to the end of
-  // the order. Closed ids are kept in `order` (inert — `orderedTabs` ignores
-  // them) so a session inserted by `spawn` isn't dropped in the window between
-  // `setOrder` and the next `list_sessions` refresh.
-  useEffect(() => {
-    const added = tabs.map((t) => t.id).filter((id) => !order.includes(id));
-    if (added.length > 0) setOrder([...order, ...added]);
-  }, [tabs, order]);
+  const visibleOrderedTabs = useMemo(
+    () => orderedTabs.filter((tab) => !hiddenIds.has(tab.id)),
+    [orderedTabs, hiddenIds],
+  );
 
   // Apply the tab filter (matches title, cli, or cwd).
   const filteredTabs = useMemo(() => {
     const f = tabFilter.trim().toLowerCase();
-    if (!f) return orderedTabs;
-    return orderedTabs.filter(
+    if (!f) return visibleOrderedTabs;
+    return visibleOrderedTabs.filter(
       (t) =>
         t.title.toLowerCase().includes(f) ||
         t.cli.toLowerCase().includes(f) ||
         t.cwd.toLowerCase().includes(f),
     );
-  }, [orderedTabs, tabFilter]);
+  }, [visibleOrderedTabs, tabFilter]);
 
-  const active = orderedTabs.find((t) => t.id === activeId) ?? orderedTabs[0] ?? null;
+  const active = visibleOrderedTabs.find((t) => t.id === activeId) ?? visibleOrderedTabs[0] ?? null;
 
-  const tabIds = orderedTabs.map((t) => t.id);
-  const split = useSplitPane(tabIds, active?.id ?? null, setActiveId);
+  const tabIds = visibleOrderedTabs.map((t) => t.id);
+  const tabIdsKey = tabIds.join(",");
+  useEffect(() => {
+    if (!workspaceReady || activeId == null) return;
+    const ids = tabIdsKey ? tabIdsKey.split(",").map(Number) : [];
+    if (!ids.includes(activeId)) setActiveIdState(ids[0] ?? null);
+  }, [workspaceReady, activeId, tabIdsKey]);
+  const handleSplitActiveChange = useCallback(
+    (id: number) => {
+      workspaceSplitTouchedRef.current = true;
+      setActiveId(id);
+    },
+    [setActiveId],
+  );
+  const split = useSplitPane(tabIds, active?.id ?? null, handleSplitActiveChange);
+  splitRef.current = split;
+  const showBeside = (id: number) => {
+    workspaceSplitTouchedRef.current = true;
+    split.showBeside(id);
+  };
+  const unsplit = () => {
+    workspaceSplitTouchedRef.current = true;
+    split.unsplit();
+  };
+  const changeSplitRatio = (value: number) => {
+    workspaceSplitTouchedRef.current = true;
+    split.setRatio(value);
+  };
+  const runtimeWorkspaceLayout = workspaceLayoutFor(orderedTabs, active, split, hiddenIds);
+  const runtimeWorkspaceLayoutKey = JSON.stringify(runtimeWorkspaceLayout);
+  useEffect(() => {
+    if (!cwd || !workspaceReady) return;
+    const current = JSON.parse(runtimeWorkspaceLayoutKey) as WorkspaceLayout;
+    const saved = workspaceLayoutRef.current ?? {
+      tabOrder: [],
+      active: null,
+      split: null,
+      hidden: [],
+    };
+    const merged = mergeWorkspaceLayout(saved, current, tabsRef.current.map((tab) => tab.session), {
+      activeTouched: workspaceActiveTouchedRef.current,
+      splitTouched: workspaceSplitTouchedRef.current,
+    });
+    // Once every saved ref has a live match, the current layout becomes the new
+    // baseline. Until then retain the original refs for the next restore.
+    if (merged.complete) workspaceLayoutRef.current = merged.layout;
+    setWorkspaceLayout(cwd, merged.layout);
+  }, [cwd, workspaceReady, runtimeWorkspaceLayoutKey, setWorkspaceLayout]);
   const terminalsRef = useRef<HTMLDivElement>(null);
 
   // Tell the attention watcher which terminal has the keyboard.
@@ -299,20 +494,35 @@ export function Sessions() {
       await api.renameSession(id, title === "" ? null : title);
       qc.invalidateQueries({ queryKey: ["sessions"] });
     } catch (e) {
-      pushToast(`Could not rename: ${String(e)}`, "error");
+      pushToast(`Could not rename: ${String(e)}`, "error", [
+        { label: "Retry", onClick: () => void commitRename(id) },
+      ]);
     }
+  };
+
+  const copyToClipboard = async (text: string, success: string, failure: string) => {
+    const copy = async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        pushToast(success, "ok");
+      } catch (error) {
+        pushToast(`${failure}: ${String(error)}`, "error", [
+          { label: "Retry", onClick: () => void copy() },
+        ]);
+      }
+    };
+    await copy();
   };
 
   /** Copy the shell command that launched this session to the clipboard. */
   const copySessionCommand = async (t: SessionTab) => {
     const isShell = !isAgentCli(t.cli);
     const cmd = isShell ? `${t.cli} -l` : t.cli;
-    try {
-      await navigator.clipboard.writeText(`cd ${t.cwd} && ${cmd}`);
-      pushToast("Session command copied to clipboard", "ok");
-    } catch {
-      pushToast("Could not copy to clipboard", "error");
-    }
+    await copyToClipboard(`cd ${shellQuote(t.cwd)} && ${cmd}`, "Session command copied to clipboard", "Could not copy to clipboard");
+  };
+
+  const copySessionPath = async (t: SessionTab) => {
+    await copyToClipboard(t.cwd, "Session path copied to clipboard", "Could not copy path");
   };
 
   const spawn = async (cli: string, args: string[], goal?: string): Promise<number | null> => {
@@ -328,7 +538,9 @@ export function Sessions() {
       return id;
     } catch (e) {
       setErr(String(e));
-      pushToast(`Could not start session: ${String(e)}`, "error");
+      pushToast(`Could not start session: ${String(e)}`, "error", [
+        { label: "Retry", onClick: () => void spawn(cli, args, goal) },
+      ]);
       return null;
     } finally {
       setBusy(false);
@@ -336,7 +548,7 @@ export function Sessions() {
   };
 
   /** Reopen (resume last conversation) or fork it in this project. */
-  const resume = async (cli: string, fork: boolean) => {
+  const resume = async (cli: string, fork: boolean, model?: string | null) => {
     if (!cwd) return;
     setBusy(true);
     setErr(null);
@@ -344,12 +556,14 @@ export function Sessions() {
     setHistoryOpen(false);
     insertAfterRef.current = active?.id ?? null;
     try {
-      const id = await api.resumeSession(cli, cwd, fork);
+      const id = await api.resumeSession(cli, cwd, fork, model);
       await adoptSession(id);
       qc.invalidateQueries({ queryKey: ["sessionHistory", cwd] });
     } catch (e) {
       setErr(String(e));
-      pushToast(`Could not resume ${cli}: ${String(e)}`, "error");
+      pushToast(`Could not resume ${cli}: ${String(e)}`, "error", [
+        { label: "Retry", onClick: () => void resume(cli, fork, model) },
+      ]);
     } finally {
       setBusy(false);
     }
@@ -357,13 +571,17 @@ export function Sessions() {
 
   /** Show two sessions side by side; with a single tab, a new shell opens beside it. */
   const toggleSplit = async () => {
-    if (split.splitId != null) return split.unsplit();
-    if (split.splitWithNeighbour() || !active) return;
+    if (split.splitId != null) return unsplit();
+    if (!active) return;
+    if (split.splitWithNeighbour()) {
+      workspaceSplitTouchedRef.current = true;
+      return;
+    }
     const mainId = active.id;
     const shellId = await spawn("zsh", ["-l"]);
     if (shellId == null) return;
     setActiveId(mainId);
-    split.showBeside(shellId);
+    showBeside(shellId);
   };
 
   /** Save the current split layout as a named preset. */
@@ -382,8 +600,8 @@ export function Sessions() {
       return;
     }
     setActiveId(p.mainId);
-    split.showBeside(p.sideId);
-    split.setRatio(p.ratio);
+    showBeside(p.sideId);
+    changeSplitRatio(p.ratio);
     setPresetsOpen(false);
   };
 
@@ -401,38 +619,71 @@ export function Sessions() {
     return () => window.removeEventListener("mousedown", onDown);
   }, [presetsOpen]);
 
-  const closeTab = async (id: number) => {
-    await api.killSession(id).catch(() => {});
-    // Drop it from the remembered list too, so it doesn't come back on restart.
-    const nextSaved = savedSessions.filter((s) => s.id !== id);
-    if (nextSaved.length !== savedSessions.length) {
-      setSavedSessions(nextSaved);
-      api.setSavedSessions(nextSaved).catch(() => {});
-    }
-    qc.invalidateQueries({ queryKey: ["sessions"] });
-    if (activeId === id) {
-      // Activate the tab above the closed one, else the one below; closing the
-      // last session leaves activeId null → the project's empty-sessions state.
-      const idx = orderedTabs.findIndex((t) => t.id === id);
-      const next = orderedTabs[idx - 1] ?? orderedTabs[idx + 1];
-      setActiveId(next?.id ?? null);
-    }
+  const selectNeighbor = (id: number) => {
+    setActiveId((current) => {
+      if (current !== id) return current;
+      const remaining = visibleOrderedTabs.filter((tab) => tab.id !== id);
+      const index = visibleOrderedTabs.findIndex((tab) => tab.id === id);
+      return remaining[Math.max(0, index - 1)]?.id ?? null;
+    });
+  };
+
+  const collapseSplitForRemoval = (id: number) => {
+    if (split.splitId === id || active?.id === id) unsplit();
+  };
+
+  /** Hide only the tab. The PTY, saved session, and scrollback stay alive. */
+  const hideTab = (id: number) => {
+    collapseSplitForRemoval(id);
+    setHiddenIds((current) => new Set(current).add(id));
+    selectNeighbor(id);
+    pushToast("Session tab hidden — process is still running", "info");
+  };
+
+  /** Kill is separate from hiding and always goes through confirmation. */
+  const killTab = async (id: number) => {
+    const tab = orderedTabs.find((item) => item.id === id);
+    if (!tab) return;
+    await killSessionWithConfirmation(tab.session, {
+      onKilled: () => {
+        const nextSaved = savedSessions.filter((session) => session.id !== id);
+        if (nextSaved.length !== savedSessions.length) {
+          setSavedSessions(nextSaved);
+          api.setSavedSessions(nextSaved).catch((error) =>
+            reportError(error, "Could not update saved sessions", [
+              { label: "Retry", onClick: () => void api.setSavedSessions(nextSaved).catch(() => {}) },
+            ]),
+          );
+        }
+        setHiddenIds((current) => {
+          const next = new Set(current);
+          next.delete(id);
+          return next;
+        });
+        setOrder((current) => current.filter((tabId) => tabId !== id));
+        collapseSplitForRemoval(id);
+        selectNeighbor(id);
+        void qc.invalidateQueries({ queryKey: ["sessions"] });
+      },
+    });
   };
 
   // Expose imperative controls to the command palette / global shortcuts.
-  // Uses refs through kbRef so the actions always see fresh tab state.
+  // Uses a ref so the actions always see fresh tab state.
   const actionsRef = useRef<{
     spawn: (cli: string, args: string[], goal?: string) => Promise<number | null>;
-    closeTab: (id: number) => Promise<void>;
+    hideTab: (id: number) => void;
+    killTab: (id: number) => Promise<void>;
     activeId: number | null;
     tabIds: number[];
     setActiveId: (id: number) => void;
-  }>({ spawn, closeTab, activeId: null, tabIds: [], setActiveId: split.selectTab });
+  }>({ spawn, hideTab, killTab, activeId: null, tabIds: [], setActiveId: split.selectTab });
   actionsRef.current = {
     spawn,
-    closeTab,
+    hideTab,
+    killTab,
     activeId: active?.id ?? null,
-    tabIds: orderedTabs.map((t) => t.id),
+    tabIds,
     setActiveId: split.selectTab,
   };
   useEffect(() => {
@@ -448,7 +699,11 @@ export function Sessions() {
       newAgent: (cli?: string) => void actionsRef.current.spawn(cli ?? configured, []),
       closeActive: () => {
         const id = actionsRef.current.activeId;
-        if (id != null) void actionsRef.current.closeTab(id);
+        if (id != null) actionsRef.current.hideTab(id);
+      },
+      killActive: () => {
+        const id = actionsRef.current.activeId;
+        if (id != null) void actionsRef.current.killTab(id);
       },
       gotoTab: (index: number) => {
         const id = actionsRef.current.tabIds[index];
@@ -459,45 +714,6 @@ export function Sessions() {
     return () => setSessionActions({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg, selectedProject?.path, selectedRoot, setSessionActions]);
-
-  // Terminal-style keybinds: ⌘1–9 → jump to tab, ⌘W → close active session (⌘T / ⌘Y are global, see App.tsx).
-  // Registered globally while the Sessions view is mounted (i.e. the Focus
-  // tab is Sessions); we key off a ref so the handler always sees fresh state.
-  const kbRef = useRef({ spawn, closeTab, activeId, tabIds: [] as number[], setActiveId });
-  kbRef.current = {
-    spawn,
-    closeTab,
-    activeId: active?.id ?? null,
-    tabIds: orderedTabs.map((t) => t.id),
-    setActiveId,
-  };
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
-      const k = e.key.toLowerCase();
-      // ⌘1..⌘9 → jump to that tab (in tab-bar order).
-      if (!e.shiftKey && /^[1-9]$/.test(e.key)) {
-        const id = kbRef.current.tabIds[Number(e.key) - 1];
-        if (id != null) {
-          e.preventDefault();
-          kbRef.current.setActiveId(id);
-        }
-        return;
-      }
-      if (k === "t" && !e.shiftKey) {
-        // ⌘T is handled globally by App.tsx → opens the palette on "New shell in…".
-        return;
-      } else if (k === "w" && !e.shiftKey) {
-        const id = kbRef.current.activeId;
-        if (id != null) {
-          e.preventDefault();
-          kbRef.current.closeTab(id);
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   if (!cwd || !scopeName) {
     return (
@@ -517,7 +733,7 @@ export function Sessions() {
       <div className="relative z-30 shrink-0 border-b border-border bg-panel/60 flex items-center">
       <div className="flex-1 min-w-0 flex items-center gap-1 px-2 py-1 overflow-x-auto overflow-y-hidden">
         {filteredTabs.map((t) => {
-          const i = orderedTabs.findIndex((x) => x.id === t.id);
+          const i = visibleOrderedTabs.findIndex((x) => x.id === t.id);
           return (
           <button
             key={t.id}
@@ -552,8 +768,8 @@ export function Sessions() {
                   ? "bg-panel2/60 text-text border border-accent/40"
                   : "text-muted hover:text-text hover:bg-panel2/60 border border-transparent"
             }`}
-            title={`${t.title || t.cli}  (${i < 9 ? `⌘${i + 1}` : ""})\n⌥-click: show it beside the current terminal\nDouble-click: rename\nDrag: reorder`}
-            onClick={(e) => (e.altKey && t.id !== active?.id ? split.showBeside(t.id) : split.selectTab(t.id))}
+            title={`${t.title || t.cli}  (${i < 9 ? shortcutLabelFor(`session-tab-${i + 1}`, shortcutBindings) : ""})\n⌥-click: show it beside the current terminal\nDouble-click: rename\nDrag: reorder`}
+            onClick={(e) => (e.altKey && t.id !== active?.id ? showBeside(t.id) : split.selectTab(t.id))}
             onDoubleClick={() => {
               setRenamingId(t.id);
               setRenameDraft(t.title);
@@ -586,6 +802,18 @@ export function Sessions() {
               role="button"
               tabIndex={-1}
               className="ml-1 p-0.5 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-accent hover:bg-panel"
+              title="Copy session path"
+              onClick={(e) => {
+                e.stopPropagation();
+                copySessionPath(t);
+              }}
+            >
+              <Folder size={10} />
+            </span>
+            <span
+              role="button"
+              tabIndex={-1}
+              className="ml-1 p-0.5 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-accent hover:bg-panel"
               title="Copy session command"
               onClick={(e) => {
                 e.stopPropagation();
@@ -611,10 +839,22 @@ export function Sessions() {
               role="button"
               tabIndex={-1}
               className="p-0.5 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-danger hover:bg-panel"
-              title="Close session (⌘W)"
+              title="Kill session… (asks for confirmation)"
               onClick={(e) => {
                 e.stopPropagation();
-                closeTab(t.id);
+                void killTab(t.id);
+              }}
+            >
+              <Square size={9} />
+            </span>
+            <span
+              role="button"
+              tabIndex={-1}
+              className="p-0.5 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-accent hover:bg-panel"
+              title="Hide tab (keep process running)"
+              onClick={(e) => {
+                e.stopPropagation();
+                hideTab(t.id);
               }}
             >
               <X size={10} />
@@ -719,10 +959,10 @@ export function Sessions() {
         <div className="shrink-0">
           <button
             className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[13px] text-muted hover:text-text hover:bg-panel2 border border-transparent hover:border-border transition-colors"
-            title={`Command palette (${shortcutLabel("K")})`}
+            title={`Command palette (${shortcutLabelFor("palette", shortcutBindings)})`}
             onClick={() => openPalette()}
           >
-            <span className="text-[12px] text-faint">{shortcutLabel("K")}</span>
+            <span className="text-[12px] text-faint">{shortcutLabelFor("palette", shortcutBindings)}</span>
           </button>
         </div>
         {/* History (reopen / fork last session) */}
@@ -777,7 +1017,7 @@ export function Sessions() {
                             <button
                               className="p-1 rounded-sm text-faint hover:text-accent hover:bg-panel"
                               title={`Reopen: ${h.cli} --continue`}
-                              onClick={() => resume(h.cli, false)}
+                              onClick={() => resume(h.cli, false, h.model)}
                             >
                               <RotateCcw size={11} />
                             </button>
@@ -788,7 +1028,7 @@ export function Sessions() {
                             <button
                               className="p-1 rounded-sm text-faint hover:text-accent hover:bg-panel"
                               title={`Fork: ${h.cli} --continue --fork-session`}
-                              onClick={() => resume(h.cli, true)}
+                              onClick={() => resume(h.cli, true, h.model)}
                             >
                               <Split size={11} />
                             </button>
@@ -808,7 +1048,7 @@ export function Sessions() {
             className="inline-flex items-center gap-1 px-2 py-1 rounded-sm text-[13px] text-muted hover:text-text hover:bg-panel2 border border-transparent hover:border-border transition-colors disabled:opacity-50"
             disabled={busy}
             onClick={() => setMenuOpen((o) => !o)}
-            title="New shell session — opens in this project (⌘T)"
+            title={`New shell session — opens in this project (${shortcutLabelFor("new-shell", shortcutBindings)})`}
           >
             <Plus size={12} />
             New
@@ -825,7 +1065,7 @@ export function Sessions() {
               >
                 <TerminalSquare size={13} className="text-faint" />
                 Shell
-                <span className="ml-auto mono text-[12px] text-faint">zsh · {shortcutLabel("T")}</span>
+                <span className="ml-auto mono text-[12px] text-faint">zsh · {shortcutLabelFor("new-shell", shortcutBindings)}</span>
               </button>
               <button
                 className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13.5px] text-muted hover:text-text hover:bg-panel2 text-left"
@@ -833,7 +1073,7 @@ export function Sessions() {
               >
                 <AgentLogo agent={configuredAgent} size={13} />
                 Agent
-                <span className="ml-auto mono text-[12px] text-faint">{shortcutLabel("Y")}</span>
+                <span className="ml-auto mono text-[12px] text-faint">{shortcutLabelFor("new-agent", shortcutBindings)}</span>
               </button>
               {configuredAgent !== "claude" && (
                 <button
@@ -858,7 +1098,7 @@ export function Sessions() {
       </div>
 
       {err && <div className="px-2.5 py-1 text-danger text-[12.5px] border-b border-border">{err}</div>}
-      {tabFilter && filteredTabs.length === 0 && orderedTabs.length > 0 && (
+      {tabFilter && filteredTabs.length === 0 && visibleOrderedTabs.length > 0 && (
         <div className="px-2.5 py-1 text-dim text-[12.5px] border-b border-border">
           No tabs match “{tabFilter}”.
         </div>
@@ -888,7 +1128,7 @@ export function Sessions() {
             </div>
           );
         })}
-        {split.splitId != null && <SplitDivider containerRef={terminalsRef} ratio={split.ratio} onChange={split.setRatio} />}
+        {split.splitId != null && <SplitDivider containerRef={terminalsRef} ratio={split.ratio} onChange={changeSplitRatio} />}
         {!active && (
           <div className="h-full w-full flex flex-col items-center justify-center gap-2 text-dim text-[14px] p-4 text-center">
             <span>No sessions in {scopeName} yet.</span>
@@ -904,7 +1144,7 @@ export function Sessions() {
               <button
                 className="btn-ghost !py-1 !px-2.5 text-[13px] inline-flex items-center gap-1"
                 onClick={() => spawn("zsh", ["-l"])}
-                title="New shell session — opens in this project (⌘T)"
+                title={`New shell session — opens in this project (${shortcutLabelFor("new-shell", shortcutBindings)})`}
               >
                 <TerminalSquare size={12} />
                 Open shell
@@ -912,7 +1152,7 @@ export function Sessions() {
               {history && history.length > 0 && (
                 <button
                   className="btn-ghost !py-1 !px-2.5 text-[13px] inline-flex items-center gap-1"
-                  onClick={() => resume(history[0].cli, false)}
+                  onClick={() => resume(history[0].cli, false, history[0].model)}
                 >
                   <RotateCcw size={12} />
                   Resume last {history[0].cli}

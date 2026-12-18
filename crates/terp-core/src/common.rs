@@ -9,10 +9,13 @@ pub struct HistoryEntry {
     pub cwd: String,
     pub goal: Option<String>,
     pub started_at: i64,
+    /// Explicit model flag used for this spawn, if one was supplied.
+    #[serde(default)]
+    pub model: Option<String>,
 }
 
 /// Append a spawned session to the persistent history (capped, newest last).
-pub fn record_history(db: &db::Db, cli: &str, cwd: &str, goal: Option<&str>) {
+pub fn record_history(db: &db::Db, cli: &str, cwd: &str, goal: Option<&str>, args: &[String]) {
     // Only agent CLIs can be resumed; plain shells are noise in the history.
     if !matches!(cli, "claude" | "vibe" | "codex" | "gemini" | "opencode") {
         return;
@@ -28,6 +31,7 @@ pub fn record_history(db: &db::Db, cli: &str, cwd: &str, goal: Option<&str>) {
         cwd: cwd.to_string(),
         goal: goal.map(|s| s.to_string()),
         started_at: chrono::Utc::now().timestamp(),
+        model: crate::foreground::model_from_args(cli, args),
     });
     if list.len() > 200 {
         list = list.split_off(list.len() - 200);
@@ -174,5 +178,30 @@ mod tests {
     fn planning_prompt_without_ticket_omits_ticket_line() {
         let p = planning_prompt("/repo", "do the thing", None);
         assert!(!p.contains("Ticket:"));
+    }
+
+    #[test]
+    fn history_preserves_explicit_models_and_reads_older_entries() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = db::Db::open_at(&dir.path().join("terp.db")).unwrap();
+        record_history(
+            &db,
+            "claude",
+            "/repo",
+            Some("goal"),
+            &["--model".to_string(), "sonnet-5.5".to_string()],
+        );
+        let raw = db.get_kv("session_history").unwrap().unwrap();
+        let entries: Vec<HistoryEntry> = serde_json::from_str(&raw).unwrap();
+        assert_eq!(entries[0].model.as_deref(), Some("sonnet-5.5"));
+
+        db.set_kv(
+            "session_history",
+            r#"[{"cli":"vibe","cwd":"/repo","goal":null,"started_at":1}]"#,
+        )
+        .unwrap();
+        let old: Vec<HistoryEntry> =
+            serde_json::from_str(&db.get_kv("session_history").unwrap().unwrap()).unwrap();
+        assert_eq!(old[0].model, None);
     }
 }

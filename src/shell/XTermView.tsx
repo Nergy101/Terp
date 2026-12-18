@@ -9,7 +9,18 @@ import { CanvasAddon } from "xterm-addon-canvas";
 import { listen } from "@tauri-apps/api/event";
 import "xterm/css/xterm.css";
 import { api } from "@/lib/tauri";
-import { shiftEnterNewline, cmdLineKill } from "@/lib/keys";
+import { reportError } from "@/lib/errors";
+import {
+  SHORTCUT_DEFINITIONS,
+  hasShortcutModifier,
+  matchesShortcut,
+} from "@/lib/shortcuts";
+import {
+  loadTerminalFontSize,
+  nextTerminalFontSize,
+  saveTerminalFontSize,
+  subscribeTerminalFontSize,
+} from "@/lib/terminal";
 import { useTerp, type Theme } from "@/store";
 import {
   isPermissionGranted,
@@ -26,6 +37,15 @@ export async function notify(title: string, body: string) {
   } catch {
     /* notification unavailable */
   }
+}
+
+function writeToSession(id: number | null, data: string): void {
+  if (id == null) return;
+  api.sessionWrite(id, data).catch((error) => {
+    reportError(error, "Could not write to the terminal", [
+      { label: "Retry", onClick: () => writeToSession(id, data) },
+    ]);
+  });
 }
 
 /** xterm palette per app theme. Dark mirrors Graphite; light is a soft
@@ -135,9 +155,11 @@ export interface XTermViewProps {
 /** After the tab switch has re-fitted the terminal (Sessions dispatches a resize after 60 ms). */
 const FOCUS_AFTER_SWITCH_MS = 100;
 
-export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, active = true }: XTermViewProps) {
+export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, onSearchRequest, active = true }: XTermViewProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<XTerm | null>(null);
+  const fitRef = useRef<FitAddon | null>(null);
+  const fontSizeRef = useRef(loadTerminalFontSize());
   const sessionRef = useRef<number | null>(null);
   const [status, setStatus] = useState<"idle" | "running" | "exited" | "error">("idle");
   const [err, setErr] = useState<string | null>(null);
@@ -146,6 +168,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
   const [searchQuery, setSearchQuery] = useState("");
   const searchRef = useRef<SearchAddon | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const argsKey = JSON.stringify(args ?? null);
 
   useEffect(() => {
     if (!active) return;
@@ -161,6 +184,25 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
     return unsub;
   }, []);
 
+  // Keep every mounted terminal (including split panes) on the same font size.
+  useEffect(
+    () =>
+      subscribeTerminalFontSize((size) => {
+        fontSizeRef.current = size;
+        const term = termRef.current;
+        if (!term) return;
+        term.options.fontSize = size;
+        try {
+          fitRef.current?.fit();
+        } catch {
+          /* not measured yet */
+        }
+        const id = sessionRef.current;
+        if (id != null) api.sessionResize(id, term.rows, term.cols).catch(() => {});
+      }),
+    [],
+  );
+
   // Create the xterm instance once per host.
   useEffect(() => {
     const host = hostRef.current;
@@ -169,13 +211,14 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
       // Menlo/JetBrains first; Fira Code Nerd Font fills in box-drawing /
       // powerline glyphs that Claude Code and other TUIs emit.
       fontFamily: '"JetBrains Mono", "FiraCode Nerd Font Mono", "Fira Code Nerd Font", Menlo, ui-monospace, monospace',
-      fontSize: 12,
+      fontSize: fontSizeRef.current,
       lineHeight: 1.25,
       cursorBlink: true,
       theme: xtermTheme(useTerp.getState().theme),
       scrollback: 5000,
     });
     const fit = new FitAddon();
+    fitRef.current = fit;
     term.loadAddon(fit);
     const search = new SearchAddon();
     term.loadAddon(search);
@@ -202,56 +245,80 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
     } catch {
       /* not measured yet */
     }
-    // Leave app-level shortcuts to Terp instead of forwarding them to the
-    // PTY (xterm sends Cmd+<letter> as input on macOS by default).
+    // Registry-driven terminal keys. Terminal bindings stop propagation; app
+    // bindings are reserved from the PTY but bubble to the central dispatcher.
     term.attachCustomKeyEventHandler((ev) => {
       if (ev.type !== "keydown") return true;
-      // Shift+Enter → line feed, so agent CLIs insert a next line in the
-      // typed message instead of submitting it (plain Enter still sends "\r").
-      const newline = shiftEnterNewline(ev);
-      if (newline !== null) {
+      const matches = (definition: (typeof SHORTCUT_DEFINITIONS)[number]) =>
+        matchesShortcut(
+          ev,
+          useTerp.getState().shortcutBindings[definition.id] ?? definition.defaultBinding,
+        );
+      const stop = () => {
         ev.preventDefault();
-        const id = sessionRef.current;
-        if (id !== null) api.sessionWrite(id, newline).catch(() => {});
-        return false;
-      }
-      // ⌘⌫ / ⌘⌦ → clear the line before / after the cursor, like other editors.
-      const kill = cmdLineKill(ev);
-      if (kill !== null) {
-        ev.preventDefault();
-        const id = sessionRef.current;
-        if (id !== null) api.sessionWrite(id, kill).catch(() => {});
-        return false;
-      }
-      const meta = ev.metaKey && !ev.shiftKey && !ev.altKey;
-      if (meta) {
-        const k = ev.key.toLowerCase();
-        if (k === "t" || k === "y" || k === "w" || k === "," || k === "k") return false;
-        if (/^[1-9]$/.test(k)) return false;
-        // ⌘F → in-terminal search; ⌘C copies the selection when there is one
-        // (otherwise xterm sends SIGINT as usual); ⌘V pastes the clipboard.
-        if (k === "f") {
-          ev.preventDefault();
-          setSearchOpen(true);
-          setTimeout(() => searchInputRef.current?.focus(), 0);
-          return false;
-        }
-        if (k === "c") {
-          const sel = term.getSelection();
-          if (sel) {
-            ev.preventDefault();
-            navigator.clipboard?.writeText(sel).catch(() => {});
+        ev.stopPropagation();
+      };
+      const terminalMatch = SHORTCUT_DEFINITIONS.find((definition) => definition.scope === "terminal" && matches(definition));
+      if (terminalMatch) {
+        switch (terminalMatch.id) {
+          case "terminal-newline":
+            stop();
+            writeToSession(sessionRef.current, "\n");
+            return false;
+          case "terminal-line-kill-before":
+            stop();
+            writeToSession(sessionRef.current, "\x15");
+            return false;
+          case "terminal-line-kill-after":
+            stop();
+            writeToSession(sessionRef.current, "\x0b");
+            return false;
+          case "terminal-search":
+            stop();
+            if (onSearchRequest) onSearchRequest();
+            else {
+              setSearchOpen(true);
+              setTimeout(() => searchInputRef.current?.focus(), 0);
+            }
+            return false;
+          case "terminal-clear":
+            stop();
+            term.clear();
+            term.focus();
+            return false;
+          case "terminal-zoom-in":
+          case "terminal-zoom-out":
+          case "terminal-zoom-reset": {
+            stop();
+            const direction = terminalMatch.id === "terminal-zoom-in" ? 1 : terminalMatch.id === "terminal-zoom-out" ? -1 : 0;
+            const next = nextTerminalFontSize(fontSizeRef.current, direction);
+            fontSizeRef.current = next;
+            saveTerminalFontSize(next);
             return false;
           }
-          return true;
+          case "terminal-copy": {
+            const selection = term.getSelection();
+            if (!selection) return true; // preserve Ctrl/Cmd+C as SIGINT with no selection
+            stop();
+            navigator.clipboard?.writeText(selection).catch((error) => {
+              reportError(error, "Could not copy the terminal selection", [
+                { label: "Retry", onClick: () => void navigator.clipboard?.writeText(selection).catch(() => {}) },
+              ]);
+            });
+            return false;
+          }
+          case "terminal-paste":
+            // Let the browser paste natively; xterm reads the paste event synchronously.
+            return false;
         }
-        // ⌘V: let the browser paste natively — xterm reads the clipboard from the `paste`
-        // event synchronously. Reading it ourselves with the async clipboard API raced
-        // text expanders (Raycast snippets, …) that paste and then immediately restore
-        // the previous clipboard, so the wrong text — or nothing — got pasted.
-        if (k === "v") return false;
       }
-      return true;
+      const appMatch =
+        hasShortcutModifier(ev) &&
+        SHORTCUT_DEFINITIONS.some(
+          (definition) =>
+            (definition.scope === "global" || definition.scope === "sessions") && matches(definition),
+        );
+      return appMatch ? false : true;
     });
     termRef.current = term;
 
@@ -270,15 +337,15 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
 
     // Forward input once a session is attached.
     const dataDisposable = term.onData((data) => {
-      const id = sessionRef.current;
-      if (id !== null) api.sessionWrite(id, data).catch(() => {});
+      writeToSession(sessionRef.current, data);
     });
 
     return () => {
       window.removeEventListener("resize", resize);
       ro.disconnect();
       dataDisposable.dispose();
-        searchRef.current = null;
+      searchRef.current = null;
+      fitRef.current = null;
       termRef.current = null;
       try {
         canvasAddon?.dispose();
@@ -411,7 +478,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
       if (owned !== null) api.killSession(owned).catch(() => {});
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionId, cwd, cli, args?.[0], sessionKey, restartTick]);
+  }, [sessionId, cwd, cli, argsKey, sessionKey, restartTick]);
 
   const canRestart = sessionId == null && !!cwd;
 
@@ -445,7 +512,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
         </div>
       )}
       {searchOpen && (
-        <div className="flex items-center gap-1.5 px-2.5 py-1 border-b border-border bg-panel/60 shrink-0">
+        <div className="xterm-search flex items-center gap-1.5 px-2.5 py-1 border-b border-border bg-panel/60 shrink-0">
           <input
             ref={searchInputRef}
             value={searchQuery}
@@ -455,6 +522,7 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
               else searchRef.current?.clearDecorations();
             }}
             onKeyDown={(e) => {
+              e.stopPropagation();
               if (e.key === "Enter") {
                 e.preventDefault();
                 if (e.shiftKey) searchRef.current?.findPrevious(searchQuery, { incremental: false });
@@ -502,7 +570,18 @@ export function XTermView({ sessionId, cwd, cli, args, sessionKey, onExited, act
         onMouseDown={() => termRef.current?.focus()}
       />
       {err && (
-        <div className="px-2.5 py-1 border-t border-border text-danger text-[12.5px]">{err}</div>
+        <div className="px-2.5 py-1 border-t border-border text-danger text-[12.5px] flex items-center gap-2">
+          <span className="min-w-0 flex-1 break-words">{err}</span>
+          <button
+            className="btn-ghost !py-0.5 !px-2 shrink-0"
+            onClick={() => {
+              setErr(null);
+              setRestartTick((tick) => tick + 1);
+            }}
+          >
+            Retry
+          </button>
+        </div>
       )}
     </div>
   );

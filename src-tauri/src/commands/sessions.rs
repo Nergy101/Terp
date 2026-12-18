@@ -47,8 +47,9 @@ pub async fn resume_conversation(
     cli: String,
     cwd: String,
     conversation_id: String,
+    model: Option<String>,
 ) -> Result<u64, String> {
-    sessions::resume_conversation(&state, cli, cwd, conversation_id)
+    sessions::resume_conversation(&state, cli, cwd, conversation_id, model)
 }
 
 #[tauri::command]
@@ -126,8 +127,9 @@ pub async fn resume_session(
     cli: String,
     cwd: String,
     fork: bool,
+    model: Option<String>,
 ) -> Result<u64, String> {
-    sessions::resume_session(&state, cli, cwd, fork)
+    sessions::resume_session(&state, cli, cwd, fork, model)
 }
 
 /// Full session history across every project, newest first (capped).
@@ -163,6 +165,9 @@ pub struct SavedSession {
     /// Pinned Claude conversation, if any (sessions saved by older versions have none).
     #[serde(default)]
     pub conversation_id: Option<String>,
+    /// Explicit model flag to reuse when respawning this session.
+    #[serde(default)]
+    pub model: Option<String>,
 }
 
 #[tauri::command]

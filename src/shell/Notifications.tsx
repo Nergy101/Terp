@@ -5,7 +5,7 @@ import { TerpState } from "@/shell/TerpState";
 import { useEffect, useMemo, useState } from "react";
 import { AlarmClock, Bell, ChevronDown, ChevronRight, Sparkles, BellOff, BellRing, Volume2, VolumeX, X } from "@/shell/icons";
 import { QuestionSummary, QuickReply } from "@/shell/QuickReply";
-import { SNOOZE_MS } from "@/lib/alerting";
+import { markAttentionHandled, snoozeAttention } from "@/lib/attentionActions";
 import { useTerp, type AppNotification } from "@/store";
 import { goIntoSession } from "@/lib/goIntoSession";
 
@@ -27,7 +27,7 @@ function timeAgo(at: number): string {
 function Popup({ n }: { n: AppNotification }) {
   const dismiss = useTerp((s) => s.dismissNotificationPopup);
   const snooze = () => {
-    useTerp.getState().snoozeSession(n.sessionId, Date.now() + SNOOZE_MS);
+    snoozeAttention(n.sessionId);
     dismiss(n.id);
   };
   return (
@@ -42,13 +42,22 @@ function Popup({ n }: { n: AppNotification }) {
           <span className="truncate">{n.title}</span>
         </div>
         <div className="text-[13px] text-muted truncate">{n.body}</div>
-        <button
-          className="mt-1.5 text-[13px] text-accent hover:underline"
-          onClick={() => openNotification(n)}
-          title="Open this session's terminal"
-        >
-          Go into session
-        </button>
+        <div className="mt-1.5 flex items-center gap-3">
+          <button
+            className="text-[13px] text-accent hover:underline"
+            onClick={() => openNotification(n)}
+            title="Open this session's terminal"
+          >
+            Go into session
+          </button>
+          <button
+            className="text-[13px] text-faint hover:text-text"
+            onClick={() => void markAttentionHandled(n.sessionId)}
+            title="Clear this attention request"
+          >
+            Mark handled
+          </button>
+        </div>
         <QuestionSummary lines={n.summary} />
         <QuickReply sessionId={n.sessionId} notificationId={n.id} />
       </div>
@@ -106,6 +115,22 @@ function NotificationItem({ n }: { n: AppNotification }) {
       </button>
       <div className="pl-4 pr-10 pb-3 -mt-1">
         <QuestionSummary lines={n.summary} />
+        <div className="mt-1 flex items-center gap-3">
+          <button
+            className="text-[12px] text-faint hover:text-text"
+            onClick={() => snoozeAttention(n.sessionId)}
+            title="Snooze this session's alerts for 30 minutes"
+          >
+            Snooze
+          </button>
+          <button
+            className="text-[12px] text-faint hover:text-text"
+            onClick={() => void markAttentionHandled(n.sessionId)}
+            title="Clear this attention request"
+          >
+            Mark handled
+          </button>
+        </div>
         <QuickReply sessionId={n.sessionId} notificationId={n.id} />
       </div>
       <button

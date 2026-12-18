@@ -1,5 +1,6 @@
 //! Answer an agent without leaving the current screen: one-tap replies plus a free-text field.
 import { useState, type FormEvent } from "react";
+import { goIntoSession } from "@/lib/goIntoSession";
 import { api } from "@/lib/tauri";
 import { SendHorizontal } from "@/shell/icons";
 import { useTerp } from "@/store";
@@ -20,7 +21,18 @@ export function QuickReply({ sessionId, notificationId }: { sessionId: number; n
     api
       .sessionWrite(sessionId, keys)
       .then(() => discard(notificationId))
-      .catch((e) => pushToast(`Could not reach the session: ${String(e)}`, "error"));
+      .catch((error) =>
+        pushToast(`Could not reach the session: ${String(error)}`, "error", [
+          { label: "Retry", onClick: () => send(keys) },
+          {
+            label: "Open session",
+            onClick: () => {
+              const notification = useTerp.getState().notifications.find((item) => item.id === notificationId);
+              if (notification) goIntoSession({ id: sessionId, cwd: notification.cwd });
+            },
+          },
+        ]),
+      );
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();

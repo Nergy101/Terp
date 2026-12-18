@@ -87,13 +87,76 @@ pub fn agent_in_command(command: &str) -> Option<&'static str> {
         .map(|(_, agent)| *agent)
 }
 
-/// The agent running as the foreground job whose process-group leader is `pid`.
-pub fn foreground_agent(pid: i32) -> Option<&'static str> {
+/// Extract an explicitly chosen model from agent spawn arguments.
+///
+/// Terp does not guess a model from the CLI's configuration or terminal text:
+/// if no model flag was supplied, the session uses the agent's default model.
+pub fn model_from_args(cli: &str, args: &[String]) -> Option<String> {
+    if !is_agent_cli(cli) {
+        return None;
+    }
+    model_from_tokens(args)
+}
+
+fn model_from_tokens(args: &[String]) -> Option<String> {
+    let mut index = 0;
+    while index < args.len() {
+        let arg = &args[index];
+        if arg == "--" {
+            break;
+        }
+        let value = match arg.as_str() {
+            "--model" | "--model-name" | "-m" => {
+                index += 1;
+                args.get(index)
+                    .filter(|value| !value.starts_with('-'))
+                    .cloned()
+            }
+            _ => {
+                if let Some(value) = arg
+                    .strip_prefix("--model=")
+                    .or_else(|| arg.strip_prefix("--model-name="))
+                    .or_else(|| arg.strip_prefix("-m="))
+                {
+                    Some(value.to_string())
+                } else if arg.starts_with("-m") && !arg.starts_with("--") && arg.len() > 2 {
+                    Some(arg[2..].to_string())
+                } else {
+                    None
+                }
+            }
+        };
+        if let Some(value) = value.filter(|value| !value.is_empty()) {
+            return Some(value);
+        }
+        index += 1;
+    }
+    None
+}
+
+/// Extract a model flag from a process command line, including interpreter wrappers.
+pub fn model_in_command(command: &str) -> Option<String> {
+    let args = command
+        .split_whitespace()
+        .map(str::to_string)
+        .collect::<Vec<_>>();
+    model_from_tokens(&args)
+}
+
+/// The agent and explicit model running as the foreground job whose leader is `pid`.
+pub fn foreground_agent_info(pid: i32) -> Option<(&'static str, Option<String>)> {
     let out = Command::new("ps")
         .args(["-o", "command=", "-p", &pid.to_string()])
         .output()
         .ok()?;
-    agent_in_command(String::from_utf8_lossy(&out.stdout).trim())
+    let command = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let agent = agent_in_command(&command)?;
+    Some((agent, model_in_command(&command)))
+}
+
+/// The agent running as the foreground job whose process-group leader is `pid`.
+pub fn foreground_agent(pid: i32) -> Option<&'static str> {
+    foreground_agent_info(pid).map(|(agent, _)| agent)
 }
 
 #[cfg(test)]
@@ -152,5 +215,37 @@ mod tests {
         assert!(is_agent_cli("claude"));
         assert!(is_agent_cli("/usr/local/bin/codex"));
         assert!(!is_agent_cli("fish"));
+    }
+
+    #[test]
+    fn explicit_models_are_read_from_agent_args() {
+        let args = |values: &[&str]| {
+            values
+                .iter()
+                .map(|value| value.to_string())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            model_from_args("claude", &args(&["--model", "sonnet-4-5"])),
+            Some("sonnet-4-5".to_string())
+        );
+        assert_eq!(
+            model_from_args("vibe", &args(&["--model=mistral-small-latest"])),
+            Some("mistral-small-latest".to_string())
+        );
+        assert_eq!(
+            model_from_args("codex", &args(&["-m", "gpt-5-codex"])),
+            Some("gpt-5-codex".to_string())
+        );
+        assert_eq!(model_from_args("claude", &args(&["--continue"])), None);
+        assert_eq!(model_from_args("zsh", &args(&["--model", "ignored"])), None);
+        assert_eq!(
+            model_from_args("claude", &args(&["--", "--model", "prompt"])),
+            None
+        );
+        assert_eq!(
+            model_in_command("node /opt/gemini-cli/dist/index.js --model gemini-3-pro"),
+            Some("gemini-3-pro".to_string())
+        );
     }
 }

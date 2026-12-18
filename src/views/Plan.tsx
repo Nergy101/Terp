@@ -11,13 +11,17 @@ import { api, type BeginWorkResult, type TicketResult } from "@/lib/tauri";
 import { PathSuggestions } from "@/shell/PathSuggestions";
 import { usePathCompletion } from "@/shell/usePathCompletion";
 import { useTerp } from "@/store";
+import { matchesShortcut, SHORTCUT_DEFINITIONS } from "@/lib/shortcuts";
+import { shortcutLabelFor } from "@/lib/shortcut";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { EmptyState } from "@/shell/EmptyState";
 
 type Mode = "ticket" | "prompt";
 
+const PLAN_SEND_DEFINITION = SHORTCUT_DEFINITIONS.find((definition) => definition.id === "plan-send")!;
+
 export function Plan() {
-  const { selectedProject, selectedRoot, setFocusTab, planSessions, setPlanSession, setFocusSessionId } = useTerp();
+  const { selectedProject, selectedRoot, setFocusTab, planSessions, setPlanSession, setFocusSessionId, shortcutBindings } = useTerp();
   const planSession = selectedProject
     ? Object.values(planSessions)
         .filter((ps) => ps.cwd === selectedProject.path || ps.cwd.startsWith(`${selectedProject.path}/`))
@@ -71,7 +75,7 @@ export function Plan() {
         <EmptyState>
           {selectedRoot
             ? "This is a folder root — pick a project in the sidebar to start planning, or open Sessions for agents running in this folder."
-            : "Select a project to start planning. Press ⌘K to jump to one."}
+            : `Select a project to start planning. Press ${shortcutLabelFor("palette", shortcutBindings)} to jump to one.`}
         </EmptyState>
       </div>
     );
@@ -339,7 +343,17 @@ export function Plan() {
             }}
             onKeyDown={(e) => {
               promptCompletion.onKeyDown(e);
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !busy) onPromptSubmit();
+              if (
+                matchesShortcut(
+                  e,
+                  shortcutBindings[PLAN_SEND_DEFINITION.id] ?? PLAN_SEND_DEFINITION.defaultBinding,
+                ) &&
+                !busy
+              ) {
+                e.preventDefault();
+                e.stopPropagation();
+                onPromptSubmit();
+              }
             }}
             rows={5}
             placeholder="e.g. Add a dark-mode toggle to the settings page and persist the choice…"
@@ -350,7 +364,7 @@ export function Plan() {
           <div className="flex items-center justify-between">
             <p className="text-[12.5px] text-dim">
               Starts <AgentLogo agent={agent} size={13} className="align-middle" /> in planning mode (read-only suggestions,
-              no edits). <span className="mono">⌘↵</span> to send · <span className="mono">Tab</span> completes paths.
+              no edits). <span className="mono">{shortcutLabelFor("plan-send", shortcutBindings)}</span> to send · <span className="mono">Tab</span> completes paths.
             </p>
             <button
               className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50"

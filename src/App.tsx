@@ -1,7 +1,7 @@
-//! App root — Mission Bench shell: TopStrip + mode switch (Home ⇄ Focus) + palette + settings.
-import { useEffect } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+//! App root: TopStrip + Home/Focus, palette, settings, and the central shortcut dispatcher.
+import { useEffect, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { useQuery } from "@tanstack/react-query";
 import { TopStrip } from "@/shell/TopStrip";
 import { Home } from "@/views/Home";
 import { Focus } from "@/views/Focus";
@@ -17,15 +17,27 @@ import { NotificationPanel, NotificationPopups } from "@/shell/Notifications";
 import { useAutoTitles } from "@/shell/useAutoTitles";
 import { useWatchDetection } from "@/shell/useWatchDetection";
 import { useAgentAttention } from "@/shell/useAgentAttention";
+import { useAttentionQueue } from "@/shell/useAttentionQueue";
 import { useCliOpen } from "@/shell/useCliOpen";
 import { useSessionPersistence } from "@/shell/useSessionPersistence";
 import { useUpdateCheck } from "@/shell/useUpdateCheck";
+import {
+  SHORTCUT_DEFINITIONS,
+  hasShortcutModifier,
+  isEditableTarget,
+  isTerminalTarget,
+  matchesShortcut,
+  type ShortcutDefinition,
+} from "@/lib/shortcuts";
 import { useTerp } from "@/store";
 import { api, type ProjectInfo } from "@/lib/tauri";
 
 export default function App() {
-  const { mode, setMode, setProjects, theme, ambientMotion } = useTerp();
-  const qc = useQueryClient();
+  const { mode, theme, ambientMotion, projects } = useTerp();
+  const attentionQueue = useAttentionQueue();
+  const attentionRef = useRef(attentionQueue);
+  attentionRef.current = attentionQueue;
+  const { data: workspaceConfig } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
   useAgentAttention();
   useCliOpen();
   useAutoTitles();
@@ -47,97 +59,194 @@ export default function App() {
   // Live project updates from the Rust watcher.
   useEffect(() => {
     const unlisten = listen<ProjectInfo[]>("projects://updated", (ev) => {
-      setProjects(ev.payload);
+      useTerp.getState().setProjects(ev.payload);
     });
     return () => {
       unlisten.then((f) => f());
     };
-  }, [setProjects]);
+  }, []);
 
-  // Global keyboard: Esc → Home, ⌘⇧N → begin work (opens Plan tab for the
-  // selected project), ⌘T → new shell session in the selected project,
-  // ⌘, → settings.
+  // Restore the last selected project/root in the background, while preserving
+  // the intentional Home entry mode. Sessions restore their own layout on mount.
+  const workspaceRestoreStarted = useRef(false);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        const st = useTerp.getState();
-        // Close overlays before leaving Focus.
-        if (st.notificationsPanelOpen) {
-          st.setNotificationsPanelOpen(false);
+    if (workspaceRestoreStarted.current || projects.length === 0) return;
+    const state = useTerp.getState();
+    const scope = state.lastWorkspaceScope;
+    if (!scope || state.selectedProject || state.selectedRoot) {
+      workspaceRestoreStarted.current = true;
+      return;
+    }
+    const project = projects.find((item) => item.path === scope);
+    if (project) {
+      workspaceRestoreStarted.current = true;
+      state.restoreSelection(project, null);
+      return;
+    }
+    if (projects.some((item) => item.root === scope)) {
+      workspaceRestoreStarted.current = true;
+      state.restoreSelection(null, scope);
+      return;
+    }
+    if (!workspaceConfig) return;
+    let cancelled = false;
+    void (async () => {
+      const roots = await Promise.all(
+        Object.keys(workspaceConfig.roots).map(async (key) => ({
+          key,
+          expanded: await api.expandRootPath(key),
+        })),
+      );
+      if (cancelled) return;
+      const normalizedScope = scope.replace(/\/+$/, "");
+      const configuredRoot = roots.some(
+        ({ expanded }) => expanded?.replace(/\/+$/, "") === normalizedScope,
+      );
+      workspaceRestoreStarted.current = true;
+      if (configuredRoot) state.restoreSelection(null, scope);
+    })().catch(() => {
+      if (!cancelled) workspaceRestoreStarted.current = true;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [projects, workspaceConfig]);
+
+  // One app-level dispatcher for global and session shortcuts. XTermView handles
+  // terminal-scope bindings first and stops those events from reaching here.
+  useEffect(() => {
+    const run = (definition: ShortcutDefinition) => {
+      const state = useTerp.getState();
+      switch (definition.id) {
+        case "escape": {
+          if (state.notificationsPanelOpen) {
+            state.setNotificationsPanelOpen(false);
+            return;
+          }
+          if (state.cheatsheetOpen) {
+            state.setCheatsheetOpen(false);
+            return;
+          }
+          if (state.themePickerOpen) {
+            state.closeThemePicker(false);
+            return;
+          }
+          if (state.paletteOpen) {
+            state.setPaletteOpen(false);
+            return;
+          }
+          if (state.settingsOpen) {
+            state.setSettingsOpen(false);
+            return;
+          }
+          state.setMode("home");
           return;
         }
-        if (st.cheatsheetOpen) {
-          st.setCheatsheetOpen(false);
+        case "palette":
+          state.setPaletteOpen(!state.paletteOpen);
+          return;
+        case "cheatsheet":
+          state.setCheatsheetOpen(!state.cheatsheetOpen);
+          return;
+        case "project-find":
+          state.openPalette("open-project");
+          return;
+        case "project-switch":
+          state.openPalette("switch-project");
+          return;
+        case "settings":
+          state.setSettingsOpen(true);
+          return;
+        case "new-shell": {
+          const inSessions = state.mode === "focus" && state.focusTab === "sessions";
+          if (inSessions && state.sessionActions.newShell) state.sessionActions.newShell();
+          else state.openPalette("new-shell");
           return;
         }
-        if (st.themePickerOpen) {
-          st.closeThemePicker(false);
+        case "new-agent": {
+          const inSessions = state.mode === "focus" && state.focusTab === "sessions";
+          if (inSessions && state.sessionActions.newAgent) state.sessionActions.newAgent();
+          else state.openPalette("new-agent");
           return;
         }
-        if (st.paletteOpen) {
-          st.setPaletteOpen(false);
+        case "begin-work":
+          if (state.selectedProject || state.selectedRoot) {
+            state.setFocusTab(state.selectedProject ? "plan" : "sessions");
+            state.setMode("focus");
+          }
           return;
-        }
-        if (st.settingsOpen) {
-          st.setSettingsOpen(false);
+        case "theme-picker":
+          state.openThemePicker();
           return;
-        }
-        setMode("home");
-      }
-      // `?` → keyboard shortcuts cheatsheet (only outside text fields).
-      if (e.key === "?" && !(e.metaKey || e.ctrlKey || e.altKey)) {
-        const t = e.target as HTMLElement | null;
-        const tag = t?.tagName?.toLowerCase();
-        if (tag === "input" || tag === "textarea" || tag === "select" || t?.isContentEditable) return;
-        e.preventDefault();
-        useTerp.getState().setCheatsheetOpen(!useTerp.getState().cheatsheetOpen);
-      }
-      // ⌘T → new shell, ⌘Y → new agent. In the Sessions tab they open the tab right away
-      // (in the current project / folder); elsewhere they open the command palette on its
-      // target picker ("New shell in…" / "New agent in…") to choose where.
-      const k = e.key.toLowerCase();
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (k === "t" || k === "y")) {
-        e.preventDefault();
-        const st = useTerp.getState();
-        const inSessions = st.mode === "focus" && st.focusTab === "sessions";
-        const openDirectly = k === "t" ? st.sessionActions.newShell : st.sessionActions.newAgent;
-        if (inSessions && openDirectly) openDirectly();
-        else st.openPalette(k === "t" ? "new-shell" : "new-agent");
-      }
-      // ⌘F → quick-find a project and open it in its session. Inside a terminal
-      // the key stays with xterm (in-terminal find), so skip those events.
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "f") {
-        const t = e.target as HTMLElement | null;
-        if (t?.closest?.(".xterm")) return;
-        e.preventDefault();
-        useTerp.getState().openPalette("open-project");
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === ",") {
-        e.preventDefault();
-        useTerp.getState().setSettingsOpen(true);
-      }
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "n") {
-        const st = useTerp.getState();
-        if (st.selectedProject || st.selectedRoot) {
-          e.preventDefault();
-          st.setFocusTab(st.selectedProject ? "plan" : "sessions");
-          st.setMode("focus");
+        case "attention-next":
+          attentionRef.current.next();
+          return;
+        case "attention-previous":
+          attentionRef.current.previous();
+          return;
+        case "attention-snooze":
+          attentionRef.current.snoozeCurrent();
+          return;
+        case "attention-handled":
+          attentionRef.current.markCurrentHandled();
+          return;
+        case "session-hide":
+          state.sessionActions.closeActive?.();
+          return;
+        case "session-kill":
+          state.sessionActions.killActive?.();
+          return;
+        default: {
+          const match = /^session-tab-([1-9])$/.exec(definition.id);
+          if (match) state.sessionActions.gotoTab?.(Number(match[1]) - 1);
         }
       }
-      // ⌘P → quick project switcher (palette in project-only mode).
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "p") {
-        e.preventDefault();
-        useTerp.getState().openPalette("switch-project");
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
+      const state = useTerp.getState();
+      const terminal = isTerminalTarget(event.target);
+      if (terminal) {
+        const terminalMatch = SHORTCUT_DEFINITIONS.some(
+          (definition) =>
+            definition.scope === "terminal" &&
+            matchesShortcut(event, state.shortcutBindings[definition.id] ?? definition.defaultBinding),
+        );
+        // A terminal binding owns this key in the terminal context.
+        if (terminalMatch) return;
+        // Plain text keys (including ?) belong to the shell, not to global app
+        // shortcuts. Escape may still close an open overlay; modified app
+        // bindings also bubble here.
+        const overlayOpen =
+          state.notificationsPanelOpen ||
+          state.cheatsheetOpen ||
+          state.themePickerOpen ||
+          state.paletteOpen ||
+          state.settingsOpen;
+        if (!hasShortcutModifier(event) && !(event.key === "Escape" && overlayOpen)) return;
       }
-      // ⌘⇧L → theme picker modal (arrows preview, Enter applies, Esc reverts).
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "l") {
-        e.preventDefault();
-        useTerp.getState().openThemePicker();
-      }
+      // xterm focuses a helper textarea; it is terminal context, not a text-field
+      // context for app shortcut purposes.
+      const editable = !terminal && isEditableTarget(event.target);
+      const sessionsActive = state.mode === "focus" && state.focusTab === "sessions";
+      const candidates = SHORTCUT_DEFINITIONS.filter(
+        (definition) =>
+          (definition.scope === "global" || definition.scope === "sessions") &&
+          matchesShortcut(event, state.shortcutBindings[definition.id] ?? definition.defaultBinding),
+      );
+      const definition =
+        candidates.find((candidate) => candidate.scope === "sessions" && sessionsActive) ??
+        candidates.find((candidate) => candidate.scope === "global");
+      if (!definition || (editable && !definition.allowInTextField)) return;
+      if (definition.id === "escape" && editable && !state.paletteOpen && !state.settingsOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
+      run(definition);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setMode, qc]);
+  }, []);
 
   return (
     <div className="h-full w-full flex flex-col bg-bg text-text overflow-hidden">

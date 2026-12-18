@@ -19,7 +19,7 @@ async function respawn(saved: SavedSession, resumedAgents: Set<string>): Promise
   // A pinned conversation resumes exactly itself, however many agents share the folder.
   if (saved.conversation_id) {
     try {
-      await api.resumeConversation(saved.cli, saved.cwd, saved.conversation_id);
+      await api.resumeConversation(saved.cli, saved.cwd, saved.conversation_id, saved.model);
       return;
     } catch {
       /* the conversation never got a message — fall through to the folder-level resume */
@@ -29,27 +29,34 @@ async function respawn(saved: SavedSession, resumedAgents: Set<string>): Promise
   if (!resumedAgents.has(key)) {
     resumedAgents.add(key);
     try {
-      await api.resumeSession(saved.cli, saved.cwd, false);
+      await api.resumeSession(saved.cli, saved.cwd, false, saved.model);
       return;
     } catch {
       /* no conversation to continue — start a fresh one below */
     }
   }
-  await api.spawnAgent(saved.cli, saved.cwd, [], saved.goal ?? undefined);
+  await api.spawnAgent(
+    saved.cli,
+    saved.cwd,
+    saved.model ? ["--model", saved.model] : [],
+    saved.goal ?? undefined,
+  );
 }
 
-async function restoreSessions(saved: SavedSession[]): Promise<number> {
+async function restoreSessions(saved: SavedSession[]): Promise<{ restored: number; failed: SavedSession[] }> {
   const resumedAgents = new Set<string>();
+  const failed: SavedSession[] = [];
   let restored = 0;
   for (const s of saved) {
     try {
       await respawn(s, resumedAgents);
       restored += 1;
     } catch {
-      /* folder is gone or the CLI is missing — forget this one */
+      // Keep failed entries so a later launch can retry instead of losing them.
+      failed.push(s);
     }
   }
-  return restored;
+  return { restored, failed };
 }
 
 function rememberSessions(next: SavedSession[]) {
@@ -63,6 +70,7 @@ export function useSessionPersistence() {
   const { data: persisted } = useQuery({ queryKey: ["savedSessions"], queryFn: api.getSavedSessions });
   const startedRestore = useRef(false);
   const restoreDone = useRef(false);
+  const failedRestore = useRef<SavedSession[]>([]);
 
   // Once per app start: bring back what was running last time.
   useEffect(() => {
@@ -71,21 +79,35 @@ export function useSessionPersistence() {
     const liveIds = new Set(live.map((s) => s.id));
     const toRestore = persisted.filter((s) => !liveIds.has(s.id));
     void (async () => {
-      const count = await restoreSessions(toRestore);
-      // The old records are replaced by the new sessions, which the sync below records.
-      rememberSessions([]);
+      const result = await restoreSessions(toRestore);
+      failedRestore.current = result.failed;
+      // Live sessions are recorded by the sync below; failed entries remain
+      // saved so the next launch can try them again.
+      rememberSessions(result.failed);
       restoreDone.current = true;
-      if (count > 0) {
-        useTerp.getState().pushToast(`Restored ${count} session${count === 1 ? "" : "s"} from last time`, "ok");
+      if (result.restored > 0) {
+        useTerp.getState().pushToast(`Restored ${result.restored} session${result.restored === 1 ? "" : "s"} from last time`, "ok");
+      }
+      if (result.failed.length > 0) {
+        useTerp.getState().pushToast(
+          `Could not restore ${result.failed.length} session${result.failed.length === 1 ? "" : "s"}; kept for the next launch`,
+          "error",
+        );
       }
       void queryClient.invalidateQueries({ queryKey: ["sessions"] });
     })();
   }, [live, persisted, queryClient]);
 
-  // Keep the remembered list identical to what is running (after the restore, so it isn't clobbered).
+  // Keep live sessions and any failed restores in the remembered list. The
+  // failed entries are intentionally retained for a later launch.
   useEffect(() => {
     if (!live || !restoreDone.current) return;
-    const next = syncSavedWithLive(useTerp.getState().savedSessions, live);
-    if (next) rememberSessions(next);
+    const liveIds = new Set(live.map((session) => session.id));
+    const next = [
+      ...(syncSavedWithLive([], live) ?? []),
+      ...failedRestore.current.filter((session) => !liveIds.has(session.id)),
+    ];
+    const current = useTerp.getState().savedSessions;
+    if (JSON.stringify(next) !== JSON.stringify(current)) rememberSessions(next);
   }, [live]);
 }

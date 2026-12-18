@@ -9,6 +9,7 @@ import { Command } from "cmdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTerp } from "@/store";
 import { loadRecentCommands, pushRecentCommand } from "@/lib/recentCommands";
+import { shortcutLabelFor } from "@/lib/shortcut";
 import { api, type AgentSession } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { agentForProject, agentForRoot, rootEntryForRoot, sessionBelongsTo } from "@/lib/agents";
@@ -103,6 +104,7 @@ export function CommandPalette() {
     sessionActions,
     setCheatsheetOpen,
     pushToast,
+    shortcutBindings,
   } = useTerp();
   const qc = useQueryClient();
   const [query, setQuery] = useState("");
@@ -169,20 +171,6 @@ export function CommandPalette() {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [paletteOpen, pending]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        setPaletteOpen(!paletteOpen);
-      }
-      if (e.key === "Escape") {
-        setPaletteOpen(false);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [paletteOpen, setPaletteOpen]);
 
   // Data for palette entries (sessions, worktrees of the selected project, boards).
   const { data: sessions } = useQuery({
@@ -365,7 +353,7 @@ export function CommandPalette() {
       label: (
         <>
           <FolderGit2 size={13} className="text-accent" /> Quick-find project…{" "}
-          <kbd className="ml-auto mono text-[12px] text-dim">⌘F</kbd>
+          <kbd className="ml-auto mono text-[12px] text-dim">{shortcutLabelFor("project-find", shortcutBindings)}</kbd>
         </>
       ),
       onSelect: () => openPicker(openProjectAction),
@@ -378,7 +366,7 @@ export function CommandPalette() {
       label: (
         <>
           <Settings size={13} className="text-accent" /> Settings{" "}
-          <kbd className="ml-auto mono text-[12px] text-dim">⌘,</kbd>
+          <kbd className="ml-auto mono text-[12px] text-dim">{shortcutLabelFor("settings", shortcutBindings)}</kbd>
         </>
       ),
       onSelect: () => setSettingsOpen(true),
@@ -393,7 +381,7 @@ export function CommandPalette() {
       label: (
         <>
           <Plus size={13} className="text-accent" /> New shell in …{" "}
-          <kbd className="ml-auto mono text-[12px] text-dim">⌘T</kbd>
+          <kbd className="ml-auto mono text-[12px] text-dim">{shortcutLabelFor("new-shell", shortcutBindings)}</kbd>
         </>
       ),
       onSelect: () => openPicker(newShellAction),
@@ -406,24 +394,39 @@ export function CommandPalette() {
       label: (
         <>
           <Play size={13} className="text-accent" /> New agent in …{" "}
-          <kbd className="ml-auto mono text-[12px] text-dim">⌘Y</kbd>
+          <kbd className="ml-auto mono text-[12px] text-dim">{shortcutLabelFor("new-agent", shortcutBindings)}</kbd>
         </>
       ),
       onSelect: () => openPicker(newAgentAction),
     });
     if (sessionActions.closeActive) {
       out.push({
-        id: "act-close-session",
+        id: "act-hide-session",
         group: "Sessions",
-        keywords: "close active session kill stop terminal",
+        keywords: "hide close active session tab keep running",
         rank: 3,
         label: (
           <>
-            <Square size={13} className="text-danger" /> Close active session{" "}
-            <kbd className="ml-auto mono text-[12px] text-dim">⌘W</kbd>
+            <Square size={13} className="text-accent" /> Hide active session tab{" "}
+            <kbd className="ml-auto mono text-[12px] text-dim">{shortcutLabelFor("session-hide", shortcutBindings)}</kbd>
           </>
         ),
         onSelect: () => sessionActions.closeActive?.(),
+      });
+    }
+    if (sessionActions.killActive) {
+      out.push({
+        id: "act-kill-session",
+        group: "Sessions",
+        keywords: "kill stop active session process terminal",
+        rank: 3.5,
+        label: (
+          <>
+            <Square size={13} className="text-danger" /> Kill active session…{" "}
+            <kbd className="ml-auto mono text-[12px] text-dim">{shortcutLabelFor("session-kill", shortcutBindings)}</kbd>
+          </>
+        ),
+        onSelect: () => sessionActions.killActive?.(),
       });
     }
 

@@ -286,9 +286,9 @@ export function HomeOverview({
       }
     });
 
-  const resume = async (cli: string, cwd: string, fork = false) => {
+  const resume = async (cli: string, cwd: string, fork = false, model?: string | null) => {
     try {
-      const id = await api.resumeSession(cli, cwd, fork);
+      const id = await api.resumeSession(cli, cwd, fork, model);
       qc.invalidateQueries({ queryKey: ["sessions"] });
       const owner = projectOf(cwd);
       if (owner) selectProject(owner);
@@ -575,7 +575,7 @@ export function HomeOverview({
                             <button
                               className={`${btn} w-[74px] justify-center`}
                               title={`Reopen: ${h.cli} --continue`}
-                              onClick={() => resume(h.cli, h.cwd, false)}
+                              onClick={() => resume(h.cli, h.cwd, false, h.model)}
                             >
                               <RotateCcw size={12} /> Reopen
                             </button>
@@ -586,7 +586,7 @@ export function HomeOverview({
                             <button
                               className={iconBtn}
                               title="Fork: claude --continue --fork-session"
-                              onClick={() => resume(h.cli, h.cwd, true)}
+                              onClick={() => resume(h.cli, h.cwd, true, h.model)}
                             >
                               <Split size={12} />
                             </button>

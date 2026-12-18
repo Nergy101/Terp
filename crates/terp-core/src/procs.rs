@@ -26,6 +26,8 @@ pub struct AgentSession {
     pub last_output_at: i64,
     /// The Claude conversation this session is pinned to (`claude --resume <id>` brings it back).
     pub conversation_id: Option<String>,
+    /// Explicit model flag supplied at spawn, if any. None means the agent default.
+    pub model: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -225,6 +227,8 @@ struct SessionHandle {
     /// Updated by the output reader thread on every chunk (unix ms).
     last_output_at: Arc<AtomicI64>,
     conversation_id: Option<String>,
+    /// Explicit model flag supplied at spawn, if any.
+    model: Option<String>,
     /// What the terminal shows right now, kept by feeding every output chunk through a virtual terminal.
     /// "Needs you" detection reads it instead of the UI's xterm.
     screen: Arc<Mutex<vt100::Parser>>,
@@ -239,41 +243,60 @@ const FOREGROUND_CHECK_TTL: std::time::Duration = std::time::Duration::from_mill
 struct ForegroundProbe {
     at: Option<std::time::Instant>,
     agent: Option<&'static str>,
+    model: Option<String>,
 }
 
 impl SessionHandle {
+    fn refresh_foreground(&self) {
+        let mut probe = self.foreground_probe.lock().unwrap();
+        if probe
+            .at
+            .is_some_and(|at| at.elapsed() < FOREGROUND_CHECK_TTL)
+        {
+            return;
+        }
+        let (agent, model) = self
+            .foreground_agent_now()
+            .map(|(agent, model)| (Some(agent), model))
+            .unwrap_or((None, None));
+        probe.agent = agent;
+        probe.model = model;
+        probe.at = Some(std::time::Instant::now());
+    }
+
     /// For a plain shell: the agent CLI currently running in its foreground (e.g. you typed `claude`).
     /// Sessions started as an agent never report one, and neither does an idle shell prompt.
     fn running_agent(&self) -> Option<&'static str> {
         if crate::foreground::is_agent_cli(&self.cli) {
             return None;
         }
-        let mut probe = self.foreground_probe.lock().unwrap();
-        if probe
-            .at
-            .is_some_and(|at| at.elapsed() < FOREGROUND_CHECK_TTL)
-        {
-            return probe.agent;
+        self.refresh_foreground();
+        self.foreground_probe.lock().unwrap().agent
+    }
+
+    /// The explicit model of a shell-hosted foreground agent, if one was supplied.
+    fn running_model(&self) -> Option<String> {
+        if crate::foreground::is_agent_cli(&self.cli) {
+            return self.model.clone();
         }
-        probe.agent = self.foreground_agent_now();
-        probe.at = Some(std::time::Instant::now());
-        probe.agent
+        self.refresh_foreground();
+        self.foreground_probe.lock().unwrap().model.clone()
     }
 }
 
 impl SessionHandle {
     /// The agent in the terminal's foreground process group (Unix only: Windows has no process groups to ask).
     #[cfg(unix)]
-    fn foreground_agent_now(&self) -> Option<&'static str> {
+    fn foreground_agent_now(&self) -> Option<(&'static str, Option<String>)> {
         let shell_pid = self.child.process_id().map(|p| p as i32);
         self.master
             .process_group_leader()
             .filter(|leader| Some(*leader) != shell_pid)
-            .and_then(crate::foreground::foreground_agent)
+            .and_then(crate::foreground::foreground_agent_info)
     }
 
     #[cfg(not(unix))]
-    fn foreground_agent_now(&self) -> Option<&'static str> {
+    fn foreground_agent_now(&self) -> Option<(&'static str, Option<String>)> {
         None
     }
 }
@@ -299,19 +322,27 @@ impl Procs {
             .lock()
             .unwrap()
             .iter()
-            .map(|(id, h)| AgentSession {
-                id: *id,
+            .map(|(id, h)| {
                 // A shell that is running an agent counts as that agent's session.
-                cli: h
-                    .running_agent()
-                    .map_or_else(|| h.cli.clone(), String::from),
-                cwd: h.cwd.clone(),
-                pid: h.child.process_id(),
-                started_at: h.started_at,
-                status: *h.status.lock().unwrap(),
-                goal: h.goal.clone(),
-                last_output_at: h.last_output_at.load(Ordering::Relaxed),
-                conversation_id: h.conversation_id.clone(),
+                let foreground = h.running_agent();
+                let cli = foreground.map_or_else(|| h.cli.clone(), String::from);
+                let model = if foreground.is_some() {
+                    h.running_model()
+                } else {
+                    h.model.clone()
+                };
+                AgentSession {
+                    id: *id,
+                    cli,
+                    cwd: h.cwd.clone(),
+                    pid: h.child.process_id(),
+                    started_at: h.started_at,
+                    status: *h.status.lock().unwrap(),
+                    goal: h.goal.clone(),
+                    last_output_at: h.last_output_at.load(Ordering::Relaxed),
+                    conversation_id: h.conversation_id.clone(),
+                    model,
+                }
             })
             .collect()
     }
@@ -339,6 +370,7 @@ impl Procs {
         let program = resolve_command(cli);
         let mut cmd = CommandBuilder::new(&program);
         cmd.args(args);
+        let model = crate::foreground::model_from_args(cli, args);
         cmd.cwd(cwd);
         // GUI-launched apps don't inherit a usable TERM; xterm needs this.
         cmd.env("TERM", "xterm-256color");
@@ -444,6 +476,7 @@ impl Procs {
             last_output_at,
             screen,
             conversation_id: None,
+            model,
             foreground_probe: Mutex::new(ForegroundProbe::default()),
         };
         self.sessions.lock().unwrap().insert(id, handle);

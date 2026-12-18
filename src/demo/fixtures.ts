@@ -67,6 +67,7 @@ const history = (cli: string, cwd: string, goal: string, minutes: number): Histo
   cwd: `${HOME}/${cwd}`,
   goal,
   started_at: ago(minutes),
+  model: null,
 });
 
 export const HISTORY: HistoryEntry[] = [
