@@ -49,6 +49,98 @@ pub struct TerpConfig {
     /// Selecting such a mode stores its `name` in `agent_modes.<agent>`.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
     pub agent_modes_custom: HashMap<String, Vec<AgentModeDef>>,
+    /// Named multi-agent workflows (sequences and races). See `docs/workflows-spec.md`.
+    /// `[[workflows]] name = "review-fix"` with `[[workflows.steps]]` tables.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub workflows: Vec<WorkflowDef>,
+}
+
+/// Whether a workflow's steps run one after another (`sequence`) or the same
+/// prompt races through several agents in twin worktrees (`race`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum WorkflowKind {
+    #[default]
+    Sequence,
+    Race,
+}
+
+/// When the next step may start: `gate` waits for the user to press Continue,
+/// `auto` advances on a strong done signal (hook/exit, or sustained idle).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "kebab-case")]
+pub enum Advance {
+    #[default]
+    Gate,
+    Auto,
+}
+
+/// A named multi-agent workflow: see `docs/workflows-spec.md`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WorkflowDef {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub kind: WorkflowKind,
+    #[serde(default)]
+    pub advance: Advance,
+    /// Root keys this workflow is offered under; empty = every root.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub roots: Vec<String>,
+    /// Sequence steps (empty for races).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub steps: Vec<WorkflowStepDef>,
+    /// Race lanes: one agent CLI per lane (empty for sequences).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub agents: Vec<String>,
+    /// Race prompt template (`{goal}` etc.).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+}
+
+/// One step of a sequence workflow: a single agent session in the run's worktree.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct WorkflowStepDef {
+    /// Label shown in the run view; also selects the built-in prompt when `prompt` is omitted.
+    #[serde(default)]
+    pub role: String,
+    /// Agent CLI for this step; `None` = the folder's configured agent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+    /// Fan-out: run this same step concurrently with each of these agents
+    /// (e.g. several reviewers), then continue with the next step.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fan_out_agents: Vec<String>,
+    /// Prompt template (`{goal}`, `{prev_diffstat}`, … — see `workflows::TEMPLATE_VARS`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    /// Per-step advance override; `None` = the workflow's `advance`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub advance: Option<Advance>,
+    /// Agent-mode override name (Settings → Agent modes); `None` = configured default mode.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<String>,
+    /// Extra CLI args for the agent, e.g. `--model opus`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<String>,
+    /// Optional shell command run as a gate after this step (phase 2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verify: Option<String>,
+    /// On verify failure: `"retry-once"` sends `retry_prompt` to the same agent once, then re-verifies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on_fail: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retry_prompt: Option<String>,
+    /// Minutes a step may run before the run pauses at the gate (default 60, 0 = none).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_mins: Option<u64>,
+    /// Seconds of silence (not busy, not asking) that count as "looks done" (default 30).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub idle_secs: Option<u64>,
+    /// `"fresh"` (default: new session per step) or `"continue"` (write into the previous session).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
 }
 
 /// A user-defined mode for an agent: `name` is what appears in Settings and is
@@ -380,6 +472,7 @@ pub fn default_config() -> TerpConfig {
         extra_agents: Vec::new(),
         open_with_agents: None,
         agent_executables: HashMap::new(),
+        workflows: Vec::new(),
     }
 }
 

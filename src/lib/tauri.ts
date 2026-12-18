@@ -262,6 +262,104 @@ export interface TerpConfig {
   open_with_agents?: string[] | null;
   /** Optional executable overrides, keyed by agent ID. */
   agent_executables?: Record<string, string>;
+  /** Named multi-agent workflows (sequences and races). */
+  workflows?: WorkflowDef[];
+}
+
+export type WorkflowKind = "sequence" | "race";
+export type Advance = "gate" | "auto";
+
+export interface WorkflowStepDef {
+  role: string;
+  agent?: string | null;
+  fan_out_agents?: string[];
+  prompt?: string | null;
+  advance?: Advance | null;
+  mode?: string | null;
+  args?: string | null;
+  verify?: string | null;
+  on_fail?: string | null;
+  retry_prompt?: string | null;
+  timeout_mins?: number | null;
+  idle_secs?: number | null;
+  session?: string | null;
+}
+
+export interface WorkflowDef {
+  name: string;
+  description?: string | null;
+  kind?: WorkflowKind | null;
+  advance?: Advance | null;
+  roots?: string[];
+  steps?: WorkflowStepDef[];
+  agents?: string[];
+  prompt?: string | null;
+}
+
+export interface WorkflowStepRun {
+  run_id: string;
+  idx: number;
+  group_idx: number;
+  def_idx: number;
+  role: string | null;
+  agent: string;
+  lane: string | null;
+  session_id: number | null;
+  conversation_id?: string | null;
+  branch: string | null;
+  worktree_path: string;
+  baseline_head?: string | null;
+  state: string;
+  detail: string | null;
+  verify_output?: string | null;
+  verify_ok?: boolean | null;
+  retried?: boolean;
+  summary?: string | null;
+  started_at: number | null;
+  ended_at: number | null;
+}
+
+export interface WorkflowRun {
+  id: string;
+  workflow: string;
+  kind: string;
+  state: string;
+  project_path: string;
+  root_key?: string | null;
+  branch: string;
+  worktree_path: string;
+  base_branch?: string | null;
+  base_head?: string | null;
+  winner_lane?: string | null;
+  goal: string;
+  ticket?: string | null;
+  created_at: number;
+  updated_at: number;
+  steps: WorkflowStepRun[];
+}
+
+export interface WorkflowStepSummary {
+  role: string;
+  agent: string;
+}
+
+export interface WorkflowSummary {
+  name: string;
+  description: string | null;
+  kind: string;
+  advance: string;
+  roots: string[];
+  agents: string[];
+  steps: WorkflowStepSummary[];
+  error: string | null;
+}
+
+export interface StartWorkflowRequest {
+  workflow: string;
+  project_path: string;
+  goal?: string | null;
+  ticket?: string | null;
+  root_key?: string | null;
 }
 
 export interface AgentModeOption {
@@ -495,6 +593,30 @@ export const api = {
       ticket: ticket ?? null,
       rootKey: rootKey ?? null,
     }),
+  listWorkflows: (rootKey?: string) =>
+    invoke<WorkflowSummary[]>("list_workflows", { rootKey: rootKey ?? null }),
+  startWorkflow: (req: StartWorkflowRequest) =>
+    invoke<WorkflowRun>("start_workflow", {
+      workflow: req.workflow,
+      projectPath: req.project_path,
+      goal: req.goal ?? null,
+      ticket: req.ticket ?? null,
+      rootKey: req.root_key ?? null,
+    }),
+  listWorkflowRuns: (projectPath?: string) =>
+    invoke<WorkflowRun[]>("list_workflow_runs", { projectPath: projectPath ?? null }),
+  getWorkflowRun: (runId: string) => invoke<WorkflowRun>("get_workflow_run", { runId }),
+  advanceWorkflow: (runId: string) => invoke<WorkflowRun>("advance_workflow", { runId }),
+  skipWorkflowStep: (runId: string) => invoke<WorkflowRun>("skip_workflow_step", { runId }),
+  resumeWorkflowStep: (runId: string) => invoke<WorkflowRun>("resume_workflow_step", { runId }),
+  cancelWorkflow: (runId: string, kill = false) => invoke<WorkflowRun>("cancel_workflow", { runId, kill }),
+  keepWorkflowLane: (runId: string, lane: string) =>
+    invoke<WorkflowRun>("keep_workflow_lane", { runId, lane }),
+  discardWorkflowLane: (runId: string, lane: string) =>
+    invoke<WorkflowRun>("discard_workflow_lane", { runId, lane }),
+  cherryPickWorkflow: (runId: string, lane: string) =>
+    invoke<WorkflowRun>("cherry_pick_workflow", { runId, lane }),
+  setWorkflows: (workflows: WorkflowDef[]) => invoke<void>("set_workflows", { workflows }),
   getBookmarks: () => invoke<string[]>("get_bookmarks"),
   setBookmarks: (paths: string[]) => invoke<void>("set_bookmarks", { paths }),
   completePath: (typed: string, base: string | null, dirsOnly: boolean) =>

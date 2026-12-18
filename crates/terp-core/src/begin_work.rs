@@ -1,6 +1,6 @@
 //! "Begin existing work" — the 5-step flow from the handover:
 //! repo → paste number → branch + worktree → spawn planning agent + gather context → plan in Terp.
-use anyhow::{Context, Result};
+use anyhow::Result;
 use regex::Regex;
 use serde::Serialize;
 use std::path::Path;
@@ -78,42 +78,7 @@ pub fn run(repo_path: &str, number: &str) -> Result<BeginWorkResult> {
     let branch = branch_name(number, ticket_title.as_deref().unwrap_or(number));
 
     // Reuse existing branch/worktree if present.
-    let trees = crate::git::list_worktrees(repo)?;
-    let reused = trees.iter().any(|t| t.branch == branch);
-    let worktree_path = if reused {
-        trees
-            .iter()
-            .find(|t| t.branch == branch)
-            .map(|t| t.path.clone())
-            .unwrap_or_default()
-    } else {
-        let out = std::process::Command::new("git")
-            .args([
-                "worktree",
-                "add",
-                "-b",
-                &branch,
-                &format!("../{branch}"),
-                "HEAD",
-            ])
-            .current_dir(repo)
-            .output()
-            .context("git worktree add")?;
-        if !out.status.success() {
-            anyhow::bail!(
-                "git worktree add failed: {}",
-                String::from_utf8_lossy(&out.stderr)
-            );
-        }
-        format!("../{branch}")
-    };
-
-    // Gather context bundle from the worktree (absolute path so the planning
-    // session can be spawned there directly).
-    let wt_abs = repo
-        .join(&worktree_path)
-        .canonicalize()
-        .unwrap_or_else(|_| repo.to_path_buf());
+    let (wt_abs, reused) = crate::worktrees::ensure(repo, &branch).map_err(anyhow::Error::msg)?;
     let context_bundle = gather_context(&wt_abs);
 
     Ok(BeginWorkResult {
@@ -171,7 +136,7 @@ fn fetch_ticket_title(
     Ok(None)
 }
 
-fn gather_context(worktree: &Path) -> ContextBundle {
+pub fn gather_context(worktree: &Path) -> ContextBundle {
     let docs = [
         "AGENTS.md",
         "CLAUDE.md",

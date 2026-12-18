@@ -103,6 +103,12 @@ links on the [docs site](https://nergy101.github.io/Terp/docs/dependencies); `te
 - **Plan** — start work from a ticket number (Linear / Azure DevOps / GitHub) or a free-text
   prompt; spawns the folder's configured agent in a worktree for tickets, with a live ticket
   preview.
+- **Workflows** — named multi-agent sequences and races defined in `~/.terp/config.toml`
+  (Settings → Workflows edits them as a form). Sequences chain steps (e.g. claude implements,
+  codex reviews, claude applies the review) in one worktree with a diff/screen handoff packet
+  between steps; steps pause at a gate for your Continue unless set to auto-advance. Races run
+  one prompt through several agents in twin worktrees for diff comparison, with keep /
+  cherry-pick / discard per lane. Also drivable from the CLI: `terp workflow run|wait|cancel`.
 - **Sessions** — interactive terminals (xterm) for shells and agent CLIs, one tab bar per
   folder/project, `⌘T`/`⌘W`/`⌘1–9`, history with **Reopen / Fork**, attention dots + system
   notifications when an agent goes quiet, root-level sessions scoped to folder roots.

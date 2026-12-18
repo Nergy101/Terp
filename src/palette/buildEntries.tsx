@@ -17,6 +17,7 @@ import {
   Square,
   SunMoon,
   Terminal,
+  Workflow,
   Wrench,
 } from "@/shell/icons";
 import { useTerp } from "@/store";
@@ -40,6 +41,8 @@ interface BuildEntriesContext {
   setMode: (mode: "home" | "focus") => void;
   setFocusTab: (tab: "plan" | "sessions" | "diff" | "board") => void;
   setFocusSessionId: (id: number | null) => void;
+  setPendingWorkflow: (name: string | null) => void;
+  workflows?: { name: string; kind?: string | null }[];
   setCheatsheetOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   pushToast: (msg: string, kind: "ok" | "error" | "info") => void;
@@ -64,6 +67,8 @@ export function buildPaletteEntries(ctx: BuildEntriesContext): Entry[] {
     setMode,
     setFocusTab,
     setFocusSessionId,
+    setPendingWorkflow,
+    workflows,
     setCheatsheetOpen,
     setSettingsOpen,
     pushToast,
@@ -398,6 +403,27 @@ export function buildPaletteEntries(ctx: BuildEntriesContext): Entry[] {
         }),
     },
   );
+
+  for (const wf of workflows ?? []) {
+    out.push({
+      id: `wf-${wf.name}`,
+      group: "Actions",
+      keywords: `run workflow ${wf.name} multi agent sequence race`,
+      rank: 2,
+      label: (
+        <>
+          <Workflow size={13} className="text-accent" /> Run workflow: {wf.name}{" "}
+          <span className="text-faint">({wf.kind ?? "sequence"})</span>
+        </>
+      ),
+      disabled: !selectedProject,
+      onSelect: () => {
+        setPendingWorkflow(wf.name);
+        setMode("focus");
+        setFocusTab("plan");
+      },
+    });
+  }
 
   return out;
 }

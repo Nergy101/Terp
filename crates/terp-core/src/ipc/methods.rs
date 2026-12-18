@@ -13,7 +13,10 @@ pub trait EventOut {
 
 /// Methods that answer with a stream of events and then `end`, instead of one result.
 pub fn is_stream(method: &str) -> bool {
-    matches!(method, "sessions.attach" | "sessions.wait")
+    matches!(
+        method,
+        "sessions.attach" | "sessions.wait" | "workflows.wait"
+    )
 }
 
 /// How long an attach stream may stay silent before it sends a `ping` (which also notices a hung-up client).
@@ -68,6 +71,93 @@ pub fn dispatch(core: &Core, request: &Request, out: &mut dyn EventOut) -> Resul
             let created = worktrees::create(repo, &create.branch).map_err(RpcError::failed)?;
             Ok(json!({ "path": created }))
         }
+        "workflows.list" => {
+            let p: ListWorkflows = params(request)?;
+            let cfg = crate::config::load_config().map_err(RpcError::failed)?;
+            to_value(crate::workflows::list_workflows(
+                &cfg,
+                p.root_key.as_deref(),
+            ))
+        }
+        "workflows.start" => {
+            let start: crate::workflows::StartRequest = params(request)?;
+            to_value(
+                core.workflows
+                    .start_run(core, start)
+                    .map_err(RpcError::failed)?,
+            )
+        }
+        "workflows.list_runs" => {
+            let p: ListRuns = params(request)?;
+            to_value(core.workflows.list_runs(p.project_path.as_deref()))
+        }
+        "workflows.get" => {
+            let p: RunId = params(request)?;
+            match core.workflows.get_run(&p.run_id) {
+                Some(run) => to_value(run),
+                None => Err(RpcError::new(
+                    "no_such_run",
+                    format!("no workflow run matching {:?}", p.run_id),
+                )),
+            }
+        }
+        "workflows.advance" => {
+            let p: RunId = params(request)?;
+            to_value(
+                core.workflows
+                    .advance(core, &p.run_id)
+                    .map_err(RpcError::failed)?,
+            )
+        }
+        "workflows.skip_step" => {
+            let p: RunId = params(request)?;
+            to_value(
+                core.workflows
+                    .skip_step(core, &p.run_id)
+                    .map_err(RpcError::failed)?,
+            )
+        }
+        "workflows.resume_step" => {
+            let p: RunId = params(request)?;
+            to_value(
+                core.workflows
+                    .resume_step(core, &p.run_id)
+                    .map_err(RpcError::failed)?,
+            )
+        }
+        "workflows.cancel" => {
+            let p: CancelRun = params(request)?;
+            to_value(
+                core.workflows
+                    .cancel(core, &p.run_id, p.kill)
+                    .map_err(RpcError::failed)?,
+            )
+        }
+        "workflows.keep_lane" => {
+            let p: Lane = params(request)?;
+            to_value(
+                core.workflows
+                    .keep_lane(&p.run_id, &p.lane)
+                    .map_err(RpcError::failed)?,
+            )
+        }
+        "workflows.discard_lane" => {
+            let p: Lane = params(request)?;
+            to_value(
+                core.workflows
+                    .discard_lane(&p.run_id, &p.lane)
+                    .map_err(RpcError::failed)?,
+            )
+        }
+        "workflows.cherry_pick" => {
+            let p: Lane = params(request)?;
+            to_value(
+                core.workflows
+                    .cherry_pick(&p.run_id, &p.lane)
+                    .map_err(RpcError::failed)?,
+            )
+        }
+        "workflows.wait" => workflows_wait(core, &params(request)?, out),
         "attention.signal" => {
             let sig: AttentionSignal = params(request)?;
             let state = crate::attention::HookState::parse(&sig.state).ok_or_else(|| {
@@ -101,6 +191,106 @@ pub fn hello(request: &Request) -> Result<Value, RpcError> {
         ));
     }
     Ok(json!({ "protocol": PROTOCOL_VERSION, "app_version": env!("CARGO_PKG_VERSION") }))
+}
+
+#[derive(Deserialize, Default)]
+struct ListWorkflows {
+    #[serde(default)]
+    root_key: Option<String>,
+}
+
+#[derive(Deserialize, Default)]
+struct ListRuns {
+    #[serde(default)]
+    project_path: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct RunId {
+    run_id: String,
+}
+
+#[derive(Deserialize)]
+struct CancelRun {
+    run_id: String,
+    #[serde(default)]
+    kill: bool,
+}
+
+#[derive(Deserialize)]
+struct Lane {
+    run_id: String,
+    lane: String,
+}
+
+#[derive(Deserialize)]
+pub struct WorkflowWaitRequest {
+    pub run_id: String,
+    #[serde(default)]
+    pub timeout_secs: Option<u64>,
+}
+
+/// `workflows.wait`: stream `step` events on state changes, then a final
+/// `done` (`reason`: completed | needs-you | failed | cancelled) or `timeout`.
+fn workflows_wait(
+    core: &crate::Core,
+    request: &WorkflowWaitRequest,
+    out: &mut dyn EventOut,
+) -> Result<Value, RpcError> {
+    use std::time::{Duration, Instant};
+    let run = core.workflows.get_run(&request.run_id).ok_or_else(|| {
+        RpcError::new(
+            "no_such_run",
+            format!("no workflow run matching {:?}", request.run_id),
+        )
+    })?;
+    let run_id = run.id.clone();
+    let deadline = request
+        .timeout_secs
+        .map(|s| Instant::now() + Duration::from_secs(s));
+    let disconnected = |e: std::io::Error| RpcError::new("disconnected", e.to_string());
+    let mut last_signature = String::new();
+    let mut last_ping = Instant::now();
+    loop {
+        let Some(run) = core.workflows.get_run(&run_id) else {
+            return Err(RpcError::new("no_such_run", "workflow run vanished"));
+        };
+        let signature = format!(
+            "{}:{}",
+            run.state,
+            run.steps
+                .iter()
+                .map(|s| s.state.as_str())
+                .collect::<Vec<_>>()
+                .join(",")
+        );
+        let reason = match run.state.as_str() {
+            "completed" => Some("completed"),
+            "failed" => Some("failed"),
+            "cancelled" => Some("cancelled"),
+            "paused-gate" => Some("needs-you"),
+            _ => None,
+        };
+        if signature != last_signature {
+            out.event("step", json!({ "run_id": run.id, "state": run.state }))
+                .map_err(disconnected)?;
+            last_signature = signature;
+        }
+        if let Some(reason) = reason {
+            out.event("done", json!({ "run_id": run.id, "reason": reason }))
+                .map_err(disconnected)?;
+            return Ok(Value::Null);
+        }
+        if deadline.is_some_and(|d| Instant::now() >= d) {
+            out.event("timeout", Value::Null).map_err(disconnected)?;
+            return Ok(Value::Null);
+        }
+        if last_ping.elapsed() >= Duration::from_secs(5) {
+            out.event("ping", Value::Null).map_err(disconnected)?;
+            last_ping = Instant::now();
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
 }
 
 #[derive(Deserialize)]

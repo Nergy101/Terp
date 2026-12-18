@@ -207,6 +207,77 @@ pub fn agent_task(
     })
 }
 
+/// Options for [`run_agent_prompt_with`]: explicit agent/mode/extra args on top
+/// of the folder defaults.
+#[derive(Debug, Clone, Default)]
+pub struct PromptSpawnOpts {
+    pub agent: Option<String>,
+    /// Agent-mode override name; `None` = the configured default mode for the agent.
+    pub mode: Option<String>,
+    /// Extra CLI args (already split), appended after the folder's own args.
+    pub extra_args: Vec<String>,
+    pub goal: Option<String>,
+}
+
+/// Build the full argv for a prompt session: folder args + extra args, the
+/// applicable mode flags first, then the prompt (with the `--` guard).
+pub(crate) fn build_step_args(
+    cfg: &config::TerpConfig,
+    agent: &str,
+    folder_args: Option<&str>,
+    extra: &[String],
+    mode: Option<&str>,
+    prompt: &str,
+) -> Result<Vec<String>, String> {
+    let mut args: Vec<String> = match folder_args {
+        Some(raw) if !raw.trim().is_empty() => config::split_args(raw)?,
+        _ => Vec::new(),
+    };
+    args.extend(extra.iter().cloned());
+    let mode_flags = match mode {
+        Some(m) if !m.trim().is_empty() && m != "default" => {
+            config::agent_mode_args(cfg, agent, Some(m))
+        }
+        _ => crate::common::agent_mode_args(cfg, agent, &args),
+    };
+    let dup = mode_flags.iter().any(|f| {
+        f.starts_with("--")
+            && args
+                .iter()
+                .any(|a| a == f || a.starts_with(&format!("{f}=")))
+    });
+    if !dup {
+        let mut combined = mode_flags;
+        combined.extend(args);
+        args = combined;
+    }
+    if prompt.starts_with('-') {
+        args.push("--".to_string());
+    }
+    args.push(prompt.to_string());
+    Ok(args)
+}
+
+/// Spawn an already-built argv, pinning a fresh conversation id for agents that
+/// support it (claude/vibe) so a later restart can resume exactly this session.
+pub(crate) fn spawn_pinned(
+    core: &Core,
+    cfg: &config::TerpConfig,
+    agent: &str,
+    cwd: &str,
+    args: &[String],
+    goal: Option<String>,
+) -> Result<u64, String> {
+    let mut args: Vec<String> = args.to_vec();
+    let conversation_id = conversations::can_pin(agent, &args).then(conversations::new_id);
+    if let Some(id) = &conversation_id {
+        args.extend(conversations::pin_args(id));
+    }
+    let session = spawn_recorded_agent(core, cfg, agent, cwd, &args, goal)?;
+    core.procs.set_conversation_id(session, conversation_id);
+    Ok(session)
+}
+
 /// Start an agent CLI in `cwd` with a free-form prompt (Home → Quick actions).
 /// `agent` defaults to the folder's configured agent. The folder's extra CLI args
 /// (e.g. `--model opus`) only apply when the agent is that folder's own agent.
@@ -217,6 +288,25 @@ pub fn run_agent_prompt(
     agent: Option<String>,
     goal: Option<String>,
 ) -> Result<AgentTaskResult, String> {
+    run_agent_prompt_with(
+        core,
+        cwd,
+        prompt,
+        PromptSpawnOpts {
+            agent,
+            goal,
+            ..PromptSpawnOpts::default()
+        },
+    )
+}
+
+/// [`run_agent_prompt`] with explicit mode/extra-args control (workflow steps).
+pub fn run_agent_prompt_with(
+    core: &Core,
+    cwd: String,
+    prompt: String,
+    opts: PromptSpawnOpts,
+) -> Result<AgentTaskResult, String> {
     if !std::path::Path::new(&cwd).is_dir() {
         return Err(format!("not a directory: {cwd}"));
     }
@@ -226,7 +316,8 @@ pub fn run_agent_prompt(
     let cfg = config::load_config().map_err(|e| e.to_string())?;
     let root = config::effective_root(&cfg, root_key_for(&cwd).as_deref(), &cwd);
     let folder_agent = root.as_ref().and_then(|r| r.agent.clone());
-    let agent = agent
+    let agent = opts
+        .agent
         .filter(|a| !a.trim().is_empty())
         .or_else(|| folder_agent.clone())
         .unwrap_or_else(|| "claude".to_string());
@@ -236,12 +327,20 @@ pub fn run_agent_prompt(
     } else {
         None
     };
-    let args = build_prompt_args(&cfg, &agent, folder_args, &prompt)?;
+    let args = build_step_args(
+        &cfg,
+        &agent,
+        folder_args,
+        &opts.extra_args,
+        opts.mode.as_deref(),
+        &prompt,
+    )?;
 
-    let goal = goal
+    let goal = opts
+        .goal
         .filter(|g| !g.trim().is_empty())
         .unwrap_or_else(|| summarize_goal(&prompt));
-    let session_id = spawn_recorded_agent(core, &cfg, &agent, &cwd, &args, Some(goal))?;
+    let session_id = spawn_pinned(core, &cfg, &agent, &cwd, &args, Some(goal))?;
     Ok(AgentTaskResult {
         session_id,
         agent,
@@ -432,7 +531,7 @@ pub struct SpawnResult {
 }
 
 /// The folder as a canonical path, if it exists and sits inside a configured root or a known project.
-fn allowed_dir(
+pub(crate) fn allowed_dir(
     core: &Core,
     cfg: &config::TerpConfig,
     cwd: &str,
@@ -466,7 +565,7 @@ fn allowed_dir(
 }
 
 /// Only configured agents (and the login shell) may be started; returns the program to run.
-fn allowed_agent(cfg: &config::TerpConfig, agent: &str) -> Result<String, String> {
+pub(crate) fn allowed_agent(cfg: &config::TerpConfig, agent: &str) -> Result<String, String> {
     if agent == "shell" {
         return Ok("zsh".to_string()); // resolved to the login shell by Procs
     }

@@ -26,11 +26,13 @@ fn start_server_with(
     let procs = Arc::new(Procs::new());
     let db = Arc::new(Db::open_at(&dir.path().join("terp.db")).unwrap());
     let attention = Attention::new(procs.clone(), db.clone(), sink.clone());
+    let workflows = terp_core::workflows::Workflows::new(db.clone(), sink.clone());
     let core = Arc::new(Core {
         db,
         procs: procs.clone(),
         sink,
         attention,
+        workflows,
     });
     let path = socket_in(dir);
     let listener = ListenerOptions::new()

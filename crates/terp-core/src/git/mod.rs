@@ -1,4 +1,5 @@
 //! Git operations — branch, status, ahead/behind, log, remote, worktrees, diffs.
+pub mod delta;
 mod diff;
 mod stack_detect;
 

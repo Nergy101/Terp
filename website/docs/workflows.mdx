@@ -1,0 +1,107 @@
+---
+id: workflows
+title: Workflows
+sidebar_position: 6
+---
+
+import SceneHeader from '@site/src/components/SceneHeader';
+
+<SceneHeader scene="hightide">
+Workflows chain agents together: a named sequence of steps in one worktree, or a race that runs one prompt through several agents at once.
+</SceneHeader>
+
+Define workflows in `~/.terp/config.toml` (or with the form in **Settings → Workflows**), then start them from **Plan → Workflow**, the command palette (`⌘K`), or the CLI (`terp workflow run …`).
+
+## Sequences
+
+Each step is an agent session. Steps share one worktree and branch, and each step's prompt can use a handoff packet from the previous step — its diffstat, commits and final screen.
+
+```toml
+[[workflows]]
+name = "review-fix"
+description = "Claude implements, Codex reviews, Claude applies the review"
+
+[[workflows.steps]]
+role = "implement"
+agent = "claude"
+prompt = "Implement:\n\n{goal}\n\n{context}"
+
+[[workflows.steps]]
+role = "review"
+agent = "codex"
+prompt = """
+Review the changes for: {goal}
+
+Commits since the previous step:
+{prev_commits}
+
+Diffstat:
+{prev_diffstat}
+
+Report blocking issues first, then nits. Do not edit files.
+"""
+
+[[workflows.steps]]
+role = "apply-review"
+agent = "claude"
+args = "--model opus"
+```
+
+If a step has no `prompt`, built-in skeletons keyed by `role` are used (`implement`, `review`, `apply-review`, `test-fix`, `plan`).
+
+Step options: `agent` (empty = the folder's configured agent), `fan_out_agents` (run this step concurrently with several agents, e.g. multiple reviewers), `advance`, `mode` (agent-mode override), `args`, `verify` (a shell command that gates the step; its output is captured), `on_fail = "retry-once"` (send a fix prompt to the same agent once when verify fails), `timeout_mins` (default 60), `idle_secs` (default 30), and `session = "continue"` (write into the previous step's session instead of spawning a fresh one).
+
+## When is a step "done"?
+
+Agent sessions are interactive terminals — they don't exit when the work is finished. Terp watches for, in order of strength:
+
+1. an explicit lifecycle hook (`terp signal $TERP_SESSION_ID done`),
+2. the session process exiting,
+3. sustained silence (default 30 s) with no busy indicator and no pending question.
+
+With `advance = "gate"` (the default) Terp only *surfaces* the step as ready — you review the diff and press **Continue** in the run card. With `advance = "auto"` a strong signal advances immediately. A step that is flagged "needs you" never advances: answer its questions in its own session first, then Continue. Steps that run too long pause at the gate with their session untouched.
+
+## Template variables
+
+| Variable | What it holds |
+| --- | --- |
+| `{goal}` | The run's goal (or ticket title) |
+| `{ticket}` | Ticket number, empty for free-text goals |
+| `{branch}` / `{worktree}` | Run branch / worktree path |
+| `{context}` | Ticket/context bundle, or repo docs, recent log and status |
+| `{agent}` / `{role}` | The current step's agent and role |
+| `{prev_diffstat}` | Files and +/- since the previous step |
+| `{prev_commits}` | Commits since the previous step |
+| `{prev_screen}` / `{prev_screens}` | Tail of the previous step's terminal |
+| `{prev_summary}` | One-paragraph summary of the previous step |
+| `{verify_output}` | Tail of the previous step's verify command |
+
+Unknown variables are rejected when the workflow is defined, never silently empty.
+
+## Races
+
+A race runs the same prompt through several agents concurrently, each in its own worktree on its own branch (`<base>-<agent>`):
+
+```toml
+[[workflows]]
+name = "ab-fix"
+kind = "race"
+agents = ["claude", "codex", "vibe"]
+prompt = "Fix the failing redirect:\n\n{goal}"
+```
+
+When the lanes finish, the run card shows each lane's diff side by side. **Keep lane** marks a winner, **Cherry-pick onto base** applies that lane's commits to the main checkout, and **Discard lane** removes its worktree (the branch stays, for `git branch -d` when you're ready).
+
+## From the CLI
+
+```bash
+terp workflow list
+terp workflow run review-fix --goal "Fix the login redirect"
+terp workflow run ab-fix --ticket NER-123
+terp workflow status            # all runs
+terp workflow wait <run>        # exit 0 completed · 10 needs you · 124 timeout
+terp workflow cancel <run>      # session keeps running unless --kill
+terp workflow cherry-pick <run> <agent>
+```
+
+Runs persist in `terp.db`. If the app restarts mid-run, the run reappears paused — resume the step's agent conversation, skip the step, or cancel the run from the run card.

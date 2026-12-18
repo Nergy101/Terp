@@ -14,11 +14,13 @@ fn core_in(dir: &std::path::Path) -> Core {
     let db = Arc::new(Db::open_at(&dir.join("terp.db")).unwrap());
     let sink = Arc::new(NoopSink);
     let attention = Attention::new(procs.clone(), db.clone(), sink.clone());
+    let workflows = terp_core::workflows::Workflows::new(db.clone(), sink.clone());
     Core {
         db,
         procs,
         sink,
         attention,
+        workflows,
     }
 }
 

@@ -43,6 +43,48 @@ impl Db {
             CREATE TABLE IF NOT EXISTS keyvals (
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS workflow_runs (
+                id TEXT PRIMARY KEY,
+                workflow TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                state TEXT NOT NULL,
+                project_path TEXT NOT NULL,
+                root_key TEXT,
+                branch TEXT NOT NULL,
+                worktree_path TEXT NOT NULL,
+                base_branch TEXT,
+                base_head TEXT,
+                winner_lane TEXT,
+                goal TEXT NOT NULL,
+                ticket TEXT,
+                context TEXT NOT NULL DEFAULT '',
+                config_snapshot TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS workflow_steps (
+                run_id TEXT NOT NULL,
+                idx INTEGER NOT NULL,
+                group_idx INTEGER NOT NULL DEFAULT 0,
+                def_idx INTEGER NOT NULL DEFAULT 0,
+                role TEXT,
+                agent TEXT NOT NULL,
+                lane TEXT,
+                session_id INTEGER,
+                conversation_id TEXT,
+                branch TEXT,
+                worktree_path TEXT NOT NULL DEFAULT '',
+                baseline_head TEXT,
+                state TEXT NOT NULL,
+                detail TEXT,
+                verify_output TEXT,
+                verify_ok INTEGER,
+                retried INTEGER NOT NULL DEFAULT 0,
+                summary TEXT,
+                started_at INTEGER,
+                ended_at INTEGER,
+                PRIMARY KEY (run_id, idx)
             );",
         )?;
         // Added after the first release; fails harmlessly when the column already exists.
@@ -192,6 +234,184 @@ impl Db {
         } else {
             Ok(None)
         }
+    }
+
+    // ---- workflow runs (crates/terp-core/src/workflows.rs) ----------------------------------
+
+    pub fn insert_workflow_run(&self, run: &crate::workflows::WorkflowRun) -> Result<()> {
+        let conn = self.lock();
+        conn.execute(
+            "INSERT INTO workflow_runs (id,workflow,kind,state,project_path,root_key,branch,worktree_path,base_branch,base_head,winner_lane,goal,ticket,context,config_snapshot,created_at,updated_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)
+             ON CONFLICT(id) DO UPDATE SET workflow=?2,kind=?3,state=?4,project_path=?5,root_key=?6,branch=?7,worktree_path=?8,base_branch=?9,base_head=?10,winner_lane=?11,goal=?12,ticket=?13,context=?14,config_snapshot=?15,created_at=?16,updated_at=?17",
+            params![
+                run.id, run.workflow, run.kind, run.state, run.project_path, run.root_key,
+                run.branch, run.worktree_path, run.base_branch, run.base_head, run.winner_lane,
+                run.goal, run.ticket, run.context, run.config_snapshot, run.created_at,
+                run.updated_at
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn insert_workflow_step(&self, step: &crate::workflows::WorkflowStepRun) -> Result<()> {
+        let conn = self.lock();
+        conn.execute(
+            "INSERT INTO workflow_steps (run_id,idx,group_idx,def_idx,role,agent,lane,session_id,conversation_id,branch,worktree_path,baseline_head,state,detail,verify_output,verify_ok,retried,summary,started_at,ended_at)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20)
+             ON CONFLICT(run_id,idx) DO UPDATE SET group_idx=?3,def_idx=?4,role=?5,agent=?6,lane=?7,session_id=?8,conversation_id=?9,branch=?10,worktree_path=?11,baseline_head=?12,state=?13,detail=?14,verify_output=?15,verify_ok=?16,retried=?17,summary=?18,started_at=?19,ended_at=?20",
+            params![
+                step.run_id,
+                step.idx as i64,
+                step.group_idx as i64,
+                step.def_idx as i64,
+                step.role,
+                step.agent,
+                step.lane,
+                step.session_id.map(|id| id as i64),
+                step.conversation_id,
+                step.branch,
+                step.worktree_path,
+                step.baseline_head,
+                step.state,
+                step.detail,
+                step.verify_output,
+                step.verify_ok.map(|ok| ok as i64),
+                step.retried as i64,
+                step.summary,
+                step.started_at,
+                step.ended_at,
+            ],
+        )?;
+        Ok(())
+    }
+
+    fn workflow_row(row: &rusqlite::Row<'_>) -> Result<crate::workflows::WorkflowRun> {
+        Ok(crate::workflows::WorkflowRun {
+            id: row.get(0)?,
+            workflow: row.get(1)?,
+            kind: row.get(2)?,
+            state: row.get(3)?,
+            project_path: row.get(4)?,
+            root_key: row.get(5)?,
+            branch: row.get(6)?,
+            worktree_path: row.get(7)?,
+            base_branch: row.get(8)?,
+            base_head: row.get(9)?,
+            winner_lane: row.get(10)?,
+            goal: row.get(11)?,
+            ticket: row.get(12)?,
+            context: row.get(13)?,
+            config_snapshot: row.get(14)?,
+            created_at: row.get(15)?,
+            updated_at: row.get(16)?,
+            steps: Vec::new(),
+        })
+    }
+
+    const WORKFLOW_COLS: &'static str = "id,workflow,kind,state,project_path,root_key,branch,worktree_path,base_branch,base_head,winner_lane,goal,ticket,context,config_snapshot,created_at,updated_at";
+
+    pub fn workflow_run(&self, id: &str) -> Result<Option<crate::workflows::WorkflowRun>> {
+        let conn = self.lock();
+        let mut run = {
+            let mut stmt = conn.prepare(&format!(
+                "SELECT {} FROM workflow_runs WHERE id=?1",
+                Self::WORKFLOW_COLS
+            ))?;
+            let mut rows = stmt.query(params![id])?;
+            match rows.next()? {
+                Some(row) => Self::workflow_row(row)?,
+                None => return Ok(None),
+            }
+        };
+        run.steps = Self::workflow_steps(&conn, id)?;
+        Ok(Some(run))
+    }
+
+    pub fn workflow_runs(
+        &self,
+        project_path: Option<&str>,
+    ) -> Result<Vec<crate::workflows::WorkflowRun>> {
+        let conn = self.lock();
+        let sql = match project_path {
+            Some(_) => format!(
+                "SELECT {} FROM workflow_runs WHERE project_path=?1 ORDER BY created_at DESC LIMIT 50",
+                Self::WORKFLOW_COLS
+            ),
+            None => format!(
+                "SELECT {} FROM workflow_runs ORDER BY created_at DESC LIMIT 50",
+                Self::WORKFLOW_COLS
+            ),
+        };
+        let mut stmt = conn.prepare(&sql)?;
+        let mut runs: Vec<crate::workflows::WorkflowRun> = Vec::new();
+        if let Some(project) = project_path {
+            let mut rows = stmt.query(params![project])?;
+            while let Some(row) = rows.next()? {
+                runs.push(Self::workflow_row(row)?);
+            }
+        } else {
+            let mut rows = stmt.query([])?;
+            while let Some(row) = rows.next()? {
+                runs.push(Self::workflow_row(row)?);
+            }
+        }
+        for run in &mut runs {
+            run.steps = Self::workflow_steps(&conn, &run.id)?;
+        }
+        Ok(runs)
+    }
+
+    /// Runs that were live when the app stopped (state running/paused-gate).
+    pub fn active_workflow_runs(&self) -> Result<Vec<crate::workflows::WorkflowRun>> {
+        let conn = self.lock();
+        let mut stmt = conn.prepare(&format!(
+            "SELECT {} FROM workflow_runs WHERE state IN ('running','paused-gate') ORDER BY created_at",
+            Self::WORKFLOW_COLS
+        ))?;
+        let mut runs: Vec<crate::workflows::WorkflowRun> = Vec::new();
+        let mut rows = stmt.query([])?;
+        while let Some(row) = rows.next()? {
+            runs.push(Self::workflow_row(row)?);
+        }
+        for run in &mut runs {
+            run.steps = Self::workflow_steps(&conn, &run.id)?;
+        }
+        Ok(runs)
+    }
+
+    fn workflow_steps(
+        conn: &Connection,
+        run_id: &str,
+    ) -> Result<Vec<crate::workflows::WorkflowStepRun>> {
+        let mut stmt = conn.prepare(
+            "SELECT run_id,idx,group_idx,def_idx,role,agent,lane,session_id,conversation_id,branch,worktree_path,baseline_head,state,detail,verify_output,verify_ok,retried,summary,started_at,ended_at FROM workflow_steps WHERE run_id=?1 ORDER BY idx",
+        )?;
+        let rows = stmt.query_map(params![run_id], |row| {
+            Ok(crate::workflows::WorkflowStepRun {
+                run_id: row.get(0)?,
+                idx: row.get::<_, i64>(1)? as usize,
+                group_idx: row.get::<_, i64>(2)? as usize,
+                def_idx: row.get::<_, i64>(3)? as usize,
+                role: row.get(4)?,
+                agent: row.get(5)?,
+                lane: row.get(6)?,
+                session_id: row.get::<_, Option<i64>>(7)?.map(|id| id as u64),
+                conversation_id: row.get(8)?,
+                branch: row.get(9)?,
+                worktree_path: row.get(10)?,
+                baseline_head: row.get(11)?,
+                state: row.get(12)?,
+                detail: row.get(13)?,
+                verify_output: row.get(14)?,
+                verify_ok: row.get::<_, Option<i64>>(15)?.map(|v| v != 0),
+                retried: row.get::<_, i64>(16)? != 0,
+                summary: row.get(17)?,
+                started_at: row.get(18)?,
+                ended_at: row.get(19)?,
+            })
+        })?;
+        Ok(rows.collect::<std::result::Result<_, _>>()?)
     }
 
     #[allow(dead_code)]

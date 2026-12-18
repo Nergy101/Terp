@@ -34,6 +34,12 @@ Run `terp doctor` to check that the command, the app and the socket work togethe
 | `terp send <id> <text> [--enter]` | Type into a session, for example to answer a question |
 | `terp wait [target] [--any] [--timeout S]` | Wait until an agent needs you or has finished |
 | `terp kill <id> [-y]` | Stop a session (asks first unless `-y`) |
+| `terp workflow list` | List configured [workflows](./workflows.mdx) |
+| `terp workflow run <name> [--goal TEXT \| --ticket N] [--cwd DIR]` | Start a workflow run |
+| `terp workflow status [run]` | Show workflow runs |
+| `terp workflow wait <run> [--timeout S]` | Wait until a run completes or pauses needing you |
+| `terp workflow cancel <run> [--kill]` | Cancel a run (session keeps running unless `--kill`) |
+| `terp workflow cherry-pick <run> <agent>` | Cherry-pick a winning race lane onto the base |
 | `terp prompt` | A short segment for your shell prompt, read from a status file in a few milliseconds |
 | `terp doctor` | Check the installation |
 | `terp completions <shell>` | Completions for bash, zsh, fish, elvish or powershell |

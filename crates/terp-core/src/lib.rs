@@ -29,6 +29,7 @@ pub mod sessions;
 pub mod stacks;
 pub mod status;
 pub mod summarize;
+pub mod workflows;
 pub mod worktrees;
 
 use events::EventSink;
@@ -40,6 +41,8 @@ pub struct Core {
     pub sink: Arc<dyn EventSink>,
     /// Decides which agent sessions need the user; shared so every frontend sees the same answer.
     pub attention: Arc<attention::Attention>,
+    /// Multi-agent workflow runs (sequences + races); started via `workflows::Workflows::start`.
+    pub workflows: Arc<workflows::Workflows>,
 }
 
 /// Debug helper for `examples/scan.rs`.

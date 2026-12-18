@@ -6,8 +6,10 @@
 //!     mode and opens Sessions.
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles, Ticket, Play, Loader2, GitBranch } from "@/shell/icons";
+import { Sparkles, Ticket, Play, Loader2, GitBranch, Workflow } from "@/shell/icons";
 import { api, type BeginWorkResult, type TicketResult } from "@/lib/tauri";
+import { firstLiveSessionId, workflowSummary } from "@/lib/workflows";
+import { WorkflowRuns } from "@/views/WorkflowRuns";
 import { PathSuggestions } from "@/shell/PathSuggestions";
 import { usePathCompletion } from "@/shell/usePathCompletion";
 import { useTerp } from "@/store";
@@ -16,7 +18,7 @@ import { shortcutLabelFor } from "@/lib/shortcut";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { EmptyState } from "@/shell/EmptyState";
 
-type Mode = "ticket" | "prompt";
+type Mode = "ticket" | "prompt" | "workflow";
 
 const PLAN_SEND_DEFINITION = SHORTCUT_DEFINITIONS.find((definition) => definition.id === "plan-send")!;
 
@@ -29,6 +31,9 @@ export function Plan() {
     setPlanSession,
     setFocusSessionId,
     shortcutBindings,
+    pendingWorkflow,
+    setPendingWorkflow,
+    pushToast,
   } = useTerp();
   const planSession = selectedProject
     ? (Object.values(planSessions)
@@ -37,6 +42,21 @@ export function Plan() {
     : null;
   const qc = useQueryClient();
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
+  const { data: workflows } = useQuery({
+    queryKey: ["workflows"],
+    queryFn: () => api.listWorkflows(),
+  });
+  const [wfName, setWfName] = useState("");
+  const [wfSource, setWfSource] = useState<"goal" | "ticket">("goal");
+
+  // Palette → "Run workflow: …" lands here with the workflow preselected.
+  useEffect(() => {
+    if (pendingWorkflow) {
+      setMode("workflow");
+      setWfName(pendingWorkflow);
+      setPendingWorkflow(null);
+    }
+  }, [pendingWorkflow, setPendingWorkflow]);
   const [mode, setMode] = useState<Mode>("ticket");
   const [ticket, setTicket] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -175,6 +195,34 @@ export function Plan() {
     await startPlanning(text);
   };
 
+  const onWorkflowSubmit = async () => {
+    const name = wfName.trim();
+    if (!name || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const run = await api.startWorkflow({
+        workflow: name,
+        project_path: selectedProject.path,
+        goal: wfSource === "goal" ? prompt.trim() || null : null,
+        ticket: wfSource === "ticket" ? ticket.trim() || null : null,
+        root_key: rootEntry?.[0],
+      });
+      const sid = firstLiveSessionId(run);
+      if (sid != null) setFocusSessionId(sid);
+      qc.invalidateQueries({ queryKey: ["workflow-runs", selectedProject.path] });
+      qc.invalidateQueries({ queryKey: ["sessions"] });
+      pushToast(`Workflow ${name} started`, "ok");
+      setFocusTab("sessions");
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const selectedWorkflow = workflows?.find((w) => w.name === wfName) ?? workflows?.[0] ?? null;
+
   return (
     <div className="max-w-[820px] space-y-4">
       {/* Header */}
@@ -214,6 +262,16 @@ export function Plan() {
         >
           <Sparkles size={12} className="inline mr-1.5 -mt-0.5" />
           Free prompt
+        </button>
+        <button
+          className={`px-3 py-1.5 text-[14px] transition-colors border-l border-border ${
+            mode === "workflow" ? "bg-accent-soft text-accent" : "text-muted hover:text-text"
+          }`}
+          onClick={() => setMode("workflow")}
+          title="Run a configured multi-agent workflow (sequence or race)"
+        >
+          <Workflow size={12} className="inline mr-1.5 -mt-0.5" />
+          Workflow
         </button>
       </div>
 
@@ -335,7 +393,7 @@ export function Plan() {
             </div>
           )}
         </div>
-      ) : (
+      ) : mode === "prompt" ? (
         <div className="card p-3.5 space-y-2.5">
           <label className="block text-[12.5px] uppercase tracking-[0.07em] text-faint font-semibold">
             What do you want to plan?
@@ -389,7 +447,112 @@ export function Plan() {
             </button>
           </div>
         </div>
+      ) : (
+        <div className="card p-3.5 space-y-2.5">
+          <label className="block text-[12.5px] uppercase tracking-[0.07em] text-faint font-semibold">
+            Workflow
+          </label>
+          <select
+            value={selectedWorkflow?.name ?? ""}
+            onChange={(e) => setWfName(e.target.value)}
+            className="bg-panel2 border border-border rounded-sm text-[13px] text-text px-1.5 py-1 outline-none hover:border-border-strong w-full"
+          >
+            {(workflows ?? []).map((w) => (
+              <option key={w.name} value={w.name}>
+                {w.name} ({w.kind})
+              </option>
+            ))}
+          </select>
+          {selectedWorkflow?.description && (
+            <p className="text-[12.5px] text-dim">{selectedWorkflow.description}</p>
+          )}
+          {selectedWorkflow && (
+            <p className="text-[12.5px] text-faint">
+              {selectedWorkflow.kind === "race"
+                ? `Race: ${selectedWorkflow.agents.join(" vs ")} — same prompt, twin worktrees, compare the diffs below`
+                : selectedWorkflow.steps
+                    .map((s) => `${s.role || "step"}${s.agent ? ` · ${s.agent}` : ""}`)
+                    .join("  →  ")}
+              {"  ·  advance: "}
+              {selectedWorkflow.advance}
+            </p>
+          )}
+          {selectedWorkflow?.error && (
+            <p className="text-[12.5px] text-warn">Invalid workflow: {selectedWorkflow.error}</p>
+          )}
+          {(!workflows || workflows.length === 0) && (
+            <p className="text-[12.5px] text-dim">
+              No workflows defined yet — add <span className="mono">[[workflows]]</span> to{" "}
+              <span className="mono">~/.terp/config.toml</span> or use Settings → Workflows.
+            </p>
+          )}
+          <div className="inline-flex border border-border rounded-sm overflow-hidden">
+            <button
+              className={`px-2.5 py-1 text-[12.5px] transition-colors ${
+                wfSource === "goal" ? "bg-accent-soft text-accent" : "text-muted hover:text-text"
+              }`}
+              onClick={() => setWfSource("goal")}
+            >
+              Goal text
+            </button>
+            <button
+              className={`px-2.5 py-1 text-[12.5px] transition-colors border-l border-border ${
+                wfSource === "ticket" ? "bg-accent-soft text-accent" : "text-muted hover:text-text"
+              }`}
+              onClick={() => setWfSource("ticket")}
+            >
+              Ticket number
+            </button>
+          </div>
+          {wfSource === "goal" ? (
+            <textarea
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              rows={3}
+              placeholder="e.g. Fix the login redirect loop"
+              className="w-full bg-input border border-border rounded-sm px-2.5 py-2 text-[14px] text-text outline-none focus:border-accent/50 resize-y leading-relaxed"
+            />
+          ) : (
+            <input
+              value={ticket}
+              onChange={(e) => setTicket(e.target.value)}
+              placeholder={tracker === "azure-devops" ? "162352" : "NER-123 or 162352"}
+              className="w-full bg-input border border-border rounded-sm px-2.5 py-1.5 mono text-[14px] text-text outline-none focus:border-accent/50"
+            />
+          )}
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[12.5px] text-dim">
+              Steps run in one worktree (races: one per lane). Gate steps pause for your Continue; agent
+              questions are answered in the step's own session.
+            </p>
+            <button
+              className="btn-primary inline-flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+              disabled={
+                busy ||
+                !selectedWorkflow ||
+                !!selectedWorkflow.error ||
+                (wfSource === "goal" ? !prompt.trim() : !ticket.trim())
+              }
+              onClick={onWorkflowSubmit}
+            >
+              {busy ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
+              Start workflow
+            </button>
+          </div>
+          {selectedWorkflow && (
+            <p className="text-[11.5px] text-faint">
+              {workflowSummary({
+                name: selectedWorkflow.name,
+                kind: selectedWorkflow.kind as "race",
+                agents: selectedWorkflow.agents,
+                steps: selectedWorkflow.steps.map((s) => ({ role: s.role, agent: s.agent })),
+              })}
+            </p>
+          )}
+        </div>
       )}
+
+      <WorkflowRuns projectPath={selectedProject.path} showEmpty={mode === "workflow"} />
 
       {error && <div className="text-danger text-[13.5px]">{error}</div>}
 

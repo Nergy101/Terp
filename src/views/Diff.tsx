@@ -48,9 +48,8 @@ function HunkLines({ hunk }: { hunk: { header: string; lines: string[] } }) {
   );
 }
 
-export function Diff() {
-  const { selectedProject, selectedRoot } = useTerp();
-  const cwd = selectedProject?.path ?? null;
+/** Diff tab body for an explicit directory (selected project, or a workflow race lane). */
+export function DiffInner({ cwd }: { cwd: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [baseOverride, setBaseOverride] = useState<string | null>(null);
 
@@ -89,14 +88,10 @@ export function Diff() {
     enabled: !!cwd && !!selected,
   });
 
-  if (!selectedProject) {
+  if (!cwd) {
     return (
       <div className="h-full flex items-center justify-center p-4">
-        <EmptyState>
-          {selectedRoot
-            ? "This is a folder root — pick a project in the sidebar to see its diff."
-            : "Select a project to see its diff."}
-        </EmptyState>
+        <EmptyState>Select a project to see its diff.</EmptyState>
       </div>
     );
   }
@@ -220,4 +215,20 @@ export function Diff() {
       )}
     </div>
   );
+}
+
+export function Diff() {
+  const { selectedProject, selectedRoot } = useTerp();
+  if (!selectedProject) {
+    return (
+      <div className="h-full flex items-center justify-center p-4">
+        <EmptyState>
+          {selectedRoot
+            ? "This is a folder root — pick a project in the sidebar to see its diff."
+            : "Select a project to see its diff."}
+        </EmptyState>
+      </div>
+    );
+  }
+  return <DiffInner cwd={selectedProject.path} />;
 }

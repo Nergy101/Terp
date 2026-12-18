@@ -319,6 +319,10 @@ interface TerpState {
   focusSessionId: number | null;
   setFocusSessionId: (id: number | null) => void;
 
+  // Workflow picked in the command palette; the Plan tab consumes (and clears) it.
+  pendingWorkflow: string | null;
+  setPendingWorkflow: (name: string | null) => void;
+
   // Toast notifications (bottom-right status strip).
   toasts: Toast[];
   pushToast: (text: string, kind?: ToastKind, actions?: ToastAction[]) => void;
@@ -542,6 +546,9 @@ export const useTerp = create<TerpState>((set, get) => ({
 
   focusSessionId: null,
   setFocusSessionId: (focusSessionId) => set({ focusSessionId }),
+
+  pendingWorkflow: null,
+  setPendingWorkflow: (pendingWorkflow) => set({ pendingWorkflow }),
 
   toasts: [],
   pushToast: (text, kind = "info", actions) =>

@@ -7,6 +7,7 @@ mod render;
 mod splash;
 mod style;
 mod wait;
+mod workflow;
 
 use std::process::ExitCode;
 use std::time::Duration;
@@ -126,8 +127,61 @@ enum Command {
     Prompt,
     /// Check that the app, the socket and the CLI work together
     Doctor,
+    /// Multi-agent workflows: sequences of agent steps, or races between agents
+    Workflow {
+        #[command(subcommand)]
+        action: WorkflowAction,
+    },
     /// Print a shell completion script
     Completions { shell: Shell },
+}
+
+#[derive(Subcommand)]
+pub enum WorkflowAction {
+    /// List configured workflows
+    List,
+    /// Start a workflow run (in the git root of the current folder unless --cwd)
+    Run {
+        /// Workflow name from `[[workflows]]` in ~/.terp/config.toml
+        name: String,
+        /// Goal text (required unless --ticket)
+        #[arg(long)]
+        goal: Option<String>,
+        /// Ticket number to begin from (sequence workflows; sets up branch + context)
+        #[arg(long)]
+        ticket: Option<String>,
+        /// Folder to run in (default: the git root of the current folder)
+        #[arg(long)]
+        cwd: Option<std::path::PathBuf>,
+    },
+    /// Show workflow runs (or one run by id/prefix)
+    Status {
+        /// Run id or unique prefix
+        run: Option<String>,
+    },
+    /// Wait until a run completes or pauses needing you (exit 10 needs you, 124 timeout)
+    Wait {
+        /// Run id or unique prefix
+        run: String,
+        /// Give up after this many seconds
+        #[arg(long, value_name = "SECONDS")]
+        timeout: Option<u64>,
+    },
+    /// Cancel a run (its session keeps running unless --kill)
+    Cancel {
+        /// Run id or unique prefix
+        run: String,
+        /// Also stop the run's live agent session
+        #[arg(long)]
+        kill: bool,
+    },
+    /// Cherry-pick a winning race lane's commits onto the run's base
+    CherryPick {
+        /// Run id or unique prefix
+        run: String,
+        /// Winning lane (agent name)
+        agent: String,
+    },
 }
 
 fn now_ms() -> i64 {
@@ -195,6 +249,7 @@ pub fn run() -> ExitCode {
         Some(Command::Kill { id, yes }) => {
             control::exit_code(control::kill(id, yes, style, cli.no_launch))
         }
+        Some(Command::Workflow { action }) => workflow::dispatch(&cli, action),
         Some(Command::Prompt) => prompt(),
         Some(Command::Doctor) => doctor_cmd(&cli, style),
         Some(Command::Completions { shell }) => {

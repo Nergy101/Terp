@@ -14,6 +14,7 @@ import { AgentModesSection } from "@/views/AgentModes";
 import { OpenWithAgentsSection } from "@/views/OpenWithAgents";
 import { ShortcutSettings } from "@/views/ShortcutSettings";
 import { WrappedSection } from "@/views/WrappedSettings";
+import { WorkflowsSection } from "@/views/WorkflowsSettings";
 import { availableAgents, useAgentDetection } from "@/lib/agentDetection";
 import { useTerp } from "@/store";
 
@@ -398,6 +399,9 @@ export function Settings() {
 
             {/* Open with — persisted agent choices for New tab and right-click menus */}
             <OpenWithAgentsSection />
+
+            {/* Workflows — multi-agent sequences and races */}
+            <WorkflowsSection />
 
             {/* Wrapped — the yearly stats reel's local data */}
             <WrappedSection />

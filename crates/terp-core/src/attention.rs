@@ -783,6 +783,11 @@ impl Attention {
         self.lock().tracker.flagged()
     }
 
+    /// Why a session is flagged, if it is (prompt / permission / finished / quiet / hook).
+    pub fn reason(&self, id: u64) -> Option<AttentionReason> {
+        self.lock().tracker.reason(id)
+    }
+
     /// The user looks at `session` (a focused window on the Sessions tab), or at nothing.
     /// With no window (CLI only) nothing is watched.
     pub fn set_watched(&self, session: Option<u64>, window_focused: bool) {

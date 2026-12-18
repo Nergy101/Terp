@@ -16,6 +16,38 @@ pub fn validate_branch(branch: &str) -> Result<(), String> {
     }
 }
 
+/// Create the worktree for `branch`, or reuse the existing one if that branch
+/// is already checked out somewhere. Returns (absolute path, reused?).
+pub fn ensure(repo: &Path, branch: &str) -> Result<(PathBuf, bool), String> {
+    validate_branch(branch)?;
+    if let Ok(trees) = crate::git::list_worktrees(repo) {
+        if let Some(t) = trees.iter().find(|t| t.branch == branch) {
+            let path = PathBuf::from(&t.path)
+                .canonicalize()
+                .unwrap_or_else(|_| PathBuf::from(&t.path));
+            return Ok((path, true));
+        }
+    }
+    Ok((create(repo, branch)?, false))
+}
+
+/// Create a worktree on a fresh branch derived from `desired`: if that branch
+/// already exists, suffixes `-2`, `-3`, … are tried. Returns (path, branch used).
+/// Used for race lanes, which must never silently share a branch.
+pub fn create_unique(repo: &Path, desired: &str) -> Result<(PathBuf, String), String> {
+    validate_branch(desired)?;
+    let mut candidate = desired.to_string();
+    for n in 2..=50u32 {
+        match create(repo, &candidate) {
+            Ok(path) => return Ok((path, candidate)),
+            Err(_) => candidate = format!("{desired}-{n}"),
+        }
+    }
+    Err(format!(
+        "could not create a fresh branch near {desired:?} (already exists?)"
+    ))
+}
+
 /// `git worktree add -b <branch> ../<branch> HEAD`; returns the new worktree's absolute path.
 pub fn create(repo: &Path, branch: &str) -> Result<PathBuf, String> {
     validate_branch(branch)?;

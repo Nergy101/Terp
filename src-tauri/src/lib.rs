@@ -162,13 +162,16 @@ pub fn run() {
             app.manage(stats);
             app.manage(tracker);
 
+            let workflows = terp_core::workflows::Workflows::new(db.clone(), sink.clone());
             let core = Arc::new(Core {
                 db: db.clone(),
                 procs: procs.clone(),
                 sink,
                 attention,
+                workflows,
             });
             app.manage(core.clone());
+            terp_core::workflows::Workflows::start(core.clone());
             if let Err(e) = ipc::server::start(core.clone()) {
                 eprintln!("[terp] command-line socket unavailable: {e}");
             }
@@ -322,6 +325,18 @@ pub fn run() {
             commands::stats::stats_summary,
             commands::stats::export_stats,
             commands::stats::wipe_stats,
+            commands::workflows::list_workflows,
+            commands::workflows::start_workflow,
+            commands::workflows::list_workflow_runs,
+            commands::workflows::get_workflow_run,
+            commands::workflows::advance_workflow,
+            commands::workflows::skip_workflow_step,
+            commands::workflows::resume_workflow_step,
+            commands::workflows::cancel_workflow,
+            commands::workflows::keep_workflow_lane,
+            commands::workflows::discard_workflow_lane,
+            commands::workflows::cherry_pick_workflow,
+            commands::workflows::set_workflows,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Terp");

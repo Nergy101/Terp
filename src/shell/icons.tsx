@@ -86,4 +86,5 @@ export {
   Ticket,
   Volume2,
   VolumeX,
+  Workflow,
 } from "lucide-react";
