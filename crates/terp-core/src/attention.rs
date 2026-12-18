@@ -15,7 +15,6 @@ use serde::{Deserialize, Serialize};
 use crate::common::root_key_for;
 use crate::db::Db;
 use crate::events::EventSink;
-use crate::foreground::is_agent_cli;
 use crate::procs::{AgentSession, SessionStatus, SharedProcs};
 use crate::summarize;
 
@@ -459,7 +458,7 @@ impl Attention {
         self.procs
             .list()
             .into_iter()
-            .filter(|s| s.status == SessionStatus::Running && is_agent_cli(&s.cli))
+            .filter(|s| s.status == SessionStatus::Running && s.is_agent)
             .collect()
     }
 
@@ -518,7 +517,7 @@ fn summary_agent_for(session: &AgentSession) -> String {
             .and_then(|root| root.agent)
     });
     configured.unwrap_or_else(|| {
-        if is_agent_cli(&session.cli) {
+        if session.is_agent {
             session.cli.clone()
         } else {
             "claude".to_string()

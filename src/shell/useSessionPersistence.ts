@@ -12,7 +12,7 @@ const POLL_MS = 1500;
 
 /** Re-spawn one remembered session. Without a pinned conversation only the first agent per (cli, folder) can resume: `--continue` always picks that folder's latest conversation. */
 async function respawn(saved: SavedSession, resumedAgents: Set<string>): Promise<void> {
-  if (!isAgentCli(saved.cli)) {
+  if (!(saved.is_agent ?? isAgentCli(saved.cli))) {
     await api.spawnAgent(saved.cli, saved.cwd, ["-l"], saved.goal ?? undefined);
     return;
   }

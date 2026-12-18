@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Folder, Pencil, Play, Plus, Sparkles, Trash2 } from "@/shell/icons";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { api, trackEvent, type CommandPreset, type ProjectInfo } from "@/lib/tauri";
-import { agentsWithExtras } from "@/lib/agentCatalog";
+import { availableAgents, useAgentDetection } from "@/lib/agentDetection";
 import { agentForRoot } from "@/lib/agents";
 import {
   folderCommandScript,
@@ -41,9 +41,10 @@ export function HomeQuickActions({ projects }: { projects: ProjectInfo[] }) {
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["presets"], queryFn: api.listPresets });
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
+  const { data: detectedAgents } = useAgentDetection();
   const presets = data ?? [];
   const folders = useMemo(() => folderOptions(projects), [projects]);
-  const agents = agentsWithExtras(cfg?.extra_agents);
+  const agents = availableAgents(cfg, detectedAgents);
 
   /** `null` = form closed; `""` = adding; otherwise the id being edited. */
   const [editingId, setEditingId] = useState<string | null>(null);

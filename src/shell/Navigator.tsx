@@ -27,7 +27,7 @@ import { ProjectLogo } from "@/shell/ProjectLogo";
 import {
   agentForProject,
   agentForRoot,
-  isAgentCli,
+  isAgentSession,
   sessionsForProject,
   sessionsForRoot,
   rootEntryForRoot,
@@ -65,7 +65,7 @@ function CurrentCard() {
     sub = `${rootKey}${p.branch ? ` · ${p.branch}` : ""}`;
     logo = cfg ? agentForProject(cfg, p) : null;
     const mine = sessionsForProject(running, p.path, allPaths);
-    const agents = mine.filter((s) => isAgentCli(s.cli)).length;
+    const agents = mine.filter(isAgentSession).length;
     stats = [
       {
         icon: <span className={`w-2 h-2 rounded-full ${p.dirty ? "bg-warn" : "bg-ok"}`} />,
@@ -90,7 +90,7 @@ function CurrentCard() {
     sub = describeCounts(projects.filter((p) => p.root === root));
     logo = cfg ? agentForRoot(cfg, root) : null;
     const mine = sessionsForRoot(running, root, allPaths);
-    const agents = mine.filter((s) => isAgentCli(s.cli)).length;
+    const agents = mine.filter(isAgentSession).length;
     stats = [
       {
         icon: <Folder size={11} />,
@@ -176,7 +176,7 @@ export function Navigator() {
     const out: Row[] = [];
     for (const [root, projs] of Object.entries(byRoot)) {
       out.push({ kind: "root", root, h: 37 });
-      if (expanded[root] ?? true) {
+      if (expanded[root] ?? false) {
         for (const p of projs) {
           out.push({ kind: "project", p, h: 31 });
           if (selectedProject?.path === p.path) {
@@ -208,12 +208,12 @@ export function Navigator() {
                   >
                     <button
                       className="shrink-0 px-1 py-2 text-faint hover:text-text transition-colors"
-                      title={expanded[root] ?? true ? "Collapse folder" : "Expand folder"}
-                      onClick={() => setExpanded((e) => ({ ...e, [root]: !(e[root] ?? true) }))}
+                      title={expanded[root] ?? false ? "Collapse folder" : "Expand folder"}
+                      onClick={() => setExpanded((e) => ({ ...e, [root]: !(e[root] ?? false) }))}
                     >
                       <ChevronRight
                         size={14}
-                        className={`transition-transform ${expanded[root] ?? true ? "rotate-90" : ""}`}
+                        className={`transition-transform ${expanded[root] ?? false ? "rotate-90" : ""}`}
                       />
                     </button>
                     <button

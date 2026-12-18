@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AGENT_CLIS } from "@/lib/agents";
-import { sessionModelLabel, sessionStatusLabel } from "@/lib/sessionPresentation";
+import { cliDisplayName, sessionModelLabel, sessionStatusLabel } from "@/lib/sessionPresentation";
 
 describe("session presentation", () => {
   it("uses the CLI name and state for every known agent", () => {
@@ -15,6 +15,13 @@ describe("session presentation", () => {
     expect(sessionStatusLabel("/usr/local/bin/vibe", "watching")).toBe("vibe is watching");
     expect(sessionStatusLabel("zsh", "shell")).toBe("shell");
     expect(sessionStatusLabel("zsh", "watching")).toBe("zsh is watching");
+  });
+
+  it("uses the final path segment for Unix and Windows paths", () => {
+    expect(cliDisplayName("/Users/chris/code/api")).toBe("api");
+    expect(cliDisplayName("C:\\Users\\chris\\code\\api")).toBe("api");
+    expect(cliDisplayName("C:\\Users\\chris\\code\\api\\")).toBe("api");
+    expect(cliDisplayName("\\\\server\\share\\api")).toBe("api");
   });
 
   it("shows the explicit model or an honest default", () => {

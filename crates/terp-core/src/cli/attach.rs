@@ -195,6 +195,7 @@ mod tests {
         SessionInfo {
             id,
             agent: agent.into(),
+            is_agent: true,
             cwd: format!("/code/{project}"),
             project: project.into(),
             state: "working".into(),

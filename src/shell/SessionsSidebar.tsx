@@ -7,13 +7,9 @@ import { goIntoSession } from "@/lib/goIntoSession";
 import { killSessionWithConfirmation } from "@/lib/sessionActions";
 import { ProjectLogo } from "@/shell/ProjectLogo";
 import { AgentStateDot, AgentStateLabel } from "@/shell/AgentStateDot";
-import { sessionModelLabel, sessionStatusLabel } from "@/lib/sessionPresentation";
+import { cliDisplayName, sessionModelLabel, sessionStatusLabel } from "@/lib/sessionPresentation";
 import { Trash2 } from "@/shell/icons";
 import { useTerp } from "@/store";
-
-function folderName(cwd: string): string {
-  return cwd.split("/").filter(Boolean).pop() ?? cwd;
-}
 
 function SessionItem({ ranked, current }: { ranked: RankedSession; current: boolean }) {
   const queryClient = useQueryClient();
@@ -25,7 +21,7 @@ function SessionItem({ ranked, current }: { ranked: RankedSession; current: bool
     });
   };
   const statusLabel = sessionStatusLabel(session.cli, state);
-  const modelLabel = sessionModelLabel(session.cli, session.model);
+  const modelLabel = sessionModelLabel(session.cli, session.model, session.is_agent);
 
   return (
     <li
@@ -45,7 +41,7 @@ function SessionItem({ ranked, current }: { ranked: RankedSession; current: bool
         <AgentStateDot state={state} className="w-2.5 h-2.5" />
         <ProjectLogo cwd={session.cwd} agent={session.cli} size={18} className="shrink-0" title={session.cli} />
         <span className="flex flex-col min-w-0 leading-tight">
-          <span className="text-[13.5px] text-text2 truncate">{folderName(session.cwd)}</span>
+          <span className="text-[13.5px] text-text2 truncate">{cliDisplayName(session.cwd)}</span>
           <span className="flex items-center gap-1.5 text-[12px]">
             <AgentStateLabel state={state} label={statusLabel} />
           </span>

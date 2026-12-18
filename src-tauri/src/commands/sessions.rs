@@ -159,6 +159,8 @@ pub async fn clear_history(state: State<'_, AppState>) -> Result<(), String> {
 pub struct SavedSession {
     pub id: u64,
     pub cli: String,
+    #[serde(default)]
+    pub is_agent: Option<bool>,
     pub cwd: String,
     pub goal: Option<String>,
     pub started_at: i64,

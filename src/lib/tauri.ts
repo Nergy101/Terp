@@ -54,6 +54,8 @@ export interface SessionOutput {
 export interface AgentSession {
   id: number;
   cli: string;
+  /** False for shells; optional for compatibility with older cached sessions. */
+  is_agent?: boolean | null;
   cwd: string;
   pid: number | null;
   started_at: number;
@@ -108,6 +110,7 @@ export interface BranchInfo {
 
 export interface HistoryEntry {
   cli: string;
+  is_agent?: boolean | null;
   cwd: string;
   goal: string | null;
   started_at: number;
@@ -164,6 +167,7 @@ export interface TrackersConfig {
 export interface SavedSession {
   id: number;
   cli: string;
+  is_agent?: boolean | null;
   cwd: string;
   goal: string | null;
   started_at: number;
@@ -222,6 +226,8 @@ export interface IconCandidate {
 
 export interface TerpConfig {
   roots: Record<string, RootConfig>;
+  /** False only for a fresh config that still needs first-run folder setup. */
+  onboarding_completed?: boolean | null;
   /** Per-project deviations from the root, keyed by the project's absolute path. */
   projects?: Record<string, ProjectOverride>;
   integrations: Integrations;
@@ -230,6 +236,8 @@ export interface TerpConfig {
   agent_modes?: Record<string, string>;
   /** Agents added from the extended CLI catalog (awesome-cli-coding-agents). */
   extra_agents?: string[];
+  /** Optional executable overrides, keyed by agent ID. */
+  agent_executables?: Record<string, string>;
 }
 
 export interface AgentModeOption {
@@ -266,6 +274,11 @@ export interface AgentModesInfo {
   choices: AgentModeOption[];
   /** User-defined modes for this agent (name + raw CLI args). */
   custom: AgentModeDef[];
+}
+
+export interface DetectedAgent {
+  id: string;
+  executable: string;
 }
 
 export interface PlanWorkResult {
@@ -370,12 +383,17 @@ export const api = {
   getConfigText: () => invoke<string>("get_config_text"),
   saveConfigText: (text: string) => invoke<void>("save_config_text", { text }),
   getConfig: () => invoke<TerpConfig>("get_config"),
+  completeOnboarding: (folders: string[]) => invoke<void>("complete_onboarding", { folders }),
+  detectAgents: (agents: string[]) => invoke<DetectedAgent[]>("detect_agents", { agents }),
   expandRootPath: (key: string) => invoke<string | null>("expand_root_path", { key }),
   agentModeChoices: () => invoke<AgentModesInfo[]>("agent_mode_choices"),
   setAgentMode: (agent: string, mode: string | null) =>
     invoke<void>("set_agent_mode", { agent, mode }),
-  addExtraAgent: (agent: string) => invoke<void>("add_extra_agent", { agent }),
+  addExtraAgent: (agent: string, executable?: string | null) =>
+    invoke<void>("add_extra_agent", { agent, executable: executable ?? null }),
   removeExtraAgent: (agent: string) => invoke<void>("remove_extra_agent", { agent }),
+  setAgentExecutable: (agent: string, executable: string | null) =>
+    invoke<void>("set_agent_executable", { agent, executable }),
   addAgentMode: (agent: string, name: string, args: string) =>
     invoke<void>("add_agent_mode", { agent, name, args }),
   removeAgentMode: (agent: string, name: string) =>

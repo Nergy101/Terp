@@ -53,6 +53,10 @@ describe("isRunningAgent / partitionSessions", () => {
     expect(isRunningAgent({ cli: "claude", status: "exited" })).toBe(false);
     expect(isRunningAgent({ cli: "zsh", status: "running" })).toBe(false);
   });
+  it("uses session metadata for custom agents", () => {
+    expect(isRunningAgent({ cli: "my-agent", status: "running", is_agent: true })).toBe(true);
+    expect(isRunningAgent({ cli: "zsh", status: "running", is_agent: false })).toBe(false);
+  });
   it("partitions into agents and all sessions", () => {
     const list = [
       { cli: "claude", status: "running" as const },
@@ -75,6 +79,10 @@ describe("sessionDotState", () => {
   it("shells running a watcher/polling script show 'watching'", () => {
     expect(sessionDotState({ ...base, cli: "zsh" }, now, false, { 7: true })).toBe("watching");
     expect(sessionDotState({ ...base, cli: "bash" }, now, false, { 7: true })).toBe("watching");
+  });
+  it("honors custom agent metadata", () => {
+    expect(sessionDotState({ ...base, cli: "my-agent", is_agent: true }, now, false)).toBe("working");
+    expect(sessionDotState({ ...base, cli: "zsh", is_agent: false }, now, false)).toBe("shell");
   });
   it("agents keep their cadence states, watching outranks them but not needs-attention", () => {
     expect(sessionDotState({ ...base, cli: "claude" }, now, false)).toBe("working");

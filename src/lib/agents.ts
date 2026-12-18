@@ -36,18 +36,23 @@ export const AGENT_CLIS = [
 /** Is this session running an AI agent CLI (as opposed to a plain shell)? */
 export function isAgentCli(cli: string | null | undefined): boolean {
   if (!cli) return false;
-  const base = cli.split("/").pop()?.toLowerCase() ?? "";
+  const base = cli.split(/[\\/]/).pop()?.toLowerCase() ?? "";
   // Strip version suffixes (e.g. "claude-2") when matching.
   return AGENT_CLIS.some((a) => base === a || base.startsWith(`${a}-`));
 }
 
+/** Session metadata wins when present; older cached sessions use the CLI name. */
+export function isAgentSession(s: { cli: string | null | undefined; is_agent?: boolean | null }): boolean {
+  return s.is_agent ?? isAgentCli(s.cli);
+}
+
 /** True when the session is running an agent AND still alive. */
-export function isRunningAgent(s: Pick<AgentSession, "cli" | "status">): boolean {
-  return s.status === "running" && isAgentCli(s.cli);
+export function isRunningAgent(s: Pick<AgentSession, "cli" | "status" | "is_agent">): boolean {
+  return s.status === "running" && isAgentSession(s);
 }
 
 /** Split sessions into running agents and plain shell sessions. */
-export function partitionSessions<T extends Pick<AgentSession, "cli" | "status">>(
+export function partitionSessions<T extends Pick<AgentSession, "cli" | "status" | "is_agent">>(
   sessions: T[] | undefined,
 ): { agents: T[]; sessions: T[] } {
   const list = sessions ?? [];
@@ -190,12 +195,12 @@ export function sessionRank(state: AgentState | "shell"): number {
  *  shell is running a watcher or polling script, which shows as `watching` too.
  *  `watching` outranks the output-cadence states but not a needs-you flag. */
 export function sessionDotState(
-  session: Pick<AgentSession, "id" | "cli" | "last_output_at">,
+  session: Pick<AgentSession, "id" | "cli" | "last_output_at" | "is_agent">,
   now: number,
   flaggedForAttention: boolean,
   watching: Record<number, true> = {},
 ): AgentState | "shell" {
-  if (!isAgentCli(session.cli)) return watching[session.id] ? "watching" : "shell";
+  if (!isAgentSession(session)) return watching[session.id] ? "watching" : "shell";
   if (flaggedForAttention) return "needs-attention";
   if (watching[session.id]) return "watching";
   return agentState(session, now, false);

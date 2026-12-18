@@ -9,7 +9,6 @@ use anyhow::Result;
 use serde::{Deserialize, Serialize};
 
 use crate::config::terp_dir;
-use crate::foreground::is_agent_cli;
 use crate::procs::{AgentSession, SessionStatus};
 use crate::Core;
 
@@ -35,6 +34,7 @@ pub struct Status {
 pub struct SessionInfo {
     pub id: u64,
     pub agent: String,
+    pub is_agent: bool,
     pub cwd: String,
     pub project: String,
     /// `working`, `idle`, `needs-you` or `exited`.
@@ -82,6 +82,7 @@ pub fn sessions(core: &Core) -> Vec<SessionInfo> {
             state: session_state(&s, &needs_you, now).to_string(),
             project: project_name(&s.cwd),
             id: s.id,
+            is_agent: s.is_agent,
             agent: s.cli,
             cwd: s.cwd,
             started_at: s.started_at,
@@ -110,7 +111,7 @@ pub fn snapshot(core: &Core) -> Status {
         .procs
         .list()
         .iter()
-        .filter(|s| s.status == SessionStatus::Running && is_agent_cli(&s.cli))
+        .filter(|s| s.status == SessionStatus::Running && s.is_agent)
         .count();
     let repos_attention = core
         .db

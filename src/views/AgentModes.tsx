@@ -1,13 +1,14 @@
-//! Settings → Agent modes: the built-in default list of coding agents (2
-//! columns of 4) each with its default CLI mode, plus a little `+` per agent
-//! to add custom modes (a name + raw CLI args) and delete them again.
-import { useState } from "react";
+//! Settings → Agent modes: detected or known coding agents (2 columns), each
+//! with its default CLI mode, executable override, and custom modes.
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Plus, Search, X } from "@/shell/icons";
+import { open } from "@tauri-apps/plugin-dialog";
+import { Check, Folder, Plus, RefreshCw, Search, X } from "@/shell/icons";
 import { api, type TerpConfig, type AgentModesInfo } from "@/lib/tauri";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { useTerp } from "@/store";
 import { AGENT_CATALOG, DEFAULT_AGENTS, catalogAddable } from "@/lib/agentCatalog";
+import { AGENT_DETECTION_KEY, availableAgents, useAgentDetection } from "@/lib/agentDetection";
 
 /** Row for one agent: logo, name, mode select, custom-mode `+`, custom modes. */
 function AgentModeRow({
@@ -27,8 +28,39 @@ function AgentModeRow({
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [args, setArgs] = useState("");
+  const [pathOpen, setPathOpen] = useState(false);
+  const [executable, setExecutable] = useState(cfg?.agent_executables?.[agent] ?? "");
 
   const toast = useTerp.getState().pushToast;
+
+  useEffect(() => {
+    if (!pathOpen) setExecutable(cfg?.agent_executables?.[agent] ?? "");
+  }, [agent, cfg?.agent_executables, pathOpen]);
+
+  const saveExecutable = async (value = executable) => {
+    const path = value.trim();
+    try {
+      await api.setAgentExecutable(agent, path || null);
+      setPathOpen(false);
+      onChanged();
+      toast(path ? `Executable for ${agent} → ${path}` : `Executable override for ${agent} cleared`, "ok");
+    } catch (err) {
+      toast(`Could not set ${agent} executable: ${err}`, "error");
+    }
+  };
+
+  const browseExecutable = async () => {
+    try {
+      const picked = await open({
+        multiple: false,
+        directory: false,
+        title: `Choose ${agent} executable`,
+      });
+      if (typeof picked === "string" && picked) await saveExecutable(picked);
+    } catch (err) {
+      toast(`Could not choose ${agent} executable: ${err}`, "error");
+    }
+  };
 
   const setMode = async (v: string) => {
     try {
@@ -85,6 +117,18 @@ function AgentModeRow({
         </select>
         <button
           className={`shrink-0 p-1 rounded-sm border transition-colors ${
+            pathOpen
+              ? "border-accent/50 text-accent bg-accent-soft"
+              : "border-border text-faint hover:text-accent hover:border-accent/40"
+          }`}
+          title={`Executable path for ${agent} (blank = use PATH)`}
+          aria-pressed={pathOpen}
+          onClick={() => setPathOpen((v) => !v)}
+        >
+          <Folder size={12} />
+        </button>
+        <button
+          className={`shrink-0 p-1 rounded-sm border transition-colors ${
             adding
               ? "border-accent/50 text-accent bg-accent-soft"
               : "border-border text-faint hover:text-accent hover:border-accent/40"
@@ -106,6 +150,44 @@ function AgentModeRow({
           </button>
         )}
       </div>
+
+      {pathOpen && (
+        <div className="ml-[22px] mt-1 flex items-center gap-1">
+          <input
+            autoFocus
+            value={executable}
+            onChange={(e) => setExecutable(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void saveExecutable();
+              if (e.key === "Escape") setPathOpen(false);
+            }}
+            placeholder="/path/to/agent (blank = PATH)"
+            title={`Executable used for ${agent} sessions`}
+            className="flex-1 min-w-0 bg-input border border-border rounded-sm px-1.5 py-0.5 text-[12px] mono text-text outline-none focus:border-accent/50"
+          />
+          <button
+            className="shrink-0 px-1.5 py-0.5 rounded-sm border border-border text-[11px] text-faint hover:text-accent"
+            title="Choose an executable file"
+            onClick={() => void browseExecutable()}
+          >
+            Browse…
+          </button>
+          <button
+            className="shrink-0 p-1 rounded-sm border border-accent/50 bg-accent-soft text-accent"
+            title="Save executable (leave blank to use PATH)"
+            onClick={() => void saveExecutable()}
+          >
+            <Check size={12} />
+          </button>
+          <button
+            className="shrink-0 p-1 rounded-sm text-faint hover:text-danger"
+            title="Cancel"
+            onClick={() => setPathOpen(false)}
+          >
+            <X size={12} />
+          </button>
+        </div>
+      )}
 
       {(custom.length > 0 || adding) && (
         <div className="ml-[22px] mt-1 space-y-1">
@@ -176,18 +258,29 @@ export function AgentModesSection() {
     queryKey: ["agentModeChoices"],
     queryFn: api.agentModeChoices,
   });
+  const detection = useAgentDetection();
+  const detected = detection.data;
+  const hasDetection = detected !== undefined && detected !== null;
+  const [showAll, setShowAll] = useState(false);
   const [picking, setPicking] = useState(false);
   const [pickQuery, setPickQuery] = useState("");
+  const [customId, setCustomId] = useState("");
+  const [customExecutable, setCustomExecutable] = useState("");
   const toast = useTerp.getState().pushToast;
 
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["config"] });
     qc.invalidateQueries({ queryKey: ["configText"] });
     qc.invalidateQueries({ queryKey: ["agentModeChoices"] });
+    qc.invalidateQueries({ queryKey: AGENT_DETECTION_KEY });
   };
 
-  const list = modeChoices ?? [];
-  const current = list.map((m) => m.agent);
+  const allList = modeChoices ?? [];
+  const agentChoices = availableAgents(cfg, detected);
+  const list = showAll || !hasDetection
+    ? allList
+    : allList.filter((info) => agentChoices.includes(info.agent));
+  const current = allList.map((m) => m.agent);
   const addable = catalogAddable(current);
   const ql = pickQuery.trim().toLowerCase();
   const matches = addable.filter(
@@ -212,6 +305,21 @@ export function AgentModesSection() {
     }
   };
 
+  const addCustomAgent = async () => {
+    const id = customId.trim();
+    if (!id) return;
+    try {
+      await api.addExtraAgent(id, customExecutable.trim() || null);
+      refresh();
+      setCustomId("");
+      setCustomExecutable("");
+      setPicking(false);
+      toast(`Added agent "${id}"`, "ok");
+    } catch (err) {
+      toast(`Could not add agent: ${err}`, "error");
+    }
+  };
+
   const removeAgent = async (id: string) => {
     try {
       await api.removeExtraAgent(id);
@@ -224,11 +332,39 @@ export function AgentModesSection() {
 
   return (
     <div className="px-4 py-3 border-b border-border shrink-0">
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center justify-between gap-2 mb-2">
         <div className="text-[12.5px] uppercase tracking-[0.07em] text-faint font-semibold">
           Agent modes
         </div>
+        <div className="flex items-center gap-1.5">
+          {hasDetection && (
+            <button
+              className="px-2 py-1 rounded-sm border border-border text-[12px] text-faint hover:text-accent hover:border-accent/40"
+              onClick={() => setShowAll((v) => !v)}
+            >
+              {showAll ? "Detected only" : "Show all known"}
+            </button>
+          )}
+          <button
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-border text-[12px] text-muted hover:text-accent hover:border-accent/40 disabled:opacity-50"
+            disabled={detection.isFetching}
+            title="Find installed agent executables on PATH and any configured custom paths"
+            onClick={() => void detection.refetch()}
+          >
+            <RefreshCw size={12} className={detection.isFetching ? "animate-spin" : ""} />
+            {detection.isFetching ? "Detecting…" : "Detect installed"}
+          </button>
+        </div>
       </div>
+      {hasDetection && (
+        <p className="text-[12px] text-dim mb-2">
+          {detected?.length ?? 0} installed agent{(detected?.length ?? 0) === 1 ? "" : "s"} found.{" "}
+          {showAll ? "Showing all known agents for management." : "Agent pickers show detected agents only."}
+        </p>
+      )}
+      {detection.isError && (
+        <p className="text-[12px] text-danger mb-2">Detection failed: {String(detection.error)}</p>
+      )}
       {/* 2 columns × 4 rows for the 8 defaults, extras added below */}
       <ul className="grid grid-cols-2 gap-x-4 gap-y-2">
         {list.map((info) => (
@@ -245,10 +381,14 @@ export function AgentModesSection() {
           />
         ))}
       </ul>
+      {list.length === 0 && (
+        <p className="text-[12.5px] text-dim py-2">
+          No detected agents. Choose <span className="text-text2">Show all known</span> or add a custom executable below.
+        </p>
+      )}
 
       {/* + Add another CLI agent from the awesome-cli-coding-agents catalog */}
-      {addable.length > 0 && (
-        <div className="mt-2.5">
+      <div className="mt-2.5">
           {!picking ? (
             <button
               className="inline-flex items-center gap-1.5 px-2 py-1 rounded-sm border border-border text-[12.5px] text-muted hover:text-accent hover:border-accent/40 transition-colors"
@@ -316,10 +456,38 @@ export function AgentModesSection() {
                   })}
                 </ul>
               )}
+              <div className="mt-1.5 border-t border-border/60 pt-1.5 px-1.5 pb-1">
+                <div className="text-[10.5px] uppercase tracking-wide text-faint">Custom agent / executable</div>
+                <div className="flex items-center gap-1 mt-1">
+                  <input
+                    value={customId}
+                    onChange={(e) => setCustomId(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && void addCustomAgent()}
+                    placeholder="agent id"
+                    title="Agent ID, for example my-agent"
+                    className="w-[105px] min-w-0 bg-input border border-border rounded-sm px-1.5 py-0.5 text-[12px] mono text-text outline-none focus:border-accent/50"
+                  />
+                  <input
+                    value={customExecutable}
+                    onChange={(e) => setCustomExecutable(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && void addCustomAgent()}
+                    placeholder="/path/to/executable (optional)"
+                    title="Optional executable path; leave blank to use PATH"
+                    className="flex-1 min-w-0 bg-input border border-border rounded-sm px-1.5 py-0.5 text-[12px] mono text-text outline-none focus:border-accent/50"
+                  />
+                  <button
+                    className="shrink-0 p-1 rounded-sm border border-accent/50 bg-accent-soft text-accent disabled:opacity-40"
+                    title="Add custom agent"
+                    disabled={!customId.trim()}
+                    onClick={() => void addCustomAgent()}
+                  >
+                    <Check size={12} />
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>
-      )}
 
       <p className="text-[12.5px] text-dim mt-2">
         Applied to every session Terp starts for that agent — spawn, resume, plan and agent
@@ -331,7 +499,8 @@ export function AgentModesSection() {
         </span>{" "}
         next to an agent to add a custom mode (name + raw CLI args); use{" "}
         <span className="text-text2">Add agent…</span> to bring in more CLI agents from the
-        awesome-cli-coding-agents catalog.
+        awesome-cli-coding-agents catalog. Use <span className="text-text2">Detect installed</span> to limit
+        agent pickers to found executables; use the folder icon beside an agent to set a custom executable path.
       </p>
     </div>
   );

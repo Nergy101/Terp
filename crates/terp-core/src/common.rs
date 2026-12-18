@@ -6,6 +6,8 @@ use crate::{config, db, git};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct HistoryEntry {
     pub cli: String,
+    #[serde(default)]
+    pub is_agent: Option<bool>,
     pub cwd: String,
     pub goal: Option<String>,
     pub started_at: i64,
@@ -16,8 +18,31 @@ pub struct HistoryEntry {
 
 /// Append a spawned session to the persistent history (capped, newest last).
 pub fn record_history(db: &db::Db, cli: &str, cwd: &str, goal: Option<&str>, args: &[String]) {
-    // Only agent CLIs can be resumed; plain shells are noise in the history.
-    if !matches!(cli, "claude" | "vibe" | "codex" | "gemini" | "opencode") {
+    let cfg = config::config_path()
+        .ok()
+        .and_then(|path| config::load_config_from(&path).ok());
+    record_history_with_config(db, cfg.as_ref(), cli, cwd, goal, args);
+}
+
+/// History recording with an already-loaded config, avoiding a second config
+/// read (and any first-run config materialization) during session spawning.
+pub fn record_history_with_config(
+    db: &db::Db,
+    cfg: Option<&config::TerpConfig>,
+    cli: &str,
+    cwd: &str,
+    goal: Option<&str>,
+    args: &[String],
+) {
+    // Only configured agents can be resumed; plain shells are noise in the
+    // history. The config check also covers custom agent IDs and paths.
+    let is_agent = cfg
+        .map(|cfg| {
+            config::agent_list(cfg).contains(&config::agent_base(cli))
+                || crate::foreground::is_agent_cli(cli)
+        })
+        .unwrap_or_else(|| matches!(cli, "claude" | "vibe" | "codex" | "gemini" | "opencode"));
+    if !is_agent {
         return;
     }
     let mut list: Vec<HistoryEntry> = db
@@ -28,6 +53,7 @@ pub fn record_history(db: &db::Db, cli: &str, cwd: &str, goal: Option<&str>, arg
         .unwrap_or_default();
     list.push(HistoryEntry {
         cli: cli.to_string(),
+        is_agent: Some(true),
         cwd: cwd.to_string(),
         goal: goal.map(|s| s.to_string()),
         started_at: chrono::Utc::now().timestamp(),

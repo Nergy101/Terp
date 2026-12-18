@@ -8,6 +8,10 @@ use std::path::{Path, PathBuf};
 pub struct TerpConfig {
     #[serde(default)]
     pub roots: HashMap<String, RootConfig>,
+    /// First-run workspace folder onboarding. `None` marks configs that predate
+    /// onboarding, so existing installations are not asked to set up again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub onboarding_completed: Option<bool>,
     /// Per-project deviations from the root's tracker / agent / args, keyed by the project's absolute path:
     /// `[projects."/Users/me/code/api"] tracker = "linear"`. Anything left out falls back to the root.
     #[serde(default)]
@@ -28,6 +32,10 @@ pub struct TerpConfig {
     /// (awesome-cli-coding-agents). The 8 defaults are always shown.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub extra_agents: Vec<String>,
+    /// Optional executable overrides, keyed by agent ID. For example,
+    /// `agent_executables.my-agent = "/opt/my-agent/bin/run"`.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub agent_executables: HashMap<String, String>,
     /// User-added modes per coding agent, on top of the built-in list:
     /// `[[agent_modes_custom.vibe]] name = "think hard" args = "--thinking high"`.
     /// Selecting such a mode stores its `name` in `agent_modes.<agent>`.
@@ -186,35 +194,19 @@ pub fn save_config(cfg: &TerpConfig) -> Result<()> {
     Ok(())
 }
 
-/// Sensible defaults matching the handover: ~/repos → ADO + claude, ~/code → Linear + vibe.
+/// Fresh configs start with no workspace folders. The first-run UI asks the
+/// user to choose folders, or skips setup and leaves this map empty.
 pub fn default_config() -> TerpConfig {
-    let mut roots = HashMap::new();
-    roots.insert(
-        "~/repos".to_string(),
-        RootConfig {
-            tracker: Some("azure-devops".into()),
-            agent: Some("claude".into()),
-            team: None,
-            args: None,
-        },
-    );
-    roots.insert(
-        "~/code".to_string(),
-        RootConfig {
-            tracker: Some("linear".into()),
-            agent: Some("vibe".into()),
-            team: Some("NER".into()),
-            args: None,
-        },
-    );
     TerpConfig {
-        roots,
+        roots: HashMap::new(),
+        onboarding_completed: Some(false),
         projects: HashMap::new(),
         integrations: Integrations::default(),
         trackers: Trackers::default(),
         agent_modes: default_agent_modes(),
         agent_modes_custom: HashMap::new(),
         extra_agents: Vec::new(),
+        agent_executables: HashMap::new(),
     }
 }
 
@@ -301,7 +293,7 @@ pub fn agent_mode_choices() -> Vec<(&'static str, Vec<(&'static str, &'static st
 /// Configured mode for an agent: `Some("")` means the agent's own default (no
 /// flag); a missing key falls back to the built-in default modes.
 pub fn mode_for_agent(cfg: &TerpConfig, cli: &str) -> Option<String> {
-    let base = cli.rsplit('/').next().unwrap_or(cli).to_lowercase();
+    let base = agent_base(cli);
     match cfg
         .agent_modes
         .get(&base)
@@ -314,7 +306,22 @@ pub fn mode_for_agent(cfg: &TerpConfig, cli: &str) -> Option<String> {
 
 /// Normalise an agent name to its CLI base (`/usr/bin/vibe` → `vibe`).
 pub fn agent_base(cli: &str) -> String {
-    cli.rsplit('/').next().unwrap_or(cli).to_lowercase()
+    cli.rsplit(['/', '\\']).next().unwrap_or(cli).to_lowercase()
+}
+
+/// Resolve an agent ID to its configured executable. Agents without an
+/// override keep their original ID so normal PATH lookup still applies.
+pub fn executable_for_agent(cfg: &TerpConfig, cli: &str) -> String {
+    if let Some(executable) = cfg.agent_executables.get(cli) {
+        return executable.clone();
+    }
+    if !cli.contains('/') && !cli.contains('\\') {
+        let base = agent_base(cli);
+        if let Some(executable) = cfg.agent_executables.get(&base) {
+            return executable.clone();
+        }
+    }
+    cli.to_string()
 }
 
 /// User-defined modes for an agent (empty when none were added).
@@ -336,7 +343,7 @@ pub const DEFAULT_AGENTS: [&str; 8] = [
 /// the user (deduplicated, preserving order).
 pub fn agent_list(cfg: &TerpConfig) -> Vec<String> {
     let mut out: Vec<String> = DEFAULT_AGENTS.iter().map(|s| s.to_string()).collect();
-    for a in &cfg.extra_agents {
+    for a in cfg.extra_agents.iter().chain(cfg.agent_executables.keys()) {
         let a = agent_base(a);
         if !a.is_empty() && !out.contains(&a) {
             out.push(a);
@@ -466,6 +473,22 @@ mod mode_tests {
     }
 
     #[test]
+    fn fresh_config_starts_empty_and_requests_workspace_onboarding() {
+        let cfg = default_config();
+        assert!(cfg.roots.is_empty());
+        assert_eq!(cfg.onboarding_completed, Some(false));
+        assert!(toml::to_string(&cfg)
+            .unwrap()
+            .contains("onboarding_completed = false"));
+    }
+
+    #[test]
+    fn configs_without_an_onboarding_flag_are_left_alone() {
+        let cfg: TerpConfig = toml::from_str("").unwrap();
+        assert_eq!(cfg.onboarding_completed, None);
+    }
+
+    #[test]
     fn claude_permission_mode_and_default() {
         let cfg = default_config();
         assert_eq!(
@@ -474,6 +497,19 @@ mod mode_tests {
         );
         assert!(agent_mode_args(&cfg, "claude", None).is_empty());
         assert!(agent_mode_args(&cfg, "zsh", Some("smart-approve")).is_empty());
+    }
+
+    #[test]
+    fn executable_overrides_are_resolved_and_registered_as_agents() {
+        let mut cfg = TerpConfig::default();
+        cfg.agent_executables
+            .insert("my-agent".to_string(), "/opt/my-agent/bin/run".to_string());
+        assert_eq!(
+            executable_for_agent(&cfg, "my-agent"),
+            "/opt/my-agent/bin/run"
+        );
+        assert_eq!(agent_base("/opt/my-agent/bin/my-agent"), "my-agent");
+        assert!(agent_list(&cfg).contains(&"my-agent".to_string()));
     }
 }
 

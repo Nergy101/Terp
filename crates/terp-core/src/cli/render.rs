@@ -182,6 +182,7 @@ mod tests {
         let live = SessionInfo {
             id: 4,
             agent: "claude".into(),
+            is_agent: true,
             cwd: "/c/terp".into(),
             project: "terp".into(),
             state: "working".into(),

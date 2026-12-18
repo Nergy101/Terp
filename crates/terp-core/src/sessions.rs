@@ -1,8 +1,8 @@
 //! Starting sessions: agent tasks, planning, free-form prompts, resume. Shared by the app and the CLI.
 use crate::{
     common::{
-        agent_mode_args, planning_prompt, record_history, repo_state_summary, root_key_for,
-        summarize_goal,
+        agent_mode_args, planning_prompt, record_history_with_config, repo_state_summary,
+        root_key_for, summarize_goal,
     },
     config, conversations, git, prs, Core,
 };
@@ -167,10 +167,10 @@ pub fn agent_task(
         "prs" => format!("fix pull requests ({})", display_name),
         _ => format!("agent task ({})", display_name),
     });
-    record_history(&core.db, &agent, &cwd, goal.as_deref(), &args);
+    record_history_with_config(&core.db, Some(&cfg), &agent, &cwd, goal.as_deref(), &args);
     let session_id = core
         .procs
-        .spawn_with_goal(core.sink.clone(), &agent, &cwd, &args, goal)
+        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &agent, &cwd, &args, goal)
         .map_err(|e| e.to_string())?;
 
     Ok(AgentTaskResult {
@@ -223,10 +223,10 @@ pub fn run_agent_prompt(
     let goal = goal
         .filter(|g| !g.trim().is_empty())
         .unwrap_or_else(|| summarize_goal(&prompt));
-    record_history(&core.db, &agent, &cwd, Some(&goal), &args);
+    record_history_with_config(&core.db, Some(&cfg), &agent, &cwd, Some(&goal), &args);
     let session_id = core
         .procs
-        .spawn_with_goal(core.sink.clone(), &agent, &cwd, &args, Some(goal))
+        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &agent, &cwd, &args, Some(goal))
         .map_err(|e| e.to_string())?;
     Ok(AgentTaskResult {
         session_id,
@@ -281,10 +281,17 @@ pub fn plan_work(
     }
     args.push(full_prompt.clone());
     let goal = Some(summarize_goal(&prompt));
-    record_history(&core.db, &agent, &repo_path, goal.as_deref(), &args);
+    record_history_with_config(
+        &core.db,
+        Some(&cfg),
+        &agent,
+        &repo_path,
+        goal.as_deref(),
+        &args,
+    );
     let session_id = core
         .procs
-        .spawn_with_goal(core.sink.clone(), &agent, &repo_path, &args, goal)
+        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &agent, &repo_path, &args, goal)
         .map_err(|e| e.to_string())?;
     Ok(PlanWorkResult {
         session_id,
@@ -301,6 +308,18 @@ pub fn spawn_agent(
     args: Vec<String>,
     goal: Option<String>,
 ) -> Result<u64, String> {
+    let cfg = config::load_config().unwrap_or_default();
+    spawn_agent_with_config(core, &cfg, cli, cwd, args, goal)
+}
+
+fn spawn_agent_with_config(
+    core: &Core,
+    cfg: &config::TerpConfig,
+    cli: String,
+    cwd: String,
+    args: Vec<String>,
+    goal: Option<String>,
+) -> Result<u64, String> {
     // If no explicit goal, derive a title from the first positional prompt arg.
     let goal = goal.or_else(|| {
         args.iter()
@@ -308,9 +327,8 @@ pub fn spawn_agent(
             .map(|a| summarize_goal(a))
     });
     // Per-agent default mode (e.g. vibe → --approval-policy smart-approve).
-    let cfg = config::load_config().unwrap_or_default();
     let mut args = {
-        let mut v = agent_mode_args(&cfg, &cli, &args);
+        let mut v = agent_mode_args(cfg, &cli, &args);
         v.extend(args);
         v
     };
@@ -320,10 +338,10 @@ pub fn spawn_agent(
     if let Some(id) = &conversation_id {
         args.extend(conversations::pin_args(id));
     }
-    record_history(&core.db, &cli, &cwd, goal.as_deref(), &args);
+    record_history_with_config(&core.db, Some(cfg), &cli, &cwd, goal.as_deref(), &args);
     let session = core
         .procs
-        .spawn_with_goal(core.sink.clone(), &cli, &cwd, &args, goal)
+        .spawn_with_goal_with_config(core.sink.clone(), cfg, &cli, &cwd, &args, goal)
         .map_err(|e| e.to_string())?;
     core.procs.set_conversation_id(session, conversation_id);
     Ok(session)
@@ -357,10 +375,10 @@ pub fn resume_conversation(
     args.extend(resume);
     preserve_model(&cli, &mut args, model);
     let goal = Some(format!("resumed {cli}"));
-    record_history(&core.db, &cli, &cwd, goal.as_deref(), &args);
+    record_history_with_config(&core.db, Some(&cfg), &cli, &cwd, goal.as_deref(), &args);
     let session = core
         .procs
-        .spawn_with_goal(core.sink.clone(), &cli, &cwd, &args, goal)
+        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &cli, &cwd, &args, goal)
         .map_err(|e| e.to_string())?;
     core.procs
         .set_conversation_id(session, Some(conversation_id));
@@ -398,9 +416,9 @@ pub fn resume_session(
     } else {
         format!("resumed {cli}")
     });
-    record_history(&core.db, &cli, &cwd, goal.as_deref(), &args);
+    record_history_with_config(&core.db, Some(&cfg), &cli, &cwd, goal.as_deref(), &args);
     core.procs
-        .spawn_with_goal(core.sink.clone(), &cli, &cwd, &args, goal)
+        .spawn_with_goal_with_config(core.sink.clone(), &cfg, &cli, &cwd, &args, goal)
         .map_err(|e| e.to_string())
 }
 
@@ -509,7 +527,7 @@ pub fn spawn_with_config(
     };
     args.extend(request.args);
     let cwd = dir.to_string_lossy().into_owned();
-    let id = spawn_agent(core, program.clone(), cwd.clone(), args, request.goal)?;
+    let id = spawn_agent_with_config(core, &cfg, program.clone(), cwd.clone(), args, request.goal)?;
     Ok(SpawnResult {
         id,
         agent: request.agent,

@@ -14,7 +14,7 @@ import { DepsPanel } from "@/views/DepsPanel";
 import { AgentModesSection } from "@/views/AgentModes";
 import { ShortcutSettings } from "@/views/ShortcutSettings";
 import { WrappedSection } from "@/views/WrappedSettings";
-import { agentsWithExtras } from "@/lib/agentCatalog";
+import { availableAgents, useAgentDetection } from "@/lib/agentDetection";
 import { useTerp } from "@/store";
 
 const TRACKERS = ["linear", "azure-devops", "github"];
@@ -37,6 +37,8 @@ export function Settings() {
     queryFn: api.getConfig,
     enabled: settingsOpen,
   });
+  const { data: detectedAgents } = useAgentDetection();
+  const agentChoices = availableAgents(cfg, detectedAgents);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -321,7 +323,12 @@ export function Settings() {
                   }}
                 >
                   <option value="">no agent</option>
-                  {agentsWithExtras(cfg?.extra_agents).map((a) => (
+                  {r.agent && !agentChoices.includes(r.agent) && (
+                    <option value={r.agent} disabled>
+                      {r.agent} (not detected)
+                    </option>
+                  )}
+                  {agentChoices.map((a) => (
                     <option key={a} value={a}>
                       {a}
                     </option>

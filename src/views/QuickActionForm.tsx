@@ -125,6 +125,11 @@ export function QuickActionForm({
             {draft.agent && <AgentLogo agent={draft.agent} size={14} />}
             <select className={selectCls} value={draft.agent} onChange={(e) => set({ agent: e.target.value })} title="Agent CLI that gets the prompt">
               <option value="">Folder's agent</option>
+              {draft.agent && !agents.includes(draft.agent) && (
+                <option value={draft.agent} disabled>
+                  {draft.agent} (not detected)
+                </option>
+              )}
               {agents.map((a) => (
                 <option key={a} value={a}>
                   {agentDisplayName(a)}

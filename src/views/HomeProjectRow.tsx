@@ -93,17 +93,19 @@ export function ProjectRow({
   onOpen,
   onOpenSessions,
   onStartAgent,
+  agents,
 }: {
   p: ProjectInfo;
   agent: string | null;
+  agents?: readonly string[];
   bookmarked: boolean;
   onToggleBookmark: () => void;
   /** Click on the card: opens the project (on its Settings tab). */
   onOpen: () => void;
   /** Click on the project name: opens the project on its Sessions tab. */
   onOpenSessions: () => void;
-  /** Start a new agent session (the project's configured agent) and jump into its tab. */
-  onStartAgent?: () => void;
+  /** Start a new agent session and jump into its tab; the menu supplies a non-default agent. */
+  onStartAgent?: (agent?: string) => void;
 }) {
   return (
     <div className="flex items-stretch group min-w-0">
@@ -114,6 +116,7 @@ export function ProjectRow({
       >
         <AgentTile
           agent={agent}
+          agents={agents}
           title={`New ${agent ?? "agent"} session in ${p.name} — click to start it now`}
           onStart={onStartAgent}
         />

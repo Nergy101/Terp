@@ -1,5 +1,5 @@
 //! Process / PTY manager — spawn agent CLIs, stream transcripts, attach/kill.
-use crate::events::EventSink;
+use crate::{config, events::EventSink};
 use anyhow::{Context, Result};
 use portable_pty::{Child, CommandBuilder, MasterPty, PtySize};
 use serde::Serialize;
@@ -14,6 +14,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub struct AgentSession {
     pub id: u64,
     pub cli: String,
+    /// Whether this session was started as an agent, including custom agent IDs.
+    pub is_agent: bool,
     pub cwd: String,
     pub pid: Option<u32>,
     pub started_at: i64,
@@ -154,6 +156,68 @@ pub fn user_path() -> &'static str {
     })
 }
 
+/// An agent executable found during Settings → Detect installed agents.
+#[derive(Debug, Clone, Serialize)]
+pub struct DetectedAgent {
+    pub id: String,
+    pub executable: String,
+}
+
+fn is_executable_file(path: &std::path::Path) -> bool {
+    if !path.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        path.metadata()
+            .map(|m| m.permissions().mode() & 0o111 != 0)
+            .unwrap_or(false)
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+/// Find an executable without running it. Bare names use the same login-shell
+/// PATH as spawned sessions; explicit paths are checked directly.
+fn find_executable(program: &str) -> Option<std::path::PathBuf> {
+    let path = std::path::Path::new(program);
+    if path.is_absolute() || program.contains('/') || program.contains('\\') {
+        return is_executable_file(path).then(|| path.to_path_buf());
+    }
+    std::env::split_paths(user_path())
+        .map(|dir| dir.join(program))
+        .find(|candidate| is_executable_file(candidate))
+}
+
+/// Detect known agents from the catalog, configured agents, and custom
+/// executable overrides. Detection only inspects files; it never starts one.
+pub fn detect_agents(cfg: &config::TerpConfig, candidates: &[String]) -> Vec<DetectedAgent> {
+    let mut ids: Vec<String> = Vec::new();
+    for id in candidates
+        .iter()
+        .cloned()
+        .chain(config::agent_list(cfg))
+        .chain(cfg.agent_executables.keys().cloned())
+    {
+        let id = config::agent_base(&id);
+        if !id.is_empty() && !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    ids.into_iter()
+        .filter_map(|id| {
+            let executable = find_executable(&config::executable_for_agent(cfg, &id))?;
+            Some(DetectedAgent {
+                id,
+                executable: executable.to_string_lossy().into_owned(),
+            })
+        })
+        .collect()
+}
+
 /// The shell a "plain shell" session runs. The UI asks for `zsh -l` as its
 /// default-shell placeholder; it is swapped for the user's account shell (fish,
 /// …) so their own config — history, autosuggestions, completions, prompt —
@@ -209,6 +273,7 @@ pub struct Procs {
 
 struct SessionHandle {
     cli: String,
+    is_agent: bool,
     cwd: String,
     child: Box<dyn Child + Send>,
     master: Box<dyn MasterPty + Send>,
@@ -267,7 +332,7 @@ impl SessionHandle {
     /// For a plain shell: the agent CLI currently running in its foreground (e.g. you typed `claude`).
     /// Sessions started as an agent never report one, and neither does an idle shell prompt.
     fn running_agent(&self) -> Option<&'static str> {
-        if crate::foreground::is_agent_cli(&self.cli) {
+        if self.is_agent {
             return None;
         }
         self.refresh_foreground();
@@ -276,7 +341,7 @@ impl SessionHandle {
 
     /// The explicit model of a shell-hosted foreground agent, if one was supplied.
     fn running_model(&self) -> Option<String> {
-        if crate::foreground::is_agent_cli(&self.cli) {
+        if self.is_agent {
             return self.model.clone();
         }
         self.refresh_foreground();
@@ -326,6 +391,7 @@ impl Procs {
                 // A shell that is running an agent counts as that agent's session.
                 let foreground = h.running_agent();
                 let cli = foreground.map_or_else(|| h.cli.clone(), String::from);
+                let is_agent = foreground.is_some() || h.is_agent;
                 let model = if foreground.is_some() {
                     h.running_model()
                 } else {
@@ -334,6 +400,7 @@ impl Procs {
                 AgentSession {
                     id: *id,
                     cli,
+                    is_agent,
                     cwd: h.cwd.clone(),
                     pid: h.child.process_id(),
                     started_at: h.started_at,
@@ -366,8 +433,26 @@ impl Procs {
         args: &[String],
         goal: Option<String>,
     ) -> Result<u64> {
+        let cfg = config::load_config().unwrap_or_default();
+        self.spawn_with_goal_with_config(sink, &cfg, cli, cwd, args, goal)
+    }
+
+    /// Spawn with an already-loaded config, used by the CLI's explicit-config
+    /// path and by session flows that already have the same configuration.
+    pub fn spawn_with_goal_with_config(
+        &self,
+        sink: Arc<dyn EventSink>,
+        cfg: &config::TerpConfig,
+        cli: &str,
+        cwd: &str,
+        args: &[String],
+        goal: Option<String>,
+    ) -> Result<u64> {
         let id = NEXT_ID.fetch_add(1, Ordering::SeqCst);
-        let program = resolve_command(cli);
+        let program = resolve_command(&config::executable_for_agent(cfg, cli));
+        let is_agent = cli != SHELL_PLACEHOLDER
+            && (config::agent_list(cfg).contains(&config::agent_base(cli))
+                || crate::foreground::is_agent_cli(cli));
         let mut cmd = CommandBuilder::new(&program);
         cmd.args(args);
         let model = crate::foreground::model_from_args(cli, args);
@@ -460,10 +545,16 @@ impl Procs {
         }
 
         let handle = SessionHandle {
-            // Show what actually runs ("fish"), not the "zsh" placeholder.
-            cli: std::path::Path::new(&program)
-                .file_name()
-                .map_or_else(|| cli.to_string(), |n| n.to_string_lossy().into_owned()),
+            // Keep the agent ID for custom executable overrides. For shells
+            // and direct paths, show the executable's actual basename.
+            cli: if cli == SHELL_PLACEHOLDER || cli.contains('/') || cli.contains('\\') {
+                std::path::Path::new(&program)
+                    .file_name()
+                    .map_or_else(|| cli.to_string(), |n| n.to_string_lossy().into_owned())
+            } else {
+                cli.to_string()
+            },
+            is_agent,
             cwd: cwd.to_string(),
             child,
             master,
@@ -618,5 +709,33 @@ mod shell_resolution_tests {
     fn other_commands_are_left_alone() {
         assert_eq!(resolve_command("claude"), "claude");
         assert_eq!(resolve_command("/bin/bash"), "/bin/bash");
+    }
+
+    #[test]
+    fn detection_includes_only_existing_custom_executables() {
+        let dir = tempfile::tempdir().unwrap();
+        let executable = dir.path().join("my-agent");
+        std::fs::write(&executable, "#!/bin/sh\n").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mut permissions = std::fs::metadata(&executable).unwrap().permissions();
+            permissions.set_mode(0o755);
+            std::fs::set_permissions(&executable, permissions).unwrap();
+        }
+        let missing = dir.path().join("missing-agent");
+        let mut cfg = config::TerpConfig::default();
+        cfg.agent_executables.insert(
+            "my-agent".to_string(),
+            executable.to_string_lossy().into_owned(),
+        );
+        cfg.agent_executables.insert(
+            "missing-agent".to_string(),
+            missing.to_string_lossy().into_owned(),
+        );
+
+        let found = detect_agents(&cfg, &[]);
+        assert!(found.iter().any(|agent| agent.id == "my-agent"));
+        assert!(!found.iter().any(|agent| agent.id == "missing-agent"));
     }
 }

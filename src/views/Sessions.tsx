@@ -15,7 +15,9 @@ import { useSplitPane } from "@/views/useSplitPane";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { ProjectLogo } from "@/shell/ProjectLogo";
 import { AgentStateDot } from "@/shell/AgentStateDot";
-import { agentForProject, agentForRoot, isAgentCli, sessionDotState, sessionsForProject, sessionsForRoot } from "@/lib/agents";
+import { agentForProject, agentForRoot, isAgentSession, sessionDotState, sessionsForProject, sessionsForRoot } from "@/lib/agents";
+import { agentDisplayName } from "@/lib/agentCatalog";
+import { availableAgents, useAgentDetection } from "@/lib/agentDetection";
 import { loadSplitPresets, saveSplitPreset, deleteSplitPreset, type SplitPreset } from "@/lib/splitPresets";
 import { reportError } from "@/lib/errors";
 import { shellQuote } from "@/lib/shell";
@@ -126,6 +128,8 @@ export function Sessions() {
     refetchInterval: 1500,
   });
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
+  const { data: detectedAgents } = useAgentDetection();
+  const agentChoices = availableAgents(cfg, detectedAgents);
 
   // Sessions living in this project — exact cwd match, or a worktree/subdir
   // that no more specific project owns. Only *running* sessions get a tab:
@@ -516,7 +520,7 @@ export function Sessions() {
 
   /** Copy the shell command that launched this session to the clipboard. */
   const copySessionCommand = async (t: SessionTab) => {
-    const isShell = !isAgentCli(t.cli);
+    const isShell = !isAgentSession(t.session);
     const cmd = isShell ? `${t.cli} -l` : t.cli;
     await copyToClipboard(`cd ${shellQuote(t.cwd)} && ${cmd}`, "Session command copied to clipboard", "Could not copy to clipboard");
   };
@@ -778,7 +782,7 @@ export function Sessions() {
             {i < 9 && (
               <span className="mono text-[11px] text-faint tabular-nums">{i + 1}</span>
             )}
-            <AgentStateDot state={sessionDotState({ id: t.id, cli: t.cli, last_output_at: t.lastOutputAt }, Date.now(), Boolean(attentionSessionIds[t.id]), watchingSessionIds)} className="w-2 h-2" />
+            <AgentStateDot state={sessionDotState({ id: t.id, cli: t.cli, is_agent: t.session.is_agent, last_output_at: t.lastOutputAt }, Date.now(), Boolean(attentionSessionIds[t.id]), watchingSessionIds)} className="w-2 h-2" />
             <ProjectLogo cwd={t.cwd} agent={t.cli} size={16} title={t.cli} />
             {renamingId === t.id ? (
               <input
@@ -1013,7 +1017,7 @@ export function Sessions() {
                           >
                             {timeAgo(h.started_at)}
                           </span>
-                          {isAgentCli(h.cli) ? (
+                          {isAgentSession(h) ? (
                             <button
                               className="p-1 rounded-sm text-faint hover:text-accent hover:bg-panel"
                               title={`Reopen: ${h.cli} --continue`}
@@ -1075,24 +1079,18 @@ export function Sessions() {
                 Agent
                 <span className="ml-auto mono text-[12px] text-faint">{shortcutLabelFor("new-agent", shortcutBindings)}</span>
               </button>
-              {configuredAgent !== "claude" && (
-                <button
-                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13.5px] text-muted hover:text-text hover:bg-panel2 text-left"
-                  onClick={() => spawn("claude", [])}
-                >
-                  <AgentLogo agent="claude" size={13} />
-                  Agent
-                </button>
-              )}
-              {configuredAgent !== "vibe" && (
-                <button
-                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13.5px] text-muted hover:text-text hover:bg-panel2 text-left"
-                  onClick={() => spawn("vibe", [])}
-                >
-                  <AgentLogo agent="vibe" size={13} />
-                  Agent
-                </button>
-              )}
+              {agentChoices
+                .filter((agent) => agent !== configuredAgent)
+                .map((agent) => (
+                  <button
+                    key={agent}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 rounded-sm text-[13.5px] text-muted hover:text-text hover:bg-panel2 text-left"
+                    onClick={() => spawn(agent, [])}
+                  >
+                    <AgentLogo agent={agent} size={13} />
+                    <span className="truncate">{agentDisplayName(agent)}</span>
+                  </button>
+                ))}
           </div>
         </div>
       </div>

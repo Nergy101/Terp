@@ -21,6 +21,10 @@ describe("syncSavedWithLive", () => {
     expect(saved[0].conversation_id).toBe("conv-1");
     expect(saved[0].model).toBe("sonnet-4-5");
   });
+  it("preserves custom agent metadata", () => {
+    const saved = syncSavedWithLive([], [live({ cli: "my-agent", is_agent: true })])!;
+    expect(saved[0].is_agent).toBe(true);
+  });
   it("reports no change when the remembered list is already current", () => {
     const saved = syncSavedWithLive([], [live()])!;
     expect(syncSavedWithLive(saved, [live()])).toBeNull();

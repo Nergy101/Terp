@@ -65,9 +65,9 @@ Grab the latest build for your platform from the [Releases page](https://github.
 
 ### First run
 
-On first launch Terp creates `~/.terp/config.toml` (with sensible default roots `~/repos` and
-`~/code`) and `~/.terp/terp.db` (SQLite cache + session history). Open **Settings** (`⌘,` /
-`Ctrl+,`) to add, remove or edit your workspace folders.
+On first launch Terp creates `~/.terp/config.toml` and `~/.terp/terp.db` (SQLite cache + session
+history). A short setup dialog lets you choose workspace folders, or skip it and start empty.
+Open **Settings** (`⌘,` / `Ctrl+,`) to add, remove or edit your workspace folders later.
 
 ### Agent CLIs
 

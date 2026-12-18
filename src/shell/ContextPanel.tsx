@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTerp } from "@/store";
 import { api, type AgentSession } from "@/lib/tauri";
 import { ProjectLogo } from "@/shell/ProjectLogo";
-import { isAgentCli, sessionsForProject, sessionsForRoot } from "@/lib/agents";
+import { isAgentSession, sessionsForProject, sessionsForRoot } from "@/lib/agents";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -39,7 +39,7 @@ function SessionCards({
         <li key={s.id} className="rounded-sm border border-border/70 bg-panel2/40 px-1.5 py-1">
           <div className="flex items-center gap-1.5">
             <ProjectLogo cwd={s.cwd} agent={s.cli} size={16} className="shrink-0" title={s.cli} />
-            {isAgentCli(s.cli) && (
+            {isAgentSession(s) && (
               <span className="chip !py-0 !px-1 text-[10.5px] text-accent">agent</span>
             )}
             <span className="ml-auto mono text-[11px] text-faint">

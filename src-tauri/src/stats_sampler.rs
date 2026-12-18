@@ -9,7 +9,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use terp_core::db::Db;
-use terp_core::foreground::is_agent_cli;
 use terp_core::procs::{AgentSession, SessionStatus, SharedProcs};
 
 use crate::git_delta::{self, Baseline};
@@ -105,7 +104,7 @@ impl SessionTracker {
         }
         let live: HashMap<u64, &AgentSession> = sessions
             .iter()
-            .filter(|s| s.status == SessionStatus::Running && is_agent_cli(&s.cli))
+            .filter(|s| s.status == SessionStatus::Running && s.is_agent)
             .map(|s| (s.id, s))
             .collect();
         let finished = self.follow_tracked(sessions, &live, now_ms);
@@ -337,6 +336,7 @@ mod tests {
         AgentSession {
             id,
             cli: cli.into(),
+            is_agent: terp_core::foreground::is_agent_cli(cli),
             cwd: std::env::temp_dir().to_string_lossy().into_owned(),
             pid: None,
             started_at: 0,

@@ -8,6 +8,7 @@ import { Focus } from "@/views/Focus";
 import { CommandPalette } from "@/palette/CommandPalette";
 import { ThemePicker } from "@/palette/ThemePicker";
 import { Settings } from "@/views/Settings";
+import { WorkspaceOnboarding } from "@/shell/WorkspaceOnboarding";
 import { Toasts } from "@/shell/Toasts";
 import { ErrorBoundary } from "@/shell/ErrorBoundary";
 import { Cheatsheet } from "@/shell/Cheatsheet";
@@ -264,6 +265,7 @@ export default function App() {
       <CommandPalette />
       <ThemePicker />
       <Settings />
+      <WorkspaceOnboarding />
       <Cheatsheet />
       <Toasts />
       <NotificationPanel />

@@ -124,6 +124,7 @@ mod tests {
         SessionInfo {
             id,
             agent: "claude".into(),
+            is_agent: true,
             cwd: "/code/terp".into(),
             project: "terp".into(),
             state: "needs-you".into(),

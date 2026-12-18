@@ -29,7 +29,8 @@ import { StopAllButton } from "@/views/HomeStopAll";
 import { goIntoSession } from "@/lib/goIntoSession";
 import { killSessionWithConfirmation } from "@/lib/sessionActions";
 import { shortcutLabelFor } from "@/lib/shortcut";
-import { agentDisplayName, agentsWithExtras } from "@/lib/agentCatalog";
+import { agentDisplayName } from "@/lib/agentCatalog";
+import { availableAgents, useAgentDetection } from "@/lib/agentDetection";
 import { agentForProject, agentForRoot } from "@/lib/agents";
 
 const TRACKERS = ["linear", "azure-devops", "github"];
@@ -129,6 +130,8 @@ export function Home() {
     queryKey: ["config"],
     queryFn: api.getConfig,
   });
+  const { data: detectedAgents } = useAgentDetection();
+  const agentChoices = availableAgents(cfg, detectedAgents);
   const {
     data: sessions,
     isLoading: sessionsLoading,
@@ -494,8 +497,9 @@ export function Home() {
                         >
                           <AgentTile
                             agent={cfg ? agentForRoot(cfg, abs) : null}
+                            agents={agentChoices}
                             title={`New ${agentForRoot(cfg, abs)} session in ${label} — click to start it now`}
-                            onStart={() => startAgentSession(abs, agentForRoot(cfg, abs))}
+                            onStart={(nextAgent) => startAgentSession(abs, nextAgent ?? agentForRoot(cfg, abs))}
                           />
                           <span className="flex flex-col justify-center gap-1.5 flex-1 min-w-0 px-3 py-2">
                             <span className="flex items-center gap-2.5 min-w-0">
@@ -526,11 +530,12 @@ export function Home() {
                         key={p.path}
                         p={p}
                         agent={cfg ? agentForProject(cfg, p) : null}
+                        agents={agentChoices}
                         bookmarked
                         onToggleBookmark={() => onToggleBookmark(p.path)}
                         onOpen={() => openProject(p, "settings")}
                         onOpenSessions={() => openProject(p, "sessions")}
-                        onStartAgent={() => startAgentSession(p.path, agentForProject(cfg, p), p)}
+                        onStartAgent={(nextAgent) => startAgentSession(p.path, nextAgent ?? agentForProject(cfg, p), p)}
                       />
                     ))}
                   </div>
@@ -649,7 +654,12 @@ export function Home() {
                             }
                           >
                             <option value="">no agent</option>
-                            {agentsWithExtras(cfg?.extra_agents).map((a) => (
+                            {config?.agent && !agentChoices.includes(config.agent) && (
+                              <option value={config.agent} disabled>
+                                {config.agent} (not detected)
+                              </option>
+                            )}
+                            {agentChoices.map((a) => (
                               <option key={a} value={a}>
                                 {a}
                               </option>
@@ -676,11 +686,12 @@ export function Home() {
                                 key={p.path}
                                 p={p}
                                 agent={cfg ? agentForProject(cfg, p) : null}
+                                agents={agentChoices}
                                 bookmarked={bookmarks.includes(p.path)}
                                 onToggleBookmark={() => onToggleBookmark(p.path)}
                                 onOpen={() => openProject(p, "settings")}
                         onOpenSessions={() => openProject(p, "sessions")}
-                                onStartAgent={() => startAgentSession(p.path, agentForProject(cfg, p), p)}
+                                onStartAgent={(nextAgent) => startAgentSession(p.path, nextAgent ?? agentForProject(cfg, p), p)}
                               />
                             ))}
                           </div>

@@ -29,6 +29,10 @@ describe("agent catalog", () => {
     expect(out).not.toContain("");
     expect(agentsWithExtras(null)).toEqual([...DEFAULT_AGENTS]);
   });
+  it("uses only detected agents when detection has a result", () => {
+    expect(agentsWithExtras(["aider"], ["vibe", "codex"])).toEqual(["vibe", "codex"]);
+    expect(agentsWithExtras(["aider"], [])).toEqual([]);
+  });
   it("catalogAddable excludes current agents", () => {
     const addable = catalogAddable([...DEFAULT_AGENTS]);
     expect(addable.every((c) => !DEFAULT_AGENTS.includes(c.id as never))).toBe(true);

@@ -20,7 +20,7 @@ import { api, type ProjectInfo } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { AgentLogo } from "@/shell/AgentLogo";
 import { ProjectLogo } from "@/shell/ProjectLogo";
-import { agentForProject, agentForRoot, isAgentCli } from "@/lib/agents";
+import { agentForProject, agentForRoot, isAgentSession } from "@/lib/agents";
 import { agentDisplayName, agentsLabel } from "@/lib/agentCatalog";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
 import { EmptyState } from "@/shell/EmptyState";
@@ -346,7 +346,7 @@ export function HomeOverview({
   const counts: [string, number | string, string, string?][] = [
     ["projects · worktrees", `${projectCount} · ${worktreeCount}`, "text-text"],
     ["sessions", (sessions ?? []).length, "text-text"],
-    ["agents running", (sessions ?? []).filter((s) => isAgentCli(s.cli)).length, "text-accent"],
+    ["agents running", (sessions ?? []).filter(isAgentSession).length, "text-accent"],
     ["git repos", gitRepos.needAttention, gitRepos.needAttention > 0 ? "text-warn" : "text-ok", gitRepos.detail],
   ];
 
@@ -571,7 +571,7 @@ export function HomeOverview({
                         <span className="ml-auto text-[12px] text-dim shrink-0 tabular-nums text-right w-[52px]">{timeAgo(h.started_at)}</span>
                         <span className="flex items-center gap-1 shrink-0">
                           {/* Fixed-width action slots so rows align regardless of agent capabilities */}
-                          {isAgentCli(h.cli) ? (
+                          {isAgentSession(h) ? (
                             <button
                               className={`${btn} w-[74px] justify-center`}
                               title={`Reopen: ${h.cli} --continue`}

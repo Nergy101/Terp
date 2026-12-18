@@ -72,10 +72,16 @@ export function agentsLabel(agents: string[]): string {
   return distinct.length === 1 ? agentDisplayName(distinct[0]) : "agents";
 }
 
-/** All agents to show: the 8 defaults plus any extras added in Settings. */
-export function agentsWithExtras(extra: string[] | undefined | null): string[] {
-  const out: string[] = [...DEFAULT_AGENTS];
-  for (const e of extra ?? []) if (e && !out.includes(e)) out.push(e);
+/** All agents to show: the 8 defaults plus extras, or only detected agents
+ *  when a detection result is supplied (including an empty result). */
+export function agentsWithExtras(
+  extra: string[] | undefined | null,
+  detected?: readonly string[] | null,
+): string[] {
+  const out: string[] = detected ? [...new Set(detected)] : [...DEFAULT_AGENTS];
+  if (!detected) {
+    for (const e of extra ?? []) if (e && !out.includes(e)) out.push(e);
+  }
   return out;
 }
 

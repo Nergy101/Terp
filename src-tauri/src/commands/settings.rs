@@ -4,7 +4,7 @@ use serde::Serialize;
 use tauri::State;
 
 use super::AppState;
-use terp_core::config;
+use terp_core::{config, procs};
 
 // ---------- Open in external apps ----------
 
@@ -73,6 +73,14 @@ pub async fn get_config() -> Result<config::TerpConfig, String> {
     config::load_config().map_err(|e| e.to_string())
 }
 
+/// Find installed agent executables without starting them. The frontend sends
+/// the known catalog; configured and custom-path agents are included automatically.
+#[tauri::command]
+pub async fn detect_agents(agents: Vec<String>) -> Result<Vec<procs::DetectedAgent>, String> {
+    let cfg = config::load_config().map_err(|e| e.to_string())?;
+    Ok(procs::detect_agents(&cfg, &agents))
+}
+
 /// Expand a config root key (`~/repos`, `/abs/path`) to its absolute path.
 #[tauri::command]
 pub async fn expand_root_path(key: String) -> Result<Option<String>, String> {
@@ -88,6 +96,22 @@ fn normalize_root_key(path: &str) -> String {
         }
     }
     path.to_string()
+}
+
+/// Finish first-run folder setup, adding any selected roots in one config write.
+/// With no folders, this simply completes onboarding and leaves roots empty.
+#[tauri::command]
+pub async fn complete_onboarding(folders: Vec<String>) -> Result<(), String> {
+    let mut cfg = config::load_config().map_err(|e| e.to_string())?;
+    for path in folders {
+        let path = path.trim();
+        if path.is_empty() {
+            continue;
+        }
+        cfg.roots.entry(normalize_root_key(path)).or_default();
+    }
+    cfg.onboarding_completed = Some(true);
+    config::save_config(&cfg).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -211,14 +235,20 @@ pub async fn agent_mode_choices() -> Result<Vec<AgentModesInfo>, String> {
 /// Add an agent from the extended CLI catalog (awesome-cli-coding-agents) to
 /// the Agent modes list / folder agent pickers.
 #[tauri::command]
-pub async fn add_extra_agent(agent: String) -> Result<(), String> {
+pub async fn add_extra_agent(agent: String, executable: Option<String>) -> Result<(), String> {
     let a = config::agent_base(&agent);
     if a.is_empty() {
         return Err("agent name is required".into());
     }
     let mut cfg = config::load_config().map_err(|e| e.to_string())?;
     if !config::DEFAULT_AGENTS.contains(&a.as_str()) && !cfg.extra_agents.contains(&a) {
-        cfg.extra_agents.push(a);
+        cfg.extra_agents.push(a.clone());
+    }
+    if let Some(path) = executable
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty())
+    {
+        cfg.agent_executables.insert(a, path);
     }
     config::save_config(&cfg).map_err(|e| e.to_string())
 }
@@ -229,6 +259,30 @@ pub async fn remove_extra_agent(agent: String) -> Result<(), String> {
     let a = config::agent_base(&agent);
     let mut cfg = config::load_config().map_err(|e| e.to_string())?;
     cfg.extra_agents.retain(|x| x != &a);
+    cfg.agent_executables.remove(&a);
+    config::save_config(&cfg).map_err(|e| e.to_string())
+}
+
+/// Set or clear the executable used for an agent. This also makes a custom
+/// agent available to detection and session spawning.
+#[tauri::command]
+pub async fn set_agent_executable(agent: String, executable: Option<String>) -> Result<(), String> {
+    let a = config::agent_base(&agent);
+    if a.is_empty() {
+        return Err("agent name is required".into());
+    }
+    let mut cfg = config::load_config().map_err(|e| e.to_string())?;
+    if let Some(path) = executable
+        .map(|p| p.trim().to_string())
+        .filter(|p| !p.is_empty())
+    {
+        if !config::DEFAULT_AGENTS.contains(&a.as_str()) && !cfg.extra_agents.contains(&a) {
+            cfg.extra_agents.push(a.clone());
+        }
+        cfg.agent_executables.insert(a, path);
+    } else {
+        cfg.agent_executables.remove(&a);
+    }
     config::save_config(&cfg).map_err(|e| e.to_string())
 }
 

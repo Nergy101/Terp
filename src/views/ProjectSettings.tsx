@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, type IconCandidate, type ProjectOverride, type RootConfig } from "@/lib/tauri";
-import { agentsWithExtras } from "@/lib/agentCatalog";
+import { availableAgents, useAgentDetection } from "@/lib/agentDetection";
 import { logoChoiceFor, resolveLogoDataUrl } from "@/lib/projectLogos";
 import { useTerp } from "@/store";
 
@@ -39,6 +39,8 @@ export function ProjectSettings() {
   const qc = useQueryClient();
   const { selectedProject } = useTerp();
   const { data: cfg } = useQuery({ queryKey: ["config"], queryFn: api.getConfig });
+  const { data: detectedAgents } = useAgentDetection();
+  const agentChoices = availableAgents(cfg, detectedAgents);
   const path = selectedProject?.path ?? null;
   const saved = (path && cfg?.projects?.[path]) || NO_OVERRIDE;
   const rootKey = selectedProject?.root ?? null;
@@ -111,7 +113,12 @@ export function ProjectSettings() {
           onChange={(e) => save({ ...saved, agent: e.target.value || null })}
         >
           <option value="">{followRoot(root?.agent)}</option>
-          {agentsWithExtras(cfg?.extra_agents).map((a) => (
+          {saved.agent && !agentChoices.includes(saved.agent) && (
+            <option value={saved.agent} disabled>
+              {saved.agent} (not detected)
+            </option>
+          )}
+          {agentChoices.map((a) => (
             <option key={a} value={a}>
               {a}
             </option>

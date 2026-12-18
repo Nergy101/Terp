@@ -84,3 +84,36 @@ fn unknown_agents_and_missing_folders_are_refused() {
     assert!(spawn_with_config(&core, &cfg, request("rm", &root)).is_err());
     assert!(spawn_with_config(&core, &cfg, request("shell", &root.join("nope"))).is_err());
 }
+
+#[cfg(unix)]
+#[test]
+fn custom_agent_executable_is_spawned_and_marked_as_an_agent() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("code");
+    let repo = root.join("app");
+    std::fs::create_dir_all(&repo).unwrap();
+    let executable = dir.path().join("my-agent");
+    std::fs::write(&executable, "#!/bin/sh\nsleep 30\n").unwrap();
+    let mut permissions = std::fs::metadata(&executable).unwrap().permissions();
+    permissions.set_mode(0o755);
+    std::fs::set_permissions(&executable, permissions).unwrap();
+
+    let mut cfg = config_with_root(&root);
+    cfg.extra_agents.push("my-agent".into());
+    cfg.agent_executables
+        .insert("my-agent".into(), executable.to_string_lossy().into_owned());
+    let core = core_in(dir.path());
+    let started = spawn_with_config(&core, &cfg, request("my-agent", &repo))
+        .expect("custom executable should spawn");
+    let session = core
+        .procs
+        .list()
+        .into_iter()
+        .find(|session| session.id == started.id)
+        .expect("session snapshot");
+    assert_eq!(session.cli, "my-agent");
+    assert!(session.is_agent);
+    let _ = core.procs.kill(started.id);
+}

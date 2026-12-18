@@ -89,7 +89,7 @@ fn targets_for(core: &Core, request: &WaitRequest) -> Result<Vec<u64>, RpcError>
     if request.ids.is_empty() {
         let running: Vec<u64> = sessions
             .iter()
-            .filter(|s| s.state != "exited" && crate::foreground::is_agent_cli(&s.agent))
+            .filter(|s| s.state != "exited" && s.is_agent)
             .map(|s| s.id)
             .collect();
         return if running.is_empty() {
@@ -148,6 +148,7 @@ mod tests {
         SessionInfo {
             id,
             agent: "claude".into(),
+            is_agent: true,
             cwd: "/c/x".into(),
             project: "x".into(),
             state: state.into(),
