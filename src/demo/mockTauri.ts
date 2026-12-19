@@ -48,7 +48,7 @@ const handlers: Record<string, Handler> = {
   scan_projects: () => ({ projects: PROJECTS, scanned_roots: Object.keys(CONFIG.roots) }),
   rescan: () => ({ projects: PROJECTS, scanned_roots: Object.keys(CONFIG.roots) }),
   list_cached_projects: () => PROJECTS,
-  list_sessions: () => SESSIONS,
+  list_sessions: () => SESSIONS.map((session) => ({ ...session })),
   list_attention: () => ATTENTION_IDS,
   all_history: () => HISTORY,
   import_agent_sessions: () => ({ found: 0, imported: 0, duplicates: 0 }),
@@ -92,6 +92,11 @@ const handlers: Record<string, Handler> = {
     const text = args.id === 1 ? WAITING_TERMINAL : args.id === 2 ? WORKING_TERMINAL : "";
     const chunks = text ? [{ seq: 1, b64: btoa(unescape(encodeURIComponent(text))) }] : [];
     return { last_seq: chunks.length, chunks };
+  },
+  kill_session: (args) => {
+    const session = SESSIONS.find((item) => item.id === Number(args.id));
+    if (session) session.status = "killed";
+    return null;
   },
   "plugin:updater|check": () => null,
 };

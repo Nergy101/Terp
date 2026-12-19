@@ -48,8 +48,10 @@ const MAX_NOTIFICATIONS = 50;
 export interface SessionActions {
   newShell?: () => void;
   newAgent?: (cli?: string) => void;
-  /** Hide the active tab without stopping its PTY. */
+  /** Close the active session and stop its PTY after confirmation. */
   closeActive?: () => void;
+  /** Hide the active tab without stopping its PTY. */
+  hideActive?: () => void;
   /** Kill the active PTY after confirmation. */
   killActive?: () => void;
   gotoTab?: (index: number) => void;

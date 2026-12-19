@@ -599,6 +599,10 @@ export function Sessions() {
       newAgent: (cli?: string) => void actionsRef.current.spawn(cli ?? configured, []),
       closeActive: () => {
         const id = actionsRef.current.targetId;
+        if (id != null) void actionsRef.current.killTab(id);
+      },
+      hideActive: () => {
+        const id = actionsRef.current.targetId;
         if (id != null) actionsRef.current.hideTab(id);
       },
       killActive: () => {

@@ -31,6 +31,7 @@ interface BuildEntriesContext {
   selectedProject: ProjectInfo | null;
   sessionActions: {
     closeActive?: () => void;
+    hideActive?: () => void;
     killActive?: () => void;
   };
   shortcutBindings: ShortcutBindings;
@@ -178,34 +179,31 @@ export function buildPaletteEntries(ctx: BuildEntriesContext): Entry[] {
     },
   ];
 
-  if (sessionActions.closeActive) {
+  if (sessionActions.hideActive) {
     out.push({
       id: "act-hide-session",
       group: "Sessions",
-      keywords: "hide close active session tab keep running",
+      keywords: "hide active session tab keep running",
       rank: 3,
       label: (
         <>
-          <Square size={13} className="text-accent" /> Hide active session tab{" "}
-          <kbd className="ml-auto mono text-[12px] text-dim">
-            {shortcutLabelFor("session-hide", shortcutBindings)}
-          </kbd>
+          <Square size={13} className="text-accent" /> Hide active session tab
         </>
       ),
-      onSelect: () => sessionActions.closeActive?.(),
+      onSelect: () => sessionActions.hideActive?.(),
     });
   }
   if (sessionActions.killActive) {
     out.push({
       id: "act-kill-session",
       group: "Sessions",
-      keywords: "kill stop active session process terminal",
+      keywords: "close stop kill active session process terminal",
       rank: 3.5,
       label: (
         <>
-          <Square size={13} className="text-danger" /> Kill active session…{" "}
+          <Square size={13} className="text-danger" /> Close active session…{" "}
           <kbd className="ml-auto mono text-[12px] text-dim">
-            {shortcutLabelFor("session-kill", shortcutBindings)}
+            {shortcutLabelFor("session-hide", shortcutBindings)}
           </kbd>
         </>
       ),

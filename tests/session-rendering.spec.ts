@@ -23,3 +23,14 @@ test("untitled session tabs show the CLI fallback", async ({ page }) => {
   await expect(tab).toBeVisible();
   await expect(tab).toContainText("zsh");
 });
+
+test("the primary close shortcut kills the active session like Stop", async ({ page }) => {
+  await page.goto("/?demo");
+  await page.getByRole("button", { name: "Go into" }).first().click();
+  await expect(page.locator(".xterm-rows").first()).toContainText("Fix the login redirect");
+
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+w" : "Control+w");
+
+  await expect(page.getByText("No sessions in web yet.")).toBeVisible();
+});

@@ -87,7 +87,7 @@ function isHidden(id: number): boolean {
   return screen.getByTestId(`xterm-${id}`).parentElement?.classList.contains("hidden") ?? false;
 }
 
-describe("Sessions Cmd+W / closeActive and killActive behavior", () => {
+describe("Sessions close, hide, and kill behavior", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.localStorage?.clear();
@@ -117,12 +117,28 @@ describe("Sessions Cmd+W / closeActive and killActive behavior", () => {
     expect(screen.getByText("claude", { selector: "span" })).toBeTruthy();
   });
 
-  it("closeActive hides the active tab and clears focusSessionId", async () => {
+  it("closeActive kills the active session instead of only hiding it", async () => {
+    renderSessions();
+    await waitFor(() => expect(isActive(1)).toBe("true"));
+
+    await act(async () => {
+      useTerp.getState().sessionActions.closeActive?.();
+    });
+
+    await waitFor(() => {
+      expect(killSessionWithConfirmation).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(killSessionWithConfirmation).mock.calls[0][0].id).toBe(1);
+      expect(useTerp.getState().focusSessionId).toBeNull();
+      expect(isActive(2)).toBe("true");
+    });
+  });
+
+  it("hideActive hides the active tab and clears focusSessionId", async () => {
     renderSessions();
     await waitFor(() => expect(isActive(1)).toBe("true"));
 
     act(() => {
-      useTerp.getState().sessionActions.closeActive?.();
+      useTerp.getState().sessionActions.hideActive?.();
     });
 
     await waitFor(() => {
@@ -132,7 +148,7 @@ describe("Sessions Cmd+W / closeActive and killActive behavior", () => {
     expect(isHidden(1)).toBe(true);
   });
 
-  it("closeActive hides the focused side split pane and keeps the main pane", async () => {
+  it("hideActive hides the focused side split pane and keeps the main pane", async () => {
     renderSessions();
     await waitFor(() => expect(isActive(1)).toBe("true"));
 
@@ -143,7 +159,7 @@ describe("Sessions Cmd+W / closeActive and killActive behavior", () => {
     });
 
     act(() => {
-      useTerp.getState().sessionActions.closeActive?.();
+      useTerp.getState().sessionActions.hideActive?.();
     });
 
     await waitFor(() => {
@@ -152,7 +168,7 @@ describe("Sessions Cmd+W / closeActive and killActive behavior", () => {
     });
   });
 
-  it("closeActive hides the focused main split pane and promotes the surviving side pane", async () => {
+  it("hideActive hides the focused main split pane and promotes the surviving side pane", async () => {
     renderSessions();
     await waitFor(() => expect(isActive(1)).toBe("true"));
 
@@ -163,7 +179,7 @@ describe("Sessions Cmd+W / closeActive and killActive behavior", () => {
     await waitFor(() => expect(isActive(1)).toBe("true"));
 
     act(() => {
-      useTerp.getState().sessionActions.closeActive?.();
+      useTerp.getState().sessionActions.hideActive?.();
     });
 
     await waitFor(() => {

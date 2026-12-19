@@ -225,7 +225,7 @@ export const SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
     mod: true,
     shift: true,
   }),
-  definition("session-hide", "Hide the active session tab (keep process running)", "Sessions", "sessions", {
+  definition("session-hide", "Close the active session (stop the process)", "Sessions", "sessions", {
     key: "w",
     mod: true,
   }),
