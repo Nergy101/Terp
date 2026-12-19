@@ -179,8 +179,12 @@ echo "Terp release: ${CURRENT} → ${VERSION}  (tag ${TAG})"
 
 # ── pre-release checks ───────────────────────────────────────────────────────
 if [ "$SKIP_CHECKS" -eq 0 ] && [ "$DRY_RUN" -eq 0 ]; then
-  echo "Running pre-release checks (type-check + build)..."
+  echo "Running pre-release checks (type-check + build + frontend tests)..."
   npm run build
+  npm run test
+  echo "Running headless UI regression tests..."
+  npx playwright install chromium
+  npm run test:headless
   echo "Checking the Rust backend..."
   cargo clippy --quiet --workspace --all-targets -- -D warnings && cargo test --quiet --workspace
 fi

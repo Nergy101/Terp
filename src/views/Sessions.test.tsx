@@ -109,6 +109,14 @@ describe("Sessions Cmd+W / closeActive and killActive behavior", () => {
     vi.mocked(api.listSessions).mockResolvedValue([session(1, "alpha"), session(2, "beta")]);
   });
 
+  it("shows the CLI name for an untitled session tab", async () => {
+    vi.mocked(api.listSessions).mockResolvedValue([session(1, "")]);
+    renderSessions();
+    await waitFor(() => expect(isActive(1)).toBe("true"));
+
+    expect(screen.getByText("claude", { selector: "span" })).toBeTruthy();
+  });
+
   it("closeActive hides the active tab and clears focusSessionId", async () => {
     renderSessions();
     await waitFor(() => expect(isActive(1)).toBe("true"));

@@ -164,7 +164,7 @@ export function SessionTabBar(props: SessionTabBarProps) {
                   className="max-w-[26ch] bg-panel border border-accent/40 rounded-sm px-1 py-0 text-[13px] text-text outline-none"
                 />
               ) : (
-                t.title && <span className="max-w-[26ch] truncate text-faint">{t.title}</span>
+                <span className="max-w-[26ch] truncate text-faint">{t.title || t.cli}</span>
               )}
               <span
                 role="button"

@@ -234,6 +234,9 @@ make check         # everything CI checks: tsc + vite build, cargo fmt, clippy, 
 make app           # production Tauri build + installer for the current OS
 ```
 
+The headless UI regression tests use Playwright. Install Chromium once with
+`npx playwright install chromium` before running `make check` or a local release.
+
 Without `make` (e.g. on Windows without git-bash):
 
 ```bash
@@ -271,7 +274,8 @@ Run `make` or `make help` to list them. Highlights:
 | `make lint` | `cargo clippy -- -D warnings` |
 | `make fmt` / `make fmt-check` | Format Rust / check formatting without writing |
 | `make test` | `cargo test` |
-| `make check` | Everything CI checks: frontend build, fmt, clippy, Rust tests |
+| `make test-headless` | Headless Playwright session-rendering regression tests |
+| `make check` | Everything CI checks: frontend build, unit/headless tests, fmt, clippy, Rust tests |
 | `make fix` | `cargo fmt` + `cargo clippy --fix` |
 | `make cli` | Build the `terp` command line and stage it as a bundled sidecar |
 | `make app` | Production Tauri build + installers for the current OS, with `terp` inside |
@@ -310,8 +314,8 @@ It is the single coherent "bump, tag, publish" command. In order, it:
    the current version in `package.json` (override with `--allow-downgrade`).
 2. Refuses to run on a dirty tree, warns (and asks) on a non-main branch, and refuses if the tag
    already exists locally or on `origin`.
-3. Runs the pre-release checks (`npm run build`, `cargo clippy -- -D warnings`, `cargo test`) —
-   skip with `--skip-checks`.
+3. Runs the pre-release checks (`npm run build`, Vitest, headless Playwright tests,
+   `cargo clippy -- -D warnings`, `cargo test`) — skip with `--skip-checks`.
 4. Bumps **every manifest** that carries the version:
    `package.json`, `package-lock.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`,
    `src-tauri/Cargo.lock`.
@@ -429,7 +433,8 @@ release job then writes `latest.json` and publishes it to the `updater` pre-rele
 
 Runs on every push to `main`, every pull request and `workflow_dispatch`:
 
-- **frontend** — `npm ci`, then `npm run build` (TypeScript type-check + Vite build).
+- **frontend** — `npm ci`, headless Chromium, `npm run build`, lint/format checks, Vitest, and
+  the Playwright session-rendering regression tests.
 - **rust** — `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, on Linux with the
   Tauri system dependencies.
 - **build** — aggregate job that fails if any of the above failed; require this check in branch

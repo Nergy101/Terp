@@ -6,7 +6,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ["src/**/*.{ts,tsx}", "*.config.ts", "*.config.js"],
+    files: ["src/**/*.{ts,tsx}", "tests/**/*.ts", "*.config.ts", "*.config.js"],
     languageOptions: {
       parserOptions: { ecmaFeatures: { jsx: true } },
     },

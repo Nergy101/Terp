@@ -6,6 +6,10 @@ src-tauri/target/
 src-tauri/binaries/
 src-tauri/gen/schemas/
 
+# Playwright
+test-results/
+playwright-report/
+
 # os / editor
 .DS_Store
 *.local

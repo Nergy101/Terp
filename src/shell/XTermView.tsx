@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { Terminal as XTerm } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
-import { WebglAddon } from "@xterm/addon-webgl";
 import { listen } from "@tauri-apps/api/event";
 import "@xterm/xterm/css/xterm.css";
 import { api } from "@/lib/tauri";
@@ -231,19 +230,8 @@ export function XTermView({
     term.loadAddon(search);
     searchRef.current = search;
     term.open(host);
-    // WebGL renderer for crisp block/box-drawing glyphs and fast redraws,
-    // falling back to xterm's built-in DOM renderer if WebGL is unavailable or lost.
-    let webglAddon: WebglAddon | null = null;
-    try {
-      webglAddon = new WebglAddon();
-      webglAddon.onContextLoss(() => {
-        webglAddon?.dispose();
-        webglAddon = null;
-      });
-      term.loadAddon(webglAddon);
-    } catch {
-      webglAddon = null;
-    }
+    // Keep xterm's built-in DOM renderer. WebGL can leave terminals blank in
+    // WKWebView after a context loss, making restored sessions appear empty.
     try {
       fit.fit();
     } catch {
@@ -388,11 +376,6 @@ export function XTermView({
       searchRef.current = null;
       fitRef.current = null;
       termRef.current = null;
-      try {
-        webglAddon?.dispose();
-      } catch {
-        /* ignore */
-      }
       term.dispose();
     };
   }, []);

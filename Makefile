@@ -130,6 +130,10 @@ fmt-web-check: ## Check frontend formatting with Prettier (what CI's frontend jo
 test-web: ## Run the frontend unit tests (vitest)
 	$(NPM) run test
 
+.PHONY: test-headless
+test-headless: ## Run the headless browser regression tests
+	$(NPM) run test:headless
+
 .PHONY: check
 check: ## Everything CI checks: frontend build/lint/fmt/tests, fmt, clippy, Rust tests
 	$(MAKE) --no-print-directory typecheck
@@ -137,12 +141,11 @@ check: ## Everything CI checks: frontend build/lint/fmt/tests, fmt, clippy, Rust
 	$(MAKE) --no-print-directory lint-web
 	$(MAKE) --no-print-directory fmt-web-check
 	$(MAKE) --no-print-directory test-web
+	$(MAKE) --no-print-directory test-headless
 	$(MAKE) --no-print-directory fmt-check
 	$(MAKE) --no-print-directory lint
 	$(MAKE) --no-print-directory test
-	@echo "All checks passed."
-	@echo "Note: the UI smoke checks live in your Playwright harness; run the app"
-	@echo "with 'make dev' or inspect the built frontend with 'make preview'."
+	@echo "All checks passed, including headless UI regression tests."
 
 .PHONY: fix
 fix: ## Auto-fix what can be fixed: cargo fmt + clippy --fix
