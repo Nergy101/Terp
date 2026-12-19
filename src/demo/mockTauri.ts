@@ -11,6 +11,7 @@ import {
   SESSIONS,
   WAITING_TERMINAL,
   VIBE_FULL_SCREEN_TERMINAL,
+  VIBE_STALE_FULL_SCREEN_TERMINAL,
   WORKING_TERMINAL,
   WORKTREES,
 } from "@/demo/fixtures";
@@ -91,10 +92,15 @@ const handlers: Record<string, Handler> = {
         : args.id === 2
           ? WORKING_TERMINAL
           : args.id === 6
-            ? VIBE_FULL_SCREEN_TERMINAL
+            ? VIBE_STALE_FULL_SCREEN_TERMINAL
             : "";
     const chunks = text ? [{ seq: 1, b64: btoa(unescape(encodeURIComponent(text))) }] : [];
     return { last_seq: chunks.length, chunks };
+  },
+  session_screen: (args) => {
+    if (args.id !== 6) return null;
+    const contents = btoa(unescape(encodeURIComponent(VIBE_FULL_SCREEN_TERMINAL)));
+    return { last_seq: 1, alternate: true, contents };
   },
   session_subscribe: (args) => {
     const text =
@@ -103,7 +109,7 @@ const handlers: Record<string, Handler> = {
         : args.id === 2
           ? WORKING_TERMINAL
           : args.id === 6
-            ? VIBE_FULL_SCREEN_TERMINAL
+            ? VIBE_STALE_FULL_SCREEN_TERMINAL
             : "";
     const chunks = text ? [{ seq: 1, b64: btoa(unescape(encodeURIComponent(text))) }] : [];
     return { last_seq: chunks.length, chunks };

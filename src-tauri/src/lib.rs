@@ -254,6 +254,7 @@ pub fn run() {
             commands::sessions::spawn_agent,
             commands::sessions::session_write,
             commands::sessions::session_output,
+            commands::sessions::session_screen,
             commands::sessions::session_subscribe,
             commands::sessions::session_resize,
             commands::sessions::kill_session,

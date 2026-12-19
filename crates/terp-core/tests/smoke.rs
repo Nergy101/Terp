@@ -216,3 +216,44 @@ async fn virtual_screen_tracks_output() {
     assert!(procs.screen_lines(u64::MAX).is_none());
     let _ = procs.kill(id);
 }
+
+#[tokio::test]
+async fn screen_snapshot_preserves_alternate_screen_contents() {
+    let procs = Arc::new(Procs::new());
+    let cwd = std::env::temp_dir().to_string_lossy().to_string();
+    let id = procs
+        .spawn_with_goal(
+            Arc::new(NoopSink),
+            "sh",
+            &cwd,
+            &[
+                "-c".to_string(),
+                "printf '\\033[?1049h\\033[2;3Halternate-marker\\033[?2026h\\033[?2026l'; cat"
+                    .to_string(),
+            ],
+            None,
+        )
+        .expect("spawn alternate-screen session");
+
+    let mut seen = false;
+    for _ in 0..50 {
+        if let Some(snapshot) = procs.screen_snapshot(id) {
+            if snapshot.alternate {
+                let bytes = base64::engine::general_purpose::STANDARD
+                    .decode(snapshot.contents)
+                    .expect("formatted screen is base64");
+                if String::from_utf8_lossy(&bytes).contains("alternate-marker") {
+                    seen = true;
+                    break;
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(
+        seen,
+        "the formatted snapshot should contain the alternate screen"
+    );
+    assert!(procs.screen_snapshot(u64::MAX).is_none());
+    let _ = procs.kill(id);
+}

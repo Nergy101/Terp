@@ -63,3 +63,26 @@ test("alternate-screen output is replayed when a session is reattached", async (
   await expect(terminalRows).toContainText("Mistral Vibe");
   await expect(terminalRows).toContainText("Type /help for more information");
 });
+
+test("defers full-screen output until a hidden terminal becomes visible", async ({ page }) => {
+  await page.goto("/?demo");
+  const openVibe = () =>
+    page
+      .getByRole("region", { name: "billing, 1 session" })
+      .getByRole("button", { name: "Go into", exact: true });
+  const button = (await openVibe().elementHandle())!;
+
+  await page.evaluate(() => {
+    document.getElementById("root")!.style.display = "none";
+  });
+  await button.evaluate((el) => (el as HTMLElement).click());
+  await page.locator(".xterm").waitFor({ state: "attached" });
+  await page.waitForTimeout(150);
+  await page.evaluate(() => {
+    document.getElementById("root")!.style.display = "";
+  });
+
+  const terminalRows = page.locator(".xterm-rows").first();
+  await expect(terminalRows).toContainText("Mistral Vibe");
+  await expect(terminalRows).toContainText("Initializing…");
+});

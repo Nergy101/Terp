@@ -51,6 +51,12 @@ export interface SessionOutput {
   last_seq: number;
   chunks: SessionOutputChunk[];
 }
+export interface SessionScreen {
+  last_seq: number;
+  alternate: boolean;
+  /** Base64-encoded formatted ANSI screen state. */
+  contents: string;
+}
 
 export interface AgentSession {
   id: number;
@@ -497,6 +503,7 @@ export const api = {
   renameSession: (id: number, title: string | null) => invoke<void>("rename_session", { id, title }),
   sessionWrite: (id: number, data: string) => invoke<void>("session_write", { id, data }),
   sessionOutput: (id: number) => invoke<SessionOutput | null>("session_output", { id }),
+  sessionScreen: (id: number) => invoke<SessionScreen | null>("session_screen", { id }),
   /** Subscribe to raw binary PTY frames (`[0][u64 LE seq][bytes]` or `[1]` for exit). */
   sessionSubscribe: (id: number, onFrame: (frame: Uint8Array) => void): Promise<SessionOutput | null> => {
     const channel = new Channel<ArrayBuffer | Uint8Array | number[]>();

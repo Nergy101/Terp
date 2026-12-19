@@ -197,7 +197,15 @@ export const VIBE_FULL_SCREEN_TERMINAL = [
   "\x1b[?2026h",
   "\x1b[2;3HMistral Vibe",
   "\x1b[4;15HType /help for more information",
+  "\x1b[31;1HInitializing…",
   "\x1b[8;1H← sessions · ~/repos",
+  "\x1b[?2026l",
+].join("");
+
+/** Stale raw history used to verify alternate-screen reattachment uses the current screen. */
+export const VIBE_STALE_FULL_SCREEN_TERMINAL = [
+  "\x1b[?1049h",
+  "\x1b[2;3HStale Vibe screen",
   "\x1b[?2026l",
 ].join("");
 

@@ -102,6 +102,15 @@ pub struct SessionOutputChunk {
     pub b64: String,
 }
 
+/// Current visible screen, formatted for a fresh xterm instance.
+#[derive(Debug, Clone, Serialize)]
+pub struct SessionScreen {
+    pub last_seq: u64,
+    pub alternate: bool,
+    /// Base64-encoded ANSI state, including colors and cursor position.
+    pub contents: String,
+}
+
 /// PATH used for spawned CLIs/shells. A GUI-launched macOS app gets a minimal
 /// PATH (`/usr/bin:/bin:/usr/sbin:/sbin`) that misses Homebrew, `~/.local/bin`,
 /// nvm/fnm, cargo, … — so spawning `claude` / `vibe` fails with "not found".
@@ -724,6 +733,24 @@ impl Procs {
             },
             rx,
         ))
+    }
+
+    /// Current visible screen as formatted ANSI, for reattaching a terminal
+    /// without replaying stale full-screen output at a different size.
+    pub fn screen_snapshot(&self, id: u64) -> Option<SessionScreen> {
+        use base64::Engine as _;
+        let h = self.handle(id)?;
+        let buffer = h.out.lock().unwrap_or_else(|e| e.into_inner());
+        let last_seq = buffer.last_seq;
+        let parser = h.screen.lock().unwrap_or_else(|e| e.into_inner());
+        let screen = parser.screen();
+        let mut contents = screen.state_formatted();
+        contents.extend_from_slice(&screen.cursor_state_formatted());
+        Some(SessionScreen {
+            last_seq,
+            alternate: screen.alternate_screen(),
+            contents: base64::engine::general_purpose::STANDARD.encode(contents),
+        })
     }
 
     /// The text on a session's screen right now, one entry per row (trailing blanks trimmed); None when unknown.

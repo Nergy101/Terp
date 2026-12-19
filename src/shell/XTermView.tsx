@@ -7,7 +7,7 @@ import { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import { listen } from "@tauri-apps/api/event";
 import "@xterm/xterm/css/xterm.css";
-import { api } from "@/lib/tauri";
+import { api, type SessionOutput } from "@/lib/tauri";
 import { reportError } from "@/lib/errors";
 import { SHORTCUT_DEFINITIONS, hasShortcutModifier, matchesShortcut } from "@/lib/shortcuts";
 import {
@@ -125,6 +125,55 @@ function xtermTheme(theme: Theme) {
   return themedXterm();
 }
 
+function hasMeasurableHost(host: HTMLElement): boolean {
+  return host.clientWidth > 0 && host.clientHeight > 0;
+}
+
+/** Wait until WKWebView has laid out the host before replaying a full-screen TUI. */
+function waitForUsableTerminalLayout(
+  host: HTMLElement,
+  term: XTerm,
+  fit: FitAddon,
+): { promise: Promise<boolean>; cancel: () => void } {
+  let observer: ResizeObserver | null = null;
+  let settled = false;
+  let resolvePromise: (ready: boolean) => void = () => {};
+  const promise = new Promise<boolean>((resolve) => {
+    resolvePromise = resolve;
+  });
+
+  function cleanup() {
+    observer?.disconnect();
+    window.removeEventListener("resize", check);
+  }
+
+  function finish(ready: boolean) {
+    if (settled) return;
+    settled = true;
+    cleanup();
+    resolvePromise(ready);
+  }
+
+  function check() {
+    if (settled || !hasMeasurableHost(host)) return;
+    try {
+      fit.fit();
+      // A hidden WKWebView can report a 2×1 host. Do not parse a full-screen
+      // TUI into that buffer; it cannot be reconstructed by a later resize.
+      if (term.cols < 10 || term.rows < 4) return;
+    } catch {
+      return;
+    }
+    finish(true);
+  }
+
+  observer = new ResizeObserver(check);
+  observer.observe(host);
+  window.addEventListener("resize", check);
+  check();
+  return { promise, cancel: () => finish(false) };
+}
+
 export interface XTermViewProps {
   /** Attach to an existing PTY session. Takes precedence over `cwd` spawning. */
   sessionId?: number | null;
@@ -232,10 +281,12 @@ export function XTermView({
     term.open(host);
     // Keep xterm's built-in DOM renderer. WebGL can leave terminals blank in
     // WKWebView after a context loss, making restored sessions appear empty.
-    try {
-      fit.fit();
-    } catch {
-      /* not measured yet */
+    if (hasMeasurableHost(host)) {
+      try {
+        fit.fit();
+      } catch {
+        /* not measured yet */
+      }
     }
     // Registry-driven terminal keys. Terminal bindings stop propagation; app
     // bindings are reserved from the PTY but bubble to the central dispatcher.
@@ -345,6 +396,7 @@ export function XTermView({
 
     let resizeTimer: number | null = null;
     const resize = () => {
+      if (!hasMeasurableHost(host)) return;
       try {
         fit.fit();
         const id = sessionRef.current;
@@ -387,6 +439,7 @@ export function XTermView({
     let disposed = false;
     const unlisteners: (() => void)[] = [];
     let owned: number | null = null; // only kill sessions we spawned
+    let cancelLayoutWait: (() => void) | null = null;
 
     // PTY output arrives base64-encoded raw bytes. xterm.js decodes UTF-8
     // incrementally across writes, so multi-byte glyphs split by a read
@@ -417,11 +470,24 @@ export function XTermView({
     };
 
     const attach = async (id: number) => {
+      const host = hostRef.current;
+      const fit = fitRef.current;
+      if (!host || !fit) return;
+      const layoutWait = waitForUsableTerminalLayout(host, term, fit);
+      cancelLayoutWait = layoutWait.cancel;
+      const laidOut = await layoutWait.promise;
+      cancelLayoutWait = null;
+      if (disposed || !laidOut) return;
       sessionRef.current = id;
       setStatus("running");
       const pending: { seq: number; bytes: Uint8Array }[] = [];
       let ready = false;
       let lastSeq = 0;
+
+      // Match the PTY to the measured xterm before taking any replay snapshot.
+      // Otherwise a full-screen TUI can be replayed using stale dimensions.
+      await api.sessionResize(id, term.rows, term.cols).catch(() => {});
+      if (disposed) return;
 
       const writeChunk = (seq: number, bytes: Uint8Array) => {
         if (disposed) return;
@@ -436,6 +502,22 @@ export function XTermView({
         setStatus("exited");
         term.write("\r\n\x1b[2m[process exited]\x1b[0m\r\n");
         onExited?.();
+      };
+
+      const writeSnapshot = async (snap: SessionOutput) => {
+        const screen = await api.sessionScreen(id).catch(() => null);
+        if (disposed) return;
+        if (screen?.alternate) {
+          // Raw history can contain output from an older PTY size. Replaying
+          // that into xterm corrupts alternate-screen TUIs; use the current
+          // virtual screen instead and retain only newer live frames.
+          term.write("\x1b[?1049h");
+          term.write(decodeB64(screen.contents));
+          lastSeq = Math.max(snap.last_seq, screen.last_seq);
+        } else {
+          for (const c of snap.chunks) term.write(decodeB64(c.b64));
+          lastSeq = snap.last_seq;
+        }
       };
 
       // Prefer zero-base64 binary frames over a Tauri Channel; fall back to events if unavailable.
@@ -456,8 +538,7 @@ export function XTermView({
         });
         if (disposed) return;
         if (snap) {
-          for (const c of snap.chunks) term.write(decodeB64(c.b64));
-          lastSeq = snap.last_seq;
+          await writeSnapshot(snap);
           subscribed = true;
         }
       } catch {
@@ -498,10 +579,7 @@ export function XTermView({
         try {
           const snap = await api.sessionOutput(id);
           if (disposed) return;
-          if (snap) {
-            for (const c of snap.chunks) term.write(decodeB64(c.b64));
-            lastSeq = snap.last_seq;
-          }
+          if (snap) await writeSnapshot(snap);
         } catch {
           if (disposed) return;
         }
@@ -510,7 +588,6 @@ export function XTermView({
       if (disposed) return;
       ready = true;
       for (const chunk of pending) writeChunk(chunk.seq, chunk.bytes);
-      api.sessionResize(id, term.rows, term.cols).catch(() => {});
       try {
         term.focus();
       } catch {
@@ -546,6 +623,8 @@ export function XTermView({
 
     return () => {
       disposed = true;
+      cancelLayoutWait?.();
+      cancelLayoutWait = null;
       for (const u of unlisteners) u();
       sessionRef.current = null;
       if (owned !== null) api.killSession(owned).catch(() => {});

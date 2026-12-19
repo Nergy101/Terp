@@ -82,6 +82,15 @@ pub async fn session_output(
     Ok(state.procs.output_snapshot(id))
 }
 
+/// Current visible screen as formatted ANSI, for alternate-screen reattachment.
+#[tauri::command]
+pub async fn session_screen(
+    state: State<'_, AppState>,
+    id: u64,
+) -> Result<Option<procs::SessionScreen>, String> {
+    Ok(state.procs.screen_snapshot(id))
+}
+
 /// Subscribe to a session's live PTY stream as raw binary frames over a Tauri Channel.
 /// Output frame: `[0x00][8-byte LE seq][raw PTY bytes]`. Exit frame: `[0x01]`.
 /// Eliminates base64 + JSON encoding/decoding on every output chunk.
