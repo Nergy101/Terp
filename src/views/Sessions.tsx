@@ -3,7 +3,7 @@
 //! PTY layout persistence, split state, and keyboard/command actions here.
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type AgentSession } from "@/lib/tauri";
+import { api, drainSpawnedSessions, SESSION_SPAWNED_EVENT, type AgentSession } from "@/lib/tauri";
 import { XTermView } from "@/shell/XTermView";
 import { SplitDivider } from "@/shell/SplitDivider";
 import { useSplitPane } from "@/views/useSplitPane";
@@ -24,6 +24,10 @@ import { useTerp } from "@/store";
 import { EmptySessions } from "./sessions/EmptySessions";
 import { SessionTabBar } from "./sessions/SessionTabBar";
 import { workspaceLayoutFor, type SessionTab } from "./sessions/types";
+
+// Give a newly spawned full-screen TUI a chance to draw before reattaching its
+// terminal from the backend's current, correctly-sized screen snapshot.
+const FRESH_SESSION_REATTACH_MS = 750;
 
 export function Sessions() {
   const {
@@ -58,6 +62,8 @@ export function Sessions() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const historyRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
+  const [terminalEpochs, setTerminalEpochs] = useState<Record<number, number>>({});
+  const reattachTimersRef = useRef(new Map<number, number>());
   const [err, setErr] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [order, setOrder] = useState<number[]>([]);
@@ -79,6 +85,29 @@ export function Sessions() {
   const [presets, setPresets] = useState<SplitPreset[]>(() => loadSplitPresets());
   const [presetsOpen, setPresetsOpen] = useState(false);
   const presetsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timers = reattachTimersRef.current;
+    const scheduleReattach = (id: number) => {
+      const previous = timers.get(id);
+      if (previous !== undefined) window.clearTimeout(previous);
+      const timer = window.setTimeout(() => {
+        timers.delete(id);
+        setTerminalEpochs((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
+      }, FRESH_SESSION_REATTACH_MS);
+      timers.set(id, timer);
+    };
+    const flushSpawned = () => {
+      for (const id of drainSpawnedSessions()) scheduleReattach(id);
+    };
+    window.addEventListener(SESSION_SPAWNED_EVENT, flushSpawned);
+    flushSpawned();
+    return () => {
+      window.removeEventListener(SESSION_SPAWNED_EVENT, flushSpawned);
+      for (const timer of timers.values()) window.clearTimeout(timer);
+      timers.clear();
+    };
+  }, []);
 
   const cwd = selectedProject?.path ?? selectedRoot ?? null;
   const scopeName =
@@ -737,7 +766,11 @@ export function Sessions() {
               }}
               onMouseDown={() => split.setFocusedPane(isSide ? "side" : "main")}
             >
-              <XTermView sessionId={t.id} active={focused} />
+              <XTermView
+                key={`${t.id}:${t.cli}:${terminalEpochs[t.id] ?? 0}`}
+                sessionId={t.id}
+                active={focused}
+              />
             </div>
           );
         })}

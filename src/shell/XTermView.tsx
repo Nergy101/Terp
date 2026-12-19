@@ -414,7 +414,6 @@ export function XTermView({
     window.addEventListener("resize", resize);
     const ro = new ResizeObserver(resize);
     ro.observe(host);
-
     // Forward input once a session is attached.
     const dataDisposable = term.onData((data) => {
       writeToSession(sessionRef.current, data);
@@ -449,11 +448,6 @@ export function XTermView({
       const out = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       return out;
-    };
-
-    const decodeSeqLE = (frame: Uint8Array): number => {
-      const view = new DataView(frame.buffer, frame.byteOffset + 1, 8);
-      return Number(view.getBigUint64(0, true));
     };
 
     const registerListener = async <T,>(
@@ -520,69 +514,45 @@ export function XTermView({
         }
       };
 
-      // Prefer zero-base64 binary frames over a Tauri Channel; fall back to events if unavailable.
-      let subscribed = false;
+      // Listen before taking the snapshot so output produced during attachment is queued.
+      // The backend emits this event stream for every chunk; unlike a one-shot Channel
+      // subscription, it also covers a fresh session whose first snapshot is empty.
+      const okOut = await registerListener<string | { seq?: number; b64?: string }>(
+        `session://output/${id}`,
+        (ev) => {
+          if (disposed) return;
+          let seq = 0;
+          let b64 = "";
+          if (typeof ev.payload === "string") {
+            b64 = ev.payload;
+            try {
+              const msg = JSON.parse(ev.payload) as { seq?: number; b64?: string };
+              if (msg && typeof msg.b64 === "string") {
+                seq = msg.seq ?? 0;
+                b64 = msg.b64;
+              }
+            } catch {
+              /* legacy/plain base64 payload */
+            }
+          } else if (ev.payload && typeof ev.payload.b64 === "string") {
+            seq = ev.payload.seq ?? 0;
+            b64 = ev.payload.b64;
+          }
+          if (!b64) return;
+          const bytes = decodeB64(b64);
+          if (ready) writeChunk(seq, bytes);
+          else pending.push({ seq, bytes });
+        },
+      );
+      if (!okOut) return;
+      const okExit = await registerListener(`session://exit/${id}`, markExited);
+      if (!okExit) return;
       try {
-        const snap = await api.sessionSubscribe(id, (frame) => {
-          if (disposed || frame.length === 0) return;
-          if (frame[0] === 1) {
-            markExited();
-            return;
-          }
-          if (frame[0] === 0 && frame.length >= 9) {
-            const seq = decodeSeqLE(frame);
-            const bytes = frame.subarray(9);
-            if (ready) writeChunk(seq, bytes);
-            else pending.push({ seq, bytes: bytes.slice() });
-          }
-        });
+        const snap = await api.sessionOutput(id);
         if (disposed) return;
-        if (snap) {
-          await writeSnapshot(snap);
-          subscribed = true;
-        }
+        if (snap) await writeSnapshot(snap);
       } catch {
         if (disposed) return;
-      }
-
-      if (!subscribed) {
-        const okOut = await registerListener<string | { seq?: number; b64?: string }>(
-          `session://output/${id}`,
-          (ev) => {
-            if (disposed) return;
-            let seq = 0;
-            let b64 = "";
-            if (typeof ev.payload === "string") {
-              b64 = ev.payload;
-              try {
-                const msg = JSON.parse(ev.payload) as { seq?: number; b64?: string };
-                if (msg && typeof msg.b64 === "string") {
-                  seq = msg.seq ?? 0;
-                  b64 = msg.b64;
-                }
-              } catch {
-                /* legacy/plain base64 payload */
-              }
-            } else if (ev.payload && typeof ev.payload.b64 === "string") {
-              seq = ev.payload.seq ?? 0;
-              b64 = ev.payload.b64;
-            }
-            if (!b64) return;
-            const bytes = decodeB64(b64);
-            if (ready) writeChunk(seq, bytes);
-            else pending.push({ seq, bytes });
-          },
-        );
-        if (!okOut) return;
-        const okExit = await registerListener(`session://exit/${id}`, markExited);
-        if (!okExit) return;
-        try {
-          const snap = await api.sessionOutput(id);
-          if (disposed) return;
-          if (snap) await writeSnapshot(snap);
-        } catch {
-          if (disposed) return;
-        }
       }
 
       if (disposed) return;

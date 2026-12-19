@@ -86,3 +86,95 @@ test("defers full-screen output until a hidden terminal becomes visible", async 
   await expect(terminalRows).toContainText("Mistral Vibe");
   await expect(terminalRows).toContainText("Initializing…");
 });
+
+test("renders live output when a fresh session starts with an empty snapshot", async ({ page }) => {
+  await page.goto("/?demo");
+  await page.waitForFunction(() =>
+    Boolean((window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__),
+  );
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __TAURI_INTERNALS__: {
+        invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+      };
+      __demoEmit: (event: string, payload: unknown) => void;
+    };
+    const originalInvoke = w.__TAURI_INTERNALS__.invoke;
+    w.__TAURI_INTERNALS__.invoke = async (cmd, args = {}) => {
+      if (args.id === 6 && (cmd === "session_subscribe" || cmd === "session_output")) {
+        if (cmd === "session_output") {
+          setTimeout(() => {
+            w.__demoEmit("session://output/6", {
+              seq: 1,
+              b64: btoa("\u001b[?1049h\u001b[2;3HFresh Vibe live\u001b[?2026l"),
+            });
+          }, 100);
+        }
+        return { last_seq: 0, chunks: [] };
+      }
+      if (args.id === 6 && cmd === "session_screen") {
+        return { last_seq: 0, alternate: false, contents: "" };
+      }
+      return originalInvoke(cmd, args);
+    };
+  });
+
+  await page
+    .getByRole("region", { name: "billing, 1 session" })
+    .getByRole("button", { name: "Go into", exact: true })
+    .click();
+
+  await expect(page.locator(".xterm-rows").first()).toContainText("Fresh Vibe live");
+});
+
+test("reattaches a full-screen terminal when a spawn happens while Sessions is unmounted", async ({
+  page,
+}) => {
+  await page.goto("/?demo");
+  await page.waitForFunction(() =>
+    Boolean((window as unknown as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__),
+  );
+  await page.evaluate(() => {
+    const w = window as unknown as {
+      __TAURI_INTERNALS__: {
+        invoke: (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
+      };
+      __xtermMounts: number;
+    };
+    const originalInvoke = w.__TAURI_INTERNALS__.invoke;
+    w.__TAURI_INTERNALS__.invoke = async (cmd, args = {}) => {
+      if (cmd === "spawn_agent") return 6;
+      return originalInvoke(cmd, args);
+    };
+    w.__xtermMounts = 0;
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (
+            node instanceof HTMLElement &&
+            (node.matches(".xterm") || Boolean(node.querySelector(".xterm")))
+          ) {
+            w.__xtermMounts += 1;
+          }
+        }
+      }
+    });
+    observer.observe(document.getElementById("root")!, { childList: true, subtree: true });
+  });
+
+  await page.evaluate(async () => {
+    const { api } = await import("/src/lib/tauri.ts");
+    await api.spawnAgent("vibe", "/Users/user/repos/billing", []);
+  });
+
+  await page
+    .getByRole("region", { name: "billing, 1 session" })
+    .getByRole("button", { name: "Go into", exact: true })
+    .click();
+
+  const terminalRows = page.locator(".xterm-rows").first();
+  await expect(terminalRows).toContainText("Mistral Vibe");
+  await page.waitForFunction(() => (window as unknown as { __xtermMounts: number }).__xtermMounts >= 2);
+  await expect(terminalRows).toContainText("Mistral Vibe");
+  await expect(terminalRows).toContainText("Type /help for more information");
+});

@@ -2,6 +2,15 @@
 import { trackBusy } from "@/lib/busy";
 import { Channel, invoke } from "@tauri-apps/api/core";
 
+export const SESSION_SPAWNED_EVENT = "terp:session-spawned";
+
+const pendingSpawnedSessions: number[] = [];
+
+/** Consume spawn notifications even when Sessions was unmounted at spawn time. */
+export function drainSpawnedSessions(): number[] {
+  return pendingSpawnedSessions.splice(0, pendingSpawnedSessions.length);
+}
+
 export interface ProjectInfo {
   path: string;
   name: string;
@@ -498,8 +507,16 @@ export const api = {
   installCli: () => invoke<CliStatus>("install_cli"),
   dependencyStatus: () => invoke<DependencyStatus[]>("dependency_status"),
   listSessions: () => invoke<AgentSession[]>("list_sessions"),
-  spawnAgent: (cli: string, cwd: string, args: string[], goal?: string) =>
-    invoke<number>("spawn_agent", { cli, cwd, args, goal: goal ?? null }),
+  spawnAgent: async (cli: string, cwd: string, args: string[], goal?: string): Promise<number> => {
+    const id = await invoke<number>("spawn_agent", { cli, cwd, args, goal: goal ?? null });
+    if (typeof window !== "undefined") {
+      pendingSpawnedSessions.push(id);
+      if (pendingSpawnedSessions.length > 20)
+        pendingSpawnedSessions.splice(0, pendingSpawnedSessions.length - 20);
+      window.dispatchEvent(new Event(SESSION_SPAWNED_EVENT));
+    }
+    return id;
+  },
   renameSession: (id: number, title: string | null) => invoke<void>("rename_session", { id, title }),
   sessionWrite: (id: number, data: string) => invoke<void>("session_write", { id, data }),
   sessionOutput: (id: number) => invoke<SessionOutput | null>("session_output", { id }),
