@@ -97,16 +97,19 @@ export function HomeOverview({
   projects,
   scanLoading = false,
   afterAttention,
+  worktrees,
 }: {
   projects: ProjectInfo[];
   scanLoading?: boolean;
   /** Cards rendered between "Needs attention" and "Recent activity" (the Home page slots Quick actions and Folders here). */
   afterAttention?: ReactNode;
+  /** Card rendered beside Recent activity (the Home page supplies Worktrees here). */
+  worktrees?: ReactNode;
 }) {
   const { selectProject, selectRoot, setFocusTab, setFocusSessionId, setMode, pushToast } = useTerp();
   const qc = useQueryClient();
   const [agentBusy, setAgentBusy] = useState<string | null>(null);
-  // Recent activity pagination: 4 per page, so the card matches the Stacks card beside it.
+  // Recent activity shows a taller reading list beside the Worktrees card.
   const [histPage, setHistPage] = useState(1);
   const [importing, setImporting] = useState(false);
 
@@ -569,7 +572,7 @@ export function HomeOverview({
       <BentoCard
         title="Recent activity"
         tutorialId="recent-activity"
-        className="min-w-0"
+        className="min-w-0 md:min-h-[560px]"
         loading={histLoading}
         action={
           <span className="flex items-center gap-1.5">
@@ -615,7 +618,7 @@ export function HomeOverview({
           </p>
         ) : (
           (() => {
-            const PER_PAGE = 4;
+            const PER_PAGE = 8;
             const pageCount = Math.max(1, Math.ceil(history.length / PER_PAGE));
             const page = Math.min(Math.max(1, histPage), pageCount);
             const pageItems = history.slice((page - 1) * PER_PAGE, page * PER_PAGE);
@@ -678,7 +681,7 @@ export function HomeOverview({
                     );
                   })}
                 </ul>
-                {/* Pagination controls (10 per page) — pinned to the card's bottom edge, whatever the list length */}
+                {/* Pagination stays pinned to the card's bottom edge, whatever the list length. */}
                 <div className="mt-auto pt-2 border-t border-border/60 flex items-center justify-between gap-2 text-[12.5px] text-dim">
                   <span>
                     {page * PER_PAGE - PER_PAGE + 1}–{Math.min(page * PER_PAGE, history.length)} of{" "}
@@ -712,10 +715,12 @@ export function HomeOverview({
         )}
       </BentoCard>
 
-      {/* Stacks — donut chart only (no filtering/actions) */}
+      {worktrees}
+
+      {/* Stacks — full-width summary at the bottom */}
       <BentoCard
         title="Stacks"
-        className="min-w-0"
+        className="min-w-0 md:col-span-2"
         loading={scanLoading}
         action={
           stacks.total > 0 ? (

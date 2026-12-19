@@ -157,7 +157,7 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
   return (
     <BentoCard
       title="Worktrees"
-      className="md:col-span-2 min-w-0"
+      className="min-w-0"
       loading={wtLoading}
       titleAside={
         <span className="inline-flex items-center gap-2">
@@ -208,7 +208,7 @@ export function HomeWorktrees({ projects }: { projects: ProjectInfo[] }) {
             : "No extra worktrees. Create one from a project's context panel (right side, Worktrees)."}
         </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 min-[1300px]:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           {groups.map((g) => (
             <div key={g.root} className="rounded-sm border border-border/70 bg-panel2/40 min-w-0">
               <div className="flex items-center gap-2 px-3 py-2 flex-wrap">

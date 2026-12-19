@@ -488,10 +488,11 @@ export function Home() {
           )}
         </BentoCard>
 
-        {/* Overview · Needs attention · Quick actions · Folders · Board mini, then Recent activity · Stacks */}
+        {/* Overview · Needs attention · Quick actions · Folders · Board mini, then Recent activity · Worktrees · Stacks */}
         <HomeOverview
           projects={projects}
           scanLoading={scanLoading}
+          worktrees={<HomeWorktrees projects={projects} />}
           afterAttention={
             <>
               {/* Quick actions — next to Needs attention */}
@@ -844,9 +845,6 @@ export function Home() {
             </>
           }
         />
-
-        {/* Worktrees — full width at the bottom, grouped per configured folder */}
-        <HomeWorktrees projects={projects} />
       </div>
     </div>
   );
