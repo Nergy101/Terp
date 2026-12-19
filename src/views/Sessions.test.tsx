@@ -117,6 +117,13 @@ describe("Sessions close, hide, and kill behavior", () => {
     expect(screen.getByText("claude", { selector: "span" })).toBeTruthy();
   });
 
+  it("does not render a hide-tab button on session tabs", async () => {
+    renderSessions();
+    await waitFor(() => expect(isActive(1)).toBe("true"));
+
+    expect(screen.queryByTitle("Hide tab (keep process running)")).toBeNull();
+  });
+
   it("closeActive kills the active session instead of only hiding it", async () => {
     renderSessions();
     await waitFor(() => expect(isActive(1)).toBe("true"));

@@ -52,7 +52,6 @@ interface SessionTabBarProps {
   onCopyPath: (t: SessionTab) => void;
   onCopyCommand: (t: SessionTab) => void;
   onKillTab: (id: number) => void;
-  onHideTab: (id: number) => void;
   onToggleSplit: () => void;
   onTogglePresets: () => void;
   onSavePreset: () => void;
@@ -213,18 +212,6 @@ export function SessionTabBar(props: SessionTabBarProps) {
                 }}
               >
                 <Square size={9} />
-              </span>
-              <span
-                role="button"
-                tabIndex={-1}
-                className="p-0.5 rounded-sm text-faint opacity-0 group-hover:opacity-100 hover:text-accent hover:bg-panel"
-                title="Hide tab (keep process running)"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  props.onHideTab(t.id);
-                }}
-              >
-                <X size={10} />
               </span>
             </button>
           );

@@ -686,7 +686,6 @@ export function Sessions() {
         onCopyPath={(t) => void copySessionPath(t)}
         onCopyCommand={(t) => void copySessionCommand(t)}
         onKillTab={(id) => void killTab(id)}
-        onHideTab={hideTab}
         onToggleSplit={() => void toggleSplit()}
         onTogglePresets={() => setPresetsOpen((o) => !o)}
         onSavePreset={savePreset}
