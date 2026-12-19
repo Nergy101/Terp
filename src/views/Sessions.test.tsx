@@ -83,8 +83,8 @@ function isActive(id: number): string | null {
   return screen.getByTestId(`xterm-${id}`).getAttribute("data-active");
 }
 
-function isHidden(id: number): boolean {
-  return screen.getByTestId(`xterm-${id}`).parentElement?.classList.contains("hidden") ?? false;
+function isUnmounted(id: number): boolean {
+  return screen.queryByTestId(`xterm-${id}`) === null;
 }
 
 describe("Sessions close, hide, and kill behavior", () => {
@@ -152,7 +152,25 @@ describe("Sessions close, hide, and kill behavior", () => {
       expect(useTerp.getState().focusSessionId).toBeNull();
       expect(isActive(2)).toBe("true");
     });
-    expect(isHidden(1)).toBe(true);
+    expect(isUnmounted(1)).toBe(true);
+  });
+
+  it("unmounts inactive terminals and reattaches a hidden session without killing it", async () => {
+    renderSessions();
+    await waitFor(() => expect(isActive(1)).toBe("true"));
+    expect(isUnmounted(2)).toBe(true);
+
+    act(() => {
+      useTerp.getState().sessionActions.hideActive?.();
+    });
+    await waitFor(() => expect(isUnmounted(1)).toBe(true));
+
+    act(() => {
+      useTerp.getState().setFocusSessionId(1);
+    });
+    await waitFor(() => expect(isActive(1)).toBe("true"));
+    expect(isUnmounted(2)).toBe(true);
+    expect(killSessionWithConfirmation).not.toHaveBeenCalled();
   });
 
   it("hideActive hides the focused side split pane and keeps the main pane", async () => {
@@ -171,7 +189,7 @@ describe("Sessions close, hide, and kill behavior", () => {
 
     await waitFor(() => {
       expect(isActive(1)).toBe("true");
-      expect(isHidden(2)).toBe(true);
+      expect(isUnmounted(2)).toBe(true);
     });
   });
 
@@ -192,7 +210,7 @@ describe("Sessions close, hide, and kill behavior", () => {
     await waitFor(() => {
       expect(useTerp.getState().focusSessionId).toBeNull();
       expect(isActive(2)).toBe("true");
-      expect(isHidden(1)).toBe(true);
+      expect(isUnmounted(1)).toBe(true);
     });
   });
 

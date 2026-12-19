@@ -34,3 +34,32 @@ test("the primary close shortcut kills the active session like Stop", async ({ p
 
   await expect(page.getByText("No sessions in web yet.")).toBeVisible();
 });
+
+test("only the active terminal is mounted when a project has multiple tabs", async ({ page }) => {
+  await page.goto("/?demo");
+  await page
+    .getByRole("region", { name: "api, 2 sessions" })
+    .getByRole("button", { name: "Go into", exact: true })
+    .first()
+    .click();
+
+  await expect(page.locator(".xterm")).toHaveCount(1);
+});
+
+test("alternate-screen output is replayed when a session is reattached", async ({ page }) => {
+  await page.goto("/?demo");
+  const openVibe = () =>
+    page
+      .getByRole("region", { name: "billing, 1 session" })
+      .getByRole("button", { name: "Go into", exact: true });
+  await openVibe().click();
+
+  const terminalRows = page.locator(".xterm-rows").first();
+  await expect(terminalRows).toContainText("Mistral Vibe");
+  await expect(terminalRows).toContainText("Type /help for more information");
+
+  await page.locator('button[title^="Terp — Home"]').click();
+  await openVibe().click();
+  await expect(terminalRows).toContainText("Mistral Vibe");
+  await expect(terminalRows).toContainText("Type /help for more information");
+});

@@ -25,7 +25,7 @@ export interface WorkspaceLayout {
   tabOrder: SessionRef[];
   active: SessionRef | null;
   split: WorkspaceSplit | null;
-  /** Hidden tabs stay alive and mounted, but are omitted from the tab bar. */
+  /** Hidden tabs stay alive; their terminals reattach when shown again. */
   hidden: SessionRef[];
 }
 

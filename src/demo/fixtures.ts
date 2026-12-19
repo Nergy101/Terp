@@ -191,6 +191,16 @@ export const WAITING_TERMINAL = [
   "",
 ].join("\r\n");
 
+/** Vibe uses an alternate screen and synchronized full-screen redraws. */
+export const VIBE_FULL_SCREEN_TERMINAL = [
+  "\x1b[?1049h",
+  "\x1b[?2026h",
+  "\x1b[2;3HMistral Vibe",
+  "\x1b[4;15HType /help for more information",
+  "\x1b[8;1H← sessions · ~/repos",
+  "\x1b[?2026l",
+].join("");
+
 /** What a busy agent's terminal shows. */
 export const WORKING_TERMINAL = [
   "\x1b[1m> Add rate limiting to the public routes\x1b[0m",

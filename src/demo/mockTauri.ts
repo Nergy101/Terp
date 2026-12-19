@@ -10,6 +10,7 @@ import {
   PROJECTS,
   SESSIONS,
   WAITING_TERMINAL,
+  VIBE_FULL_SCREEN_TERMINAL,
   WORKING_TERMINAL,
   WORKTREES,
 } from "@/demo/fixtures";
@@ -84,12 +85,26 @@ const handlers: Record<string, Handler> = {
   list_worktrees: () => [],
   project_log: () => [],
   session_output: (args) => {
-    const text = args.id === 1 ? WAITING_TERMINAL : args.id === 2 ? WORKING_TERMINAL : "";
+    const text =
+      args.id === 1
+        ? WAITING_TERMINAL
+        : args.id === 2
+          ? WORKING_TERMINAL
+          : args.id === 6
+            ? VIBE_FULL_SCREEN_TERMINAL
+            : "";
     const chunks = text ? [{ seq: 1, b64: btoa(unescape(encodeURIComponent(text))) }] : [];
     return { last_seq: chunks.length, chunks };
   },
   session_subscribe: (args) => {
-    const text = args.id === 1 ? WAITING_TERMINAL : args.id === 2 ? WORKING_TERMINAL : "";
+    const text =
+      args.id === 1
+        ? WAITING_TERMINAL
+        : args.id === 2
+          ? WORKING_TERMINAL
+          : args.id === 6
+            ? VIBE_FULL_SCREEN_TERMINAL
+            : "";
     const chunks = text ? [{ seq: 1, b64: btoa(unescape(encodeURIComponent(text))) }] : [];
     return { last_seq: chunks.length, chunks };
   },

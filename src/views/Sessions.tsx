@@ -317,6 +317,10 @@ export function Sessions() {
   );
   const split = useSplitPane(tabIds, active?.id ?? null, handleSplitActiveChange);
   splitRef.current = split;
+  // Only visible terminals are mounted. Inactive xterms can remain paused in
+  // WKWebView and cannot measure themselves while display:none; the backend
+  // replays buffered output when a terminal is attached again.
+  const displayedTabs = orderedTabs.filter((tab) => tab.id === active?.id || tab.id === split.splitId);
   const showBeside = (id: number) => {
     workspaceSplitTouchedRef.current = true;
     split.showBeside(id);
@@ -715,14 +719,14 @@ export function Sessions() {
       )}
 
       <div ref={terminalsRef} className="flex-1 min-h-0 overflow-hidden flex">
-        {orderedTabs.map((t) => {
+        {displayedTabs.map((t) => {
           const isMain = t.id === active?.id;
           const isSide = t.id === split.splitId;
           const focused = t.id === split.focusedId;
           return (
             <div
               key={t.id}
-              className={`min-w-0 h-full ${isMain || isSide ? "" : "hidden"} ${
+              className={`min-w-0 h-full ${
                 split.splitId != null
                   ? `border-t-2 ${focused ? "border-accent/60" : "border-transparent"}`
                   : ""
@@ -731,7 +735,6 @@ export function Sessions() {
                 order: isSide ? 2 : 0,
                 flex: split.splitId == null ? "1 1 100%" : isMain ? `0 0 ${split.ratio * 100}%` : "1 1 0",
               }}
-              aria-hidden={!isMain && !isSide}
               onMouseDown={() => split.setFocusedPane(isSide ? "side" : "main")}
             >
               <XTermView sessionId={t.id} active={focused} />
