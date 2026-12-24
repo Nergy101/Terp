@@ -5,7 +5,7 @@ import { rescanAndRefresh } from "@/lib/rootsRefresh";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ThemedMark } from "@/shell/ThemedMark";
-import { ChevronDown, ChevronRight, Plus, Zap } from "@/shell/icons";
+import { ChevronDown, ChevronRight, Plus, Search, X, Zap } from "@/shell/icons";
 import { api, type ProjectInfo, type RootConfig } from "@/lib/tauri";
 import { useTerp } from "@/store";
 import { BentoCard, Spinner } from "@/shell/BentoCard";
@@ -339,11 +339,34 @@ export function Home() {
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-5">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full max-w-[1600px] mx-auto">
-        <div className="md:col-span-2 flex items-center gap-3">
+        <div className="md:col-span-2 flex items-center gap-3 flex-wrap">
           <ThemedMark scene="village" size={48} title="Terp" />
           <div className="min-w-0">
             <h1 className="text-[20px] font-bold leading-none text-text">Home</h1>
             <div className="text-[13.5px] text-faint">Your calm spot above the swarm.</div>
+          </div>
+          {/* Search — drives the shared projectView.query, so Bookmarked, Folders and
+              their filter bars all stay in sync. */}
+          <div className="relative ml-auto flex-1 min-w-[180px] max-w-[360px]">
+            <Search
+              size={13}
+              className="absolute left-2 top-1/2 -translate-y-1/2 text-faint pointer-events-none"
+            />
+            <input
+              className="w-full h-8 pl-7 pr-7 rounded-sm border border-border bg-panel2 text-[13px] text-text outline-none focus:border-accent/60"
+              placeholder="Search projects by name, stack or branch…"
+              value={projectView.query}
+              onChange={(e) => setProjectView({ ...projectView, query: e.target.value })}
+            />
+            {projectView.query && (
+              <button
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-faint hover:text-text"
+                title="Clear the search"
+                onClick={() => setProjectView({ ...projectView, query: "" })}
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
         </div>
         {/* Sessions — first thing you see: what is running and what needs you */}
