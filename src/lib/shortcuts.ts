@@ -234,6 +234,10 @@ export const SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
     mod: true,
     shift: true,
   }),
+  definition("session-split", "Split pane / open a tab on the right", "Sessions", "sessions", {
+    key: "d",
+    mod: true,
+  }),
   ...Array.from({ length: 9 }, (_, index) =>
     definition(
       `session-tab-${index + 1}`,

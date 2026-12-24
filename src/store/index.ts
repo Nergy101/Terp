@@ -54,6 +54,8 @@ export interface SessionActions {
   hideActive?: () => void;
   /** Kill the active PTY after confirmation. */
   killActive?: () => void;
+  /** Toggle the side-by-side session layout. */
+  split?: () => void;
   gotoTab?: (index: number) => void;
   tabCount?: () => number;
 }

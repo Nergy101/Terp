@@ -190,6 +190,9 @@ export default function App() {
         case "attention-handled":
           attentionRef.current.markCurrentHandled();
           return;
+        case "session-split":
+          state.sessionActions.split?.();
+          return;
         case "session-hide":
           state.sessionActions.closeActive?.();
           return;

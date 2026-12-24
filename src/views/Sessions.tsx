@@ -607,14 +607,24 @@ export function Sessions() {
     spawn: (cli: string, args: string[], goal?: string) => Promise<number | null>;
     hideTab: (id: number) => void;
     killTab: (id: number) => Promise<void>;
+    split: () => Promise<void>;
     targetId: number | null;
     tabIds: number[];
     setActiveId: (id: number) => void;
-  }>({ spawn, hideTab, killTab, targetId: null, tabIds: [], setActiveId: split.selectTab });
+  }>({
+    spawn,
+    hideTab,
+    killTab,
+    split: toggleSplit,
+    targetId: null,
+    tabIds: [],
+    setActiveId: split.selectTab,
+  });
   actionsRef.current = {
     spawn,
     hideTab,
     killTab,
+    split: toggleSplit,
     targetId: split.focusedId ?? active?.id ?? null,
     tabIds,
     setActiveId: split.selectTab,
@@ -630,6 +640,7 @@ export function Sessions() {
     setSessionActions({
       newShell: () => void actionsRef.current.spawn("zsh", ["-l"]),
       newAgent: (cli?: string) => void actionsRef.current.spawn(cli ?? configured, []),
+      split: () => void actionsRef.current.split(),
       closeActive: () => {
         const id = actionsRef.current.targetId;
         if (id != null) void actionsRef.current.killTab(id);

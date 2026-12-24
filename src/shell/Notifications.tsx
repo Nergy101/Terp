@@ -19,7 +19,7 @@ import { markAttentionHandled, snoozeAttention } from "@/lib/attentionActions";
 import { useTerp, type AppNotification } from "@/store";
 import { goIntoSession } from "@/lib/goIntoSession";
 
-const POPUP_MS = 5_000;
+const POPUP_MS = 10_000;
 const MAX_POPUPS = 3;
 
 function openNotification(n: AppNotification) {

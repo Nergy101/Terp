@@ -32,6 +32,12 @@ describe("shortcut registry", () => {
     expect(matchesShortcut(event({ metaKey: true }), { key: "k", mod: true }, "Win32")).toBe(false);
   });
 
+  it("binds pane splitting to Cmd/Ctrl+D", () => {
+    const binding = DEFAULT_SHORTCUT_BINDINGS["session-split"];
+    expect(matchesShortcut(event({ key: "d", metaKey: true }), binding, "MacIntel")).toBe(true);
+    expect(matchesShortcut(event({ key: "d", ctrlKey: true }), binding, "Win32")).toBe(true);
+  });
+
   it("accepts the printed question-mark combination with Shift", () => {
     expect(matchesShortcut(event({ key: "?", shiftKey: true }), { key: "?" }, "MacIntel")).toBe(true);
   });
