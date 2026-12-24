@@ -4,6 +4,13 @@ All notable changes to Terp (formerly Harbor) are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); Terp
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.32] - 2026-12-24
+
+### Added
+
+- Add split shortcut and extend notification timeout
+- Search bar at the top of the main page
+
 ## [0.1.31] - 2026-12-19
 
 ### Added
